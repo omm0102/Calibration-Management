@@ -250,6 +250,7 @@
 
 .airy-report .classic-detail-content th:not(:last-child){border-right-color:var(--color-surface)}
 .report-input-scroll{padding:6px 16px 10px 6px}
+#summaryTitleInput{margin:0 0 8px;font-weight:600}
 #summaryInput{min-height:220px;line-height:1.6}
 .summary-editor-hint{font-size:13px;color:var(--color-muted);margin-bottom:8px;line-height:1.5}
 .airy-report .classic-detail-content{flex-shrink:0}
@@ -270,7 +271,7 @@
 .revised-report.has-changes .classic-columns{grid-template-columns:repeat(3,minmax(0,1fr))}
 .revised-report .classic-changes{grid-column:3;grid-row:2}
 
-.revised-report .classic-summary>h2{font-size:18px;white-space:nowrap;padding:10px 8px}
+.revised-report .classic-summary>h2{font-size:18px;text-align:center;overflow-wrap:anywhere;padding:10px 8px}
 .revised-report .report-name-col{width:22%}
 .revised-report .report-usage-col{width:18%}
 .revised-report .report-type-col{width:11%}
@@ -300,7 +301,7 @@
 <details class="group report-editor-group" data-editor-type="changes"><summary onclick="toggleEditorGroup(event,this)"><h2>異動_設備明細</h2><span data-editor-count="changes">0 件</span></summary><div class="editor-group-body"><div id="changesEditor"></div><button type="button" onclick="addChange()">＋ 新增異動設備</button></div></details>
 <details class="group report-editor-group" data-editor-type="ng"><summary onclick="toggleEditorGroup(event,this)"><h2>不合格_設備明細</h2><span data-editor-count="ng">0 件</span></summary><div class="editor-group-body"><div id="ngEditor"></div><button type="button" onclick="addNg()">＋ 新增不合格設備</button></div></details>
 <details class="group report-editor-group" data-editor-type="overdue"><summary onclick="toggleEditorGroup(event,this)"><h2>逾校_設備明細</h2><span data-editor-count="overdue">0 件</span></summary><div class="editor-group-body"><div id="overdueEditor"></div><button type="button" onclick="addOverdue()">＋ 新增逾校設備</button></div></details>
-<section class="group"><h2>其他項目</h2><textarea id="summaryInput" aria-label="其他項目" placeholder="輸入其他項目，留白則不顯示"></textarea></section><div id="errorBox" class="errorbox" role="status"></div></div><div class="report-footer"><button id="exportPdfBtn" class="primary" onclick="exportReportPdf()">匯出 PDF</button></div></div></section>
+<section class="group"><input type="text" id="summaryTitleInput" aria-label="其他項目標題" placeholder="其他項目"><textarea id="summaryInput" aria-label="其他項目" placeholder="輸入其他項目，留白則不顯示"></textarea></section><div id="errorBox" class="errorbox" role="status"></div></div><div class="report-footer"><button id="exportPdfBtn" class="primary" onclick="exportReportPdf()">匯出 PDF</button></div></div></section>
 <section class="preview-panel"><div id="stage" class="stage"><div id="pages"></div></div></section></div><div class="notice" id="notice" hidden><div class="notice-card"><h2 id="noticeTitle"></h2><p id="noticeMessage"></p><button type="button" onclick="document.getElementById('notice').hidden=true">確認</button></div></div>
 <script>
 'use strict';
@@ -309,7 +310,8 @@ const state={overdue:[],ng:[],changes:[]},EDITORS={overdue:'overdueEditor',ng:'n
 const CHANGE_TYPES=['新增','限制使用','停用','報廢','其他'],NG_ACTIONS=['停用','送修','複驗','報廢','限制使用','其他'];
 const reportStoreKey=key=>window.parent!==window&&parent.Cloud?.isConnected()?parent.Cloud.reportKey(key):key;
 const STORES={drafts:reportStoreKey('calibrationV41.drafts'),history:reportStoreKey('calibrationV41.history')};
-let summaryNotes='',summaryAutoText='';
+const DEFAULT_SUMMARY_TITLE='其他項目';
+let summaryTitle=DEFAULT_SUMMARY_TITLE,summaryNotes='',summaryAutoText='';
 let appCurrentMonth='',appSuspendDraft=false,source={total:0,internal:0,external:0},loading=false;
 function localDateISO(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 function localMonthISO(){return localDateISO().slice(0,7)}
@@ -320,9 +322,9 @@ function getTotal(){return Number(source.total??(source.internal+source.external
 function getDone(){return Math.max(0,getTotal()-state.overdue.length)}
 function getRate(){return getTotal()?getDone()/getTotal()*100:0}
 function appDefaultRecord(){return {overdue:[],ng:[],changes:[],summary:''}}
-function appRecordFromUI(){return {version:2,internal:source.internal,external:source.external,total:getTotal(),overdue:structuredClone(state.overdue),ng:structuredClone(state.ng),changes:structuredClone(state.changes),summary:summaryText(),summaryCustom:summaryNotes,summaryNotes,summaryRulesVersion:2}}
+function appRecordFromUI(){return {version:2,internal:source.internal,external:source.external,total:getTotal(),overdue:structuredClone(state.overdue),ng:structuredClone(state.ng),changes:structuredClone(state.changes),summary:summaryText(),summaryTitle:summaryHeading(),summaryCustom:summaryNotes,summaryNotes,summaryRulesVersion:2}}
 function appSaveDraftNow(targetMonth){if(appSuspendDraft||!appCurrentMonth||(window.parent!==window&&parent.Cloud&&!parent.Cloud.canWrite()))return;const key=targetMonth||appCurrentMonth,record=appRecordFromUI(),drafts=readStore(STORES.drafts);drafts[key]=record;localStorage.setItem(STORES.drafts,JSON.stringify(drafts));if(typeof window.reportPersistRecord==='function')window.reportPersistRecord(key,record)}
-function appSetUIFromRecord(record){for(const type of Object.keys(EDITORS))state[type]=structuredClone(Array.isArray(record?.[type])?record[type]:[]);summaryNotes=migrateSummaryNotes(record);summaryAutoText='';$('summaryInput').value='';renderEditors()}
+function appSetUIFromRecord(record){for(const type of Object.keys(EDITORS))state[type]=structuredClone(Array.isArray(record?.[type])?record[type]:[]);summaryTitle=typeof record?.summaryTitle==='string'?record.summaryTitle.trim()||DEFAULT_SUMMARY_TITLE:DEFAULT_SUMMARY_TITLE;$('summaryTitleInput').value=summaryTitle;summaryNotes=migrateSummaryNotes(record);summaryAutoText='';$('summaryInput').value='';renderEditors()}
 async function appLoadMonth(key){if(!/^\d{4}-\d{2}$/.test(key))return;if(appCurrentMonth&&appCurrentMonth!==key)appSaveDraftNow();appSuspendDraft=true;appCurrentMonth=key;$('monthInput').value=key;const cloud=window.parent!==window&&parent.Cloud?.isConnected(),draft=readStore(STORES.drafts)[key],history=readStore(STORES.history)[key],server=typeof window.reportRecordSource==='function'?window.reportRecordSource(key):null,record=(cloud?server:draft||history||server)||appDefaultRecord();appSetUIFromRecord(record);appSuspendDraft=false;update();if(typeof window.reportMonthChanged==='function')window.reportMonthChanged(key)}
 function summaryReasonText(items){const reasons=[...new Set(items.map(r=>(r.reason||'').trim()).filter(Boolean))];if(!reasons.length)return '原因待補充';if(reasons.length<3)return reasons.join('、');return reasons.slice(0,-1).join('、')+'及'+reasons.at(-1)}
 function summaryActionText(items){const actions=[...new Set(items.map(r=>r.action==='其他'?(r.other||'').trim():(r.action||'').trim()).filter(Boolean))];if(!actions.length)return '後續處置';if(actions.length<3)return actions.join('、');return actions.slice(0,-1).join('、')+'及'+actions.at(-1)}
@@ -361,6 +363,8 @@ function refreshSummaryEditor(){
  const editor=$('summaryInput');summaryAutoText='';
  if(editor.value!==summaryNotes)editor.value=summaryNotes;
 }
+function summaryHeading(){return summaryTitle.trim()||DEFAULT_SUMMARY_TITLE}
+function onSummaryTitleInput(){summaryTitle=$('summaryTitleInput').value;update();appSaveDraftNow()}
 function summaryText(){return summaryNotes.trim()}
 function onSummaryInput(){summaryNotes=$('summaryInput').value;update();appSaveDraftNow()}
 function trash(){return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>'}
@@ -454,6 +458,13 @@ function fitSingleReport(){
    const scale=Math.min(1,available/content.scrollHeight);content.style.width=(100/scale)+'%';content.style.transform=`scale(${scale})`;content.style.transformOrigin='top left';
   }
  });
+ const summaryHeadingBox=document.querySelector('.classic-summary>h2');
+ if(summaryHeadingBox){
+  const title=summaryHeadingBox.firstElementChild,style=getComputedStyle(summaryHeadingBox);
+  const available=summaryHeadingBox.clientHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom);
+  let size=parseFloat(style.fontSize);
+  while(title.scrollHeight>available&&size>1)title.style.fontSize=(--size)+'px';
+ }
  const summary=document.querySelector('.classic-summary-body');if(summary){const text=summary.querySelector('p');let size=23;
  while(summary.scrollHeight>summary.clientHeight&&size>12)text.style.fontSize=(--size)+'px';
  if(summary.scrollHeight>summary.clientHeight){summary.style.alignItems='flex-start';const style=getComputedStyle(summary),available=summary.clientHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom),scale=Math.min(1,available/text.scrollHeight);text.style.transform=`scale(${scale})`;text.style.transformOrigin='top left'}}
@@ -468,7 +479,7 @@ function renderPreview(){
  <section class="classic-card results-box"><div class="results-ring"><div class="classic-rate-ring" style="background:conic-gradient(var(--color-primary) ${rate*3.6}deg,var(--color-surface) 0)"><div id="rateCenter">${rate.toFixed(1)}%</div></div><span>達成率</span></div><div class="results-numbers"><div><span>校驗完成</span><strong id="doneText">${fmt(done)}</strong></div><div><span>合格</span><strong id="passText">${fmt(pass)}</strong></div><div><span>不合格</span><strong id="failText">${state.ng.length}</strong></div></div></section>
  ${detail('overdue')}${detail('ng')}${state.changes.length?detail('changes'):''}
  </div>
- ${summaryText()?`<section class="classic-card classic-summary"><h2>其他項目</h2><div class="classic-summary-body"><p>${esc(summaryText())}</p></div></section>`:''}
+ ${summaryText()?`<section class="classic-card classic-summary"><h2><span>${esc(summaryHeading())}</span></h2><div class="classic-summary-body"><p>${esc(summaryText())}</p></div></section>`:''}
  <span class="sr-only" id="overdueCountText">${state.overdue.length}</span><span class="sr-only" id="changeCountText">${state.changes.length}</span>
  </article></div></div>`;
  fitSingleReport();fitPreview();$('stage').scrollTop=scroll;
@@ -562,6 +573,6 @@ function buildReportPdf(images){
  images.forEach((image,i)=>{const id=3+i*3,bytes=dataUrlToBytes(image.dataUrl),content=asciiBytes('q\n960 0 0 540 0 0 cm\n/Im0 Do\nQ\n');obj(id,[`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 960 540] /Resources << /XObject << /Im0 ${id+1} 0 R >> >> /Contents ${id+2} 0 R >>`]);obj(id+1,[`<< /Type /XObject /Subtype /Image /Width ${image.w} /Height ${image.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bytes.length} >>\nstream\n`,bytes,'\nendstream']);obj(id+2,[`<< /Length ${content.length} >>\nstream\n`,content,'endstream'])});const start=position;push(`xref\n0 ${offsets.length}\n0000000000 65535 f \n`);offsets.slice(1).forEach(offset=>push(String(offset).padStart(10,'0')+' 00000 n \n'));push(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${start}\n%%EOF`);return new Blob(parts,{type:'application/pdf'})
 }
 async function exportReportPdf(){const errors=validate();if(errors.length)return appNotice('請確認月報資料',errors.join('\n'));const button=$('exportPdfBtn');button.disabled=true;button.textContent='匯出中…';try{update();appSaveDraftNow();await document.fonts.ready;const image=await renderReportToJpeg($('report'));const pdf=buildSingleImagePdf(dataUrlToBytes(image.dataUrl),image.w,image.h,960,540),url=URL.createObjectURL(pdf),link=document.createElement('a');link.href=url;link.download='量測設備校驗管理月報_'+appCurrentMonth.replace('-','')+'.pdf';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){appNotice('PDF 匯出失敗',e.message)}finally{button.disabled=false;button.textContent='匯出 PDF'}}
-$('monthInput').value=localMonthISO();$('monthInput').addEventListener('change',()=>appLoadMonth($('monthInput').value));$('summaryInput').addEventListener('input',onSummaryInput);$('summaryInput').addEventListener('change',()=>{refreshSummaryEditor();appSaveDraftNow()});window.addEventListener('resize',fitPreview);window.addEventListener('pagehide',()=>appSaveDraftNow());
+$('monthInput').value=localMonthISO();$('monthInput').addEventListener('change',()=>appLoadMonth($('monthInput').value));$('summaryTitleInput').addEventListener('input',onSummaryTitleInput);$('summaryTitleInput').addEventListener('change',()=>{$('summaryTitleInput').value=summaryHeading()});$('summaryInput').addEventListener('input',onSummaryInput);$('summaryInput').addEventListener('change',()=>{refreshSummaryEditor();appSaveDraftNow()});window.addEventListener('resize',fitPreview);window.addEventListener('pagehide',()=>appSaveDraftNow());
 if(window.parent===window)requestAnimationFrame(()=>{if(!appCurrentMonth)appLoadMonth($('monthInput').value)});
 </script></body></html>

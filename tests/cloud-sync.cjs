@@ -7,9 +7,41 @@ const beforePrefs=saves;await p.evaluate(async()=>{monthlyFilterMemory().interna
 offline=true;await p.evaluate(async()=>{db.monthlyExternalCosts['2026-10']=15000;persist();await Cloud.flush()});assert.equal(server.monthlyExternalCosts['2026-10'],12345);assert((await p.locator('#cloudStatus').innerText()).includes('無法連線'));offline=false;await p.locator('#cloudAccountToggle').click();await p.locator('#cloudRetry').click();await p.waitForFunction(()=>document.getElementById('cloudStatus').textContent==='');assert.equal(server.monthlyExternalCosts['2026-10'],15000);
 server.monthlyExternalCosts['2026-10']=20000;rev++;await p.evaluate(async()=>{db.monthlyExternalCosts['2026-10']=30000;persist();await Cloud.flush()});assert.equal(server.monthlyExternalCosts['2026-10'],20000);assert((await p.locator('#cloudStatus').innerText()).includes('其他人'));const downloadEvent=p.waitForEvent('download');await p.evaluate(()=>Cloud.exportPending());const download=await downloadEvent;const fs=require('fs');const backup=JSON.parse(fs.readFileSync(await download.path(),'utf8'));assert.equal(backup.payload.db.monthlyExternalCosts['2026-10'],30000);assert.equal(JSON.stringify(backup).includes('test-access-token'),false);await p.reload();await p.waitForFunction(()=>document.getElementById('cloudGate').textContent.includes('有尚未同步的修改'));await p.getByRole('button',{name:'保留備份後，載入雲端'}).click();await p.getByRole('button',{name:'確認載入最新資料'}).click();await p.waitForFunction(()=>document.getElementById('cloudGate').hidden);assert.equal(await p.evaluate(()=>db.monthlyExternalCosts['2026-10']),20000);
 // Remote report takes precedence over old local drafts in the embedded editor.
-await p.evaluate(()=>go('report'));await p.waitForSelector('#reportframe:not(.report-initializing)');const frame=p.frames().find(f=>f.url().includes('report.html'));assert((await frame.locator('#summaryInput').inputValue()).includes('original report note'));assert.deepEqual(errors,[]);
+const openReport=async()=>{
+ await p.evaluate(()=>{month='2026-10';go('report')});
+ await p.waitForSelector('#reportframe:not(.report-initializing)');
+ return p.frameLocator('#reportframe');
+};
+let frame=await openReport();
+const title=()=>frame.locator('#summaryTitleInput');
+const previewTitle=()=>frame.locator('.classic-summary h2');
+assert((await frame.locator('#summaryInput').inputValue()).includes('original report note'));
+assert.equal(await title().inputValue(),'其他項目');
+const customTitle='改善 & <對策>';
+await title().fill(customTitle);
+assert.equal(await previewTitle().innerText(),customTitle);
+await p.evaluate(()=>Cloud.flush());
+assert.equal(server.reports['2026-10'].summaryTitle,customTitle);
+await p.reload();
+await p.waitForFunction(()=>document.getElementById('cloudGate').hidden);
+frame=await openReport();
+assert.equal(await title().inputValue(),customTitle);
+assert.equal(await previewTitle().innerText(),customTitle);
+const pdfDownload=p.waitForEvent('download');
+await frame.locator('#exportPdfBtn').click();
+const pdf=await pdfDownload;
+assert.equal(fs.readFileSync(await pdf.path()).subarray(0,5).toString(),'%PDF-');
+await frame.locator('#monthInput').fill('2026-11');
+assert.equal(await title().inputValue(),'其他項目');
+await frame.locator('#monthInput').fill('2026-10');
+assert.equal(await title().inputValue(),customTitle);
+await title().fill('');
+assert.equal(await previewTitle().innerText(),'其他項目');
+assert.deepEqual(errors,[]);
 // Restoring a cloud backup requires confirmation and retains the login session.
 await p.evaluate(async()=>{const candidate=structuredClone(db);candidate.monthlyExternalCosts['2026-10']=54321;const payload={db:candidate,reportStorage:{}},checksum=await hash(JSON.stringify(payload));await Cloud.restoreBackup(new File([JSON.stringify({format:'aming-calibration',version:1,checksum,payload})],'backup.json',{type:'application/json'}))});
 await p.getByRole('button',{name:'確認還原',exact:true}).click();await p.waitForFunction(()=>document.getElementById('cloudStatus').textContent==='');assert.equal(server.monthlyExternalCosts['2026-10'],54321);assert(await p.evaluate(()=>!!sessionStorage.getItem('calibration-cloud-session-v1')));
 memberRole='viewer';rev++;await p.evaluate(()=>Cloud.reload());assert.equal(await p.evaluate(()=>Cloud.canWrite()),false);const viewerSaves=saves;await p.evaluate(async()=>{db.monthlyExternalCosts['2026-10']=99999;persist();await Cloud.flush()});assert.equal(saves,viewerSaves);assert.equal(server.monthlyExternalCosts['2026-10'],54321);
-console.log('PASS login, no automatic demo upload, explicit migration, original data retained, report migration, preferences excluded, autosave, offline retry, conflict recovery, confirmed cloud restore, viewer write protection and backup without credentials');await browser.close()})();
+frame=await openReport();
+assert(await title().isDisabled());
+console.log('PASS editable monthly report title, PDF download, login, no automatic demo upload, explicit migration, original data retained, report migration, preferences excluded, autosave, offline retry, conflict recovery, confirmed cloud restore, viewer write protection and backup without credentials');await browser.close()})();

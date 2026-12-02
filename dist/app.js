@@ -521,7 +521,7 @@ function externalDateForMode(r,mode){return (r.mode||'收件')===mode?r.date||''
 function changeExternalDateView(control){if(!['收件','寄出'].includes(control.value))return;const keys=new Set(JSON.parse(control.closest('table').dataset.equipmentKeys)),row=db.rows.find(r=>keys.has(r.key));if(!row)return;externalDateViews.set(String(row.vendor||'').trim(),control.value);render()}
 function scheduleExternalDate(key,mode){
  if(window.Cloud&&!Cloud.canWrite())return toast('此帳號僅供檢視');
- const r=db.rows.find(r=>r.key===key&&r.type==='外校');if(!r||!['收件','寄出'].includes(mode))return;
+ const r=db.rows.find(r=>r.key===key&&r.type==='外校');if(!r||!progressPrerequisite(r,4)||!['收件','寄出'].includes(mode))return;
  const current=externalDateForMode(r,mode);
  modal('設定'+mode+'日期',`<p>${esc(r.id)} · ${esc(r.name)}</p><label class="field">${mode}日期<input type="date" id="externalModeDate" value="${esc(current||today())}"></label>`,()=>{
   const date=$('externalModeDate').value;if(date&&r.calibrationDate&&date>r.calibrationDate)return toast(mode+'日期不可晚於校驗日期');
@@ -536,11 +536,16 @@ function scheduleExternalDate(key,mode){
  });
 }
 
+function progressPrerequisite(r,i){
+ if(r.type==='外校'&&i>=2&&i<=4)return !!r.p[1];
+ return i===0||!!r.p[i-1];
+}
+
 function externalProgressTable(list){
  const displayMode=externalDateView(list);
  return `<div class="tablewrap progress-table" onscroll="syncVendorHorizontal(this)"><table class="external-equipment-table" data-equipment-keys="${esc(JSON.stringify(list.map(r=>r.key)))}"><colgroup><col class="progress-col-equipment-id"><col class="progress-col-equipment-name"><col class="progress-col-asset"><col class="progress-col-due">${stages(list[0]).map((s,i)=>`${list[0].type==='遊校'&&i===2?'<col class="progress-col-step"><col class="progress-col-step">':''}<col class="${i===stages(list[0]).length-2?'progress-col-date':'progress-col-step'}">`).join('')}</colgroup><thead><tr><th>設備編號</th><th>設備名稱</th><th>資產編號</th><th class="progress-due-cell">有效日期</th>${stages(list[0]).map((s,i)=>`${list[0].type==='遊校'&&i===2?'<th aria-label="不適用外送單"></th><th aria-label="不適用設備確認"></th>':''}<th class="${i===stages(list[0]).length-2?'':'progress-checkbox-cell'}">${i===stages(list[0]).length-2?(list[0].type==='外校'?`<select class="external-date-heading" aria-label="${esc(list[0].vendor)}寄出收件時間" onchange="changeExternalDateView(this)">${['寄出','收件'].map(mode=>`<option value="${mode}" ${displayMode===mode?'selected':''}>${mode}時間</option>`).join('')}</select>`:`<span class="tour-date-heading">${s}</span>`):s}</th>`).join('')}</tr></thead><tbody>${list.map(r=>`<tr class="${complete(r)?'finished':''}"><td>${esc(r.id)}</td><td class="progress-equipment-name">${esc(r.name)}</td><td class="muted">${esc(r.asset)}</td><td class="progress-due-cell">${esc(r.due)||'—'}</td>${stages(r).map((s,i)=>{
   const dateStage=i===stages(r).length-2;if(i===stages(r).length-1)return `<td class="progress-calibration-cell"><button aria-label="${esc(r.id)}校驗日期" ${!r.calibrationDate&&(!externalCalibrationReferenceDate(r)||!r.p[i-1])?'disabled':''} onclick="setExternalCalibrationDate('${r.key}')">${esc(r.calibrationDate)||'設定日期'}</button></td>`;
-  return `${r.type==='遊校'&&i===2?'<td></td><td></td>':''}<td class="${dateStage?'':'progress-checkbox-cell'}">${dateStage?`<div class="progress-date-controls ${r.type==='遊校'?'tour-date-controls':''}"><button ${i&&!r.p[i-1]?'disabled':''} aria-label="${esc(r.id)}${r.type==='外校'?displayMode:'遊校'}日期" onclick="${r.type==='外校'?`scheduleExternalDate('${r.key}','${displayMode}')`:`schedule('${r.key}',${i})`}">${(r.type==='外校'?externalDateForMode(r,displayMode):r.date)||'設定日期'}</button></div>`:`<label class="step"><input aria-label="${esc(r.id)} ${esc(s)}" type="checkbox" ${r.p[i]?'checked':''} ${i&&!r.p[i-1]?'disabled':''} onchange="window.step('${r.key}',${i},this.checked)"></label>`}</td>`;
+  return `${r.type==='遊校'&&i===2?'<td></td><td></td>':''}<td class="${dateStage?'':'progress-checkbox-cell'}">${dateStage?`<div class="progress-date-controls ${r.type==='遊校'?'tour-date-controls':''}"><button ${!progressPrerequisite(r,i)?'disabled':''} aria-label="${esc(r.id)}${r.type==='外校'?displayMode:'遊校'}日期" onclick="${r.type==='外校'?`scheduleExternalDate('${r.key}','${displayMode}')`:`schedule('${r.key}',${i})`}">${(r.type==='外校'?externalDateForMode(r,displayMode):r.date)||'設定日期'}</button></div>`:`<label class="step"><input aria-label="${esc(r.id)} ${esc(s)}" type="checkbox" ${r.p[i]?'checked':''} ${!progressPrerequisite(r,i)?'disabled':''} onchange="window.step('${r.key}',${i},this.checked)"></label>`}</td>`;
  }).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 function syncVendorHorizontal(source){
@@ -569,14 +574,16 @@ function vendorProgressStages(equipment){
  return definitions.map(([label,key])=>{
   const applicable=equipment.filter(r=>!(r.type==='遊校'&&(key===2||key===3)));
   const all=applicable.length>0&&applicable.every(r=>key==='date'?!!r.date:key==='calibration'?!!r.calibrationDate:!!r.p[key]);
-  const done=advancing&&all;advancing=done;
+  const done=advancing&&all;
+  if(!external||key===0||key===1||key==='date')advancing=done;
   return{label,done};
  });
 }
 function vendorProgressBar(equipment){
  const nodes=vendorProgressStages(equipment),completed=nodes.filter(node=>node.done).length;
- const progress=completed===nodes.length?100:Math.max(0,(completed-1)/(nodes.length-1)*100);
- return `<div class="vendor-stage-progress ${completed===nodes.length?'is-complete':''}" role="group" aria-label="廠商進度：已完成 ${completed}／${nodes.length} 階段"><div class="vendor-stage-track"><i style="width:${progress}%"></i></div>${nodes.map((node,index)=>`<div class="vendor-stage-node ${node.done?'is-done':index===completed?'is-current':''}" ${index===completed?'aria-current="step"':''}><span class="vendor-stage-dot" aria-hidden="true"></span><span class="vendor-stage-label">${node.label}</span></div>`).join('')}</div>`;
+ const current=nodes.findIndex(node=>!node.done);
+ const progress=current<0?100:Math.max(0,(current-1)/(nodes.length-1)*100);
+ return `<div class="vendor-stage-progress ${completed===nodes.length?'is-complete':''}" role="group" aria-label="廠商進度：已完成 ${completed}／${nodes.length} 階段"><div class="vendor-stage-track"><i style="width:${progress}%"></i></div>${nodes.map((node,index)=>`<div class="vendor-stage-node ${node.done?'is-done':index===current?'is-current':''}" ${index===current?'aria-current="step"':''}><span class="vendor-stage-dot" aria-hidden="true"></span><span class="vendor-stage-label">${node.label}</span></div>`).join('')}</div>`;
 }
 function renderExternalProgress(){
  const list=filtered('外校／遊校').filter(r=>!inactiveEquipment(r)),total=rows().filter(r=>!inactiveEquipment(r)&&(r.type==='外校'||r.type==='遊校')),pct=percent(total),vendors=new Map();
@@ -588,7 +595,13 @@ function renderExternalProgress(){
  }).join('')}</div></details>`).join('')||'<div class="empty">沒有符合條件的設備</div>'}</div>`;
 }
 function changeMode(key,mode){let r=db.rows.find(x=>x.key===key);if(r.date&&!confirm('切換寄出／收件將清除原日期與完成紀錄，確定？'))return render();r.mode=mode;r.date='';r.calibrationDate='';r.p[stages(r).length-2]=r.p[stages(r).length-1]=false;r.completed='';save()}
-function step(key,i,checked){let r=db.rows.find(x=>x.key===key);if(checked&&i&&!r.p[i-1])return;if(!checked){for(let j=i;j<stages(r).length;j++)r.p[j]=false;let di=r.type==='內校'?0:stages(r).length-2;if(i<=di)r.date='';if(r.type!=='內校')r.calibrationDate='';r.completed='';save();return}if(i===stages(r).length-1){modal('校驗完成',`<p>${esc(r.id)} · ${esc(r.name)}</p><label class="field">完成日期<input type="date" id="finish" value="${today()}" max="${today()}"></label>`,()=>{let d=$('finish').value;if(!d||d>today())return toast('完成日期不可為未來');r.p[i]=true;r.completed=d;closeModal();save()});render()}else{r.p[i]=true;save()}}
+function step(key,i,checked){let r=db.rows.find(x=>x.key===key);if(!r||(checked&&!progressPrerequisite(r,i)))return;
+ if(r.type==='外校'&&(i===2||i===3)){
+  r.p[i]=checked;
+  if(!checked){r.calibrationDate='';r.completed='';r.p[5]=false}
+  save();return;
+ }
+ if(!checked){for(let j=i;j<stages(r).length;j++)r.p[j]=false;let di=r.type==='內校'?0:stages(r).length-2;if(i<=di)r.date='';if(r.type!=='內校')r.calibrationDate='';r.completed='';save();return}if(i===stages(r).length-1){modal('校驗完成',`<p>${esc(r.id)} · ${esc(r.name)}</p><label class="field">完成日期<input type="date" id="finish" value="${today()}" max="${today()}"></label>`,()=>{let d=$('finish').value;if(!d||d>today())return toast('完成日期不可為未來');r.p[i]=true;r.completed=d;closeModal();save()});render()}else{r.p[i]=true;save()}}
 function schedule(key,i){let r=db.rows.find(x=>x.key===key);modal('設定日期',`<p>${esc(r.id)} · ${esc(r.name)}</p><label class="field">${r.type==='內校'?'預計校驗日':r.type==='遊校'?'遊校日期':r.mode+'日期'}<input type="date" id="schedule" value="${r.date||r.due||today()}"></label>`,()=>{let d=$('schedule').value;if(d&&r.type==='外校'&&(r.mode||'收件')==='收件'&&r.calibrationDate&&d>r.calibrationDate)return toast('收件日期不可晚於校驗日期');if(d&&r.type==='內校'){if(r.due&&r.due>=today()&&d>r.due)return toast('不得晚於有效日期');if(r.due&&r.due<today()&&d<today())return toast('已過期設備請安排今天或之後');if(!r.due&&d.slice(0,7)!==r.month)return toast('有效日期空白時請選所屬月份')}if(!d&&!confirm('清除日期及後續進度？'))return;if(r.date!==d){if(r.type!=='內校')r.calibrationDate='';r.date=d;r.p[i]=!!d;r.p[stages(r).length-1]=false;r.completed='';if(!d)for(let j=i;j<stages(r).length;j++)r.p[j]=false}closeModal();save()})}
 function vendors(){return [...new Set(rows().filter(r=>r.type!=='內校').map(r=>r.vendor||'未指定廠商'))]}
 let vendorSearch='',vendorSortKey='frequency',vendorSortDir=-1;
@@ -666,11 +679,11 @@ function renderReport(){
  const reportDatabase=db;
  const previous=$('reportframe')?.contentWindow;
  try{if(previous&&typeof previous.appSaveDraftNow==='function')previous.appSaveDraftNow()}catch(error){if(error.name!=='SecurityError')throw error}
- $('content').innerHTML=`<iframe id="reportframe" class="report-workspace report-initializing" title="量測設備校驗管理月報" src="report.html?v=20261110-184"></iframe>`;
+ $('content').innerHTML=`<iframe id="reportframe" class="report-workspace report-initializing" title="量測設備校驗管理月報" src="report.html?v=20261202-185"></iframe>`;
  const frame=$('reportframe');let retried=false;
  const failed=error=>{
   if(!frame.isConnected)return;
-  if(error.name==='SecurityError'&&!retried){retried=true;const url=new URL('report.html',location.href);url.searchParams.set('v','20261110-184');url.searchParams.set('retry',Date.now());frame.src=url.href;return}
+  if(error.name==='SecurityError'&&!retried){retried=true;const url=new URL('report.html',location.href);url.searchParams.set('v','20261202-185');url.searchParams.set('retry',Date.now());frame.src=url.href;return}
   clearPageTransition();frame.classList.remove('report-initializing');
   $('content').innerHTML='<section class="panel"><h2>月報暫時無法載入</h2><p>請重新載入月報；若持續發生，請重新整理網頁後再試。</p><button class="primary" onclick="renderReport()">重新載入月報</button></section>';
   toast(error.name==='SecurityError'?'月報頁面存取遭瀏覽器阻擋，請重試':'月報載入失敗：'+error.message);
