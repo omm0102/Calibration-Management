@@ -271,7 +271,8 @@
 .revised-report.has-changes .classic-columns{grid-template-columns:repeat(3,minmax(0,1fr))}
 .revised-report .classic-changes{grid-column:3;grid-row:2}
 
-.revised-report .classic-summary>h2{font-size:18px;text-align:center;overflow-wrap:anywhere;padding:10px 8px}
+.revised-report .classic-summary>h2{font-size:26px;line-height:1.15;text-align:center;overflow-wrap:anywhere;padding:10px 8px}
+.revised-report .classic-summary-title-four{max-width:2em;word-break:break-all}
 .revised-report .report-name-col{width:22%}
 .revised-report .report-usage-col{width:18%}
 .revised-report .report-type-col{width:11%}
@@ -364,6 +365,11 @@ function refreshSummaryEditor(){
  if(editor.value!==summaryNotes)editor.value=summaryNotes;
 }
 function summaryHeading(){return summaryTitle.trim()||DEFAULT_SUMMARY_TITLE}
+function renderSummaryHeading(){
+ const title=summaryHeading();
+ const fourHanCharacters=/^\p{Script=Han}{4}$/u.test(title);
+ return `<span${fourHanCharacters?' class="classic-summary-title-four"':''}>${esc(title)}</span>`;
+}
 function onSummaryTitleInput(){summaryTitle=$('summaryTitleInput').value;update();appSaveDraftNow()}
 function summaryText(){return summaryNotes.trim()}
 function onSummaryInput(){summaryNotes=$('summaryInput').value;update();appSaveDraftNow()}
@@ -479,7 +485,7 @@ function renderPreview(){
  <section class="classic-card results-box"><div class="results-ring"><div class="classic-rate-ring" style="background:conic-gradient(var(--color-primary) ${rate*3.6}deg,var(--color-surface) 0)"><div id="rateCenter">${rate.toFixed(1)}%</div></div><span>達成率</span></div><div class="results-numbers"><div><span>校驗完成</span><strong id="doneText">${fmt(done)}</strong></div><div><span>合格</span><strong id="passText">${fmt(pass)}</strong></div><div><span>不合格</span><strong id="failText">${state.ng.length}</strong></div></div></section>
  ${detail('overdue')}${detail('ng')}${state.changes.length?detail('changes'):''}
  </div>
- ${summaryText()?`<section class="classic-card classic-summary"><h2><span>${esc(summaryHeading())}</span></h2><div class="classic-summary-body"><p>${esc(summaryText())}</p></div></section>`:''}
+ ${summaryText()?`<section class="classic-card classic-summary"><h2>${renderSummaryHeading()}</h2><div class="classic-summary-body"><p>${esc(summaryText())}</p></div></section>`:''}
  <span class="sr-only" id="overdueCountText">${state.overdue.length}</span><span class="sr-only" id="changeCountText">${state.changes.length}</span>
  </article></div></div>`;
  fitSingleReport();fitPreview();$('stage').scrollTop=scroll;
