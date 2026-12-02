@@ -271,7 +271,7 @@
 .revised-report.has-changes .classic-columns{grid-template-columns:repeat(3,minmax(0,1fr))}
 .revised-report .classic-changes{grid-column:3;grid-row:2}
 
-.revised-report .classic-summary>h2{font-size:26px;line-height:1.15;text-align:center;overflow-wrap:anywhere;padding:10px 8px}
+.revised-report .classic-summary>h2{font-size:21px;line-height:1.15;text-align:center;overflow-wrap:anywhere;padding:10px 8px}
 .revised-report .classic-summary-title-four{max-width:2em;word-break:break-all}
 .revised-report .report-name-col{width:22%}
 .revised-report .report-usage-col{width:18%}
@@ -464,16 +464,15 @@ function fitSingleReport(){
    const scale=Math.min(1,available/content.scrollHeight);content.style.width=(100/scale)+'%';content.style.transform=`scale(${scale})`;content.style.transformOrigin='top left';
   }
  });
- const summaryHeadingBox=document.querySelector('.classic-summary>h2');
- if(summaryHeadingBox){
-  const title=summaryHeadingBox.firstElementChild,style=getComputedStyle(summaryHeadingBox);
-  const available=summaryHeadingBox.clientHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom);
-  let size=parseFloat(style.fontSize);
-  while(title.scrollHeight>available&&size>1)title.style.fontSize=(--size)+'px';
- }
- const summary=document.querySelector('.classic-summary-body');if(summary){const text=summary.querySelector('p');let size=23;
- while(summary.scrollHeight>summary.clientHeight&&size>12)text.style.fontSize=(--size)+'px';
- if(summary.scrollHeight>summary.clientHeight){summary.style.alignItems='flex-start';const style=getComputedStyle(summary),available=summary.clientHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom),scale=Math.min(1,available/text.scrollHeight);text.style.transform=`scale(${scale})`;text.style.transformOrigin='top left'}}
+ const summary=document.querySelector('.classic-summary');if(!summary)return;
+ const body=summary.querySelector('.classic-summary-body'),text=body.querySelector('p');
+ let size=parseFloat(getComputedStyle(text).fontSize);
+ while(body.scrollHeight>body.clientHeight&&size>12)text.style.fontSize=(--size)+'px';
+ if(body.scrollHeight>body.clientHeight){body.style.alignItems='flex-start';const style=getComputedStyle(body),available=body.clientHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom),scale=Math.min(1,available/text.scrollHeight);text.style.transform=`scale(${scale})`;text.style.transformOrigin='top left';size*=scale}
+ const heading=summary.querySelector('h2'),title=heading.firstElementChild,style=getComputedStyle(heading);
+ const available=heading.clientHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom);
+ title.style.fontSize=size+'px';
+ while(title.scrollHeight>available&&size>1)title.style.fontSize=(--size)+'px';
 }
 function renderPreview(){
  const scroll=$('stage').scrollTop,total=getTotal(),done=getDone(),pass=Math.max(0,done-state.ng.length),rate=getRate();
