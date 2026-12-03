@@ -231,7 +231,29 @@ function fixedMonthlyEvents(){
  }
  return events;
 }
-function allEvents(){let map={};for(let r of db.rows){if(!r.date||(r.type==='內校'&&!matchesInternalProgressScope(r)))continue;let type=r.type==='內校'?'internal':'external',name=type==='internal'?r.id.replace(/-[^-]+$/,''):r.type==='遊校'?'遊校_'+(r.vendor||'未指定廠商'):'外校'+r.mode+'_'+(r.vendor||'未指定廠商');let key=[r.month,r.date,name].join('|');if(!map[key])map[key]={id:key,name,start:r.date,end:r.date,type,rows:[],auto:true};map[key].rows.push(r)}return [...Object.values(map).map(e=>{let signature=e.rows.map(r=>r.key).sort().join(',');let s=db.events[e.id];if(s?.signature!==signature)s={};let sent=e.name.startsWith('外校寄出_')&&e.start<=today();return{...e,signature,done:s.done||(sent?e.start:''),actionDate:s.actionDate||'',note:''}}),...db.manual.map(e=>({...e,type:'manual',auto:false})),...fixedMonthlyEvents()]}
+function allEvents(){
+ const groups=new Map();
+ for(const row of db.rows){
+  if(!row.date||(row.type==='內校'&&inactiveEquipment(row)))continue;
+  const type=row.type==='內校'?'internal':'external';
+  const name=type==='internal'?row.id.replace(/-[^-]+$/,''):row.type==='遊校'?'遊校_'+(row.vendor||'未指定廠商'):'外校'+row.mode+'_'+(row.vendor||'未指定廠商');
+  const id=[row.month,row.date,name].join('|');
+  if(!groups.has(id))groups.set(id,{id,name,start:row.date,end:row.date,type,rows:[],auto:true});
+  groups.get(id).rows.push(row);
+ }
+ const scheduled=[];
+ for(const event of groups.values()){
+  // Completion uses the shared equipment group. Personal filters affect display only.
+  const signature=event.rows.map(row=>row.key).sort().join(',');
+  const rows=event.type==='internal'?event.rows.filter(matchesInternalProgressScope):event.rows;
+  if(!rows.length)continue;
+  const saved=db.events[event.id];
+  const state=saved?.signature===signature?saved:{};
+  const sent=event.name.startsWith('外校寄出_')&&event.start<=today();
+  scheduled.push({...event,rows,signature,done:state.done||(sent?event.start:''),actionDate:state.actionDate||'',note:''});
+ }
+ return [...scheduled,...db.manual.map(e=>({...e,type:'manual',auto:false})),...fixedMonthlyEvents()];
+}
 function eventVisualType(e){return e.type==='external'&&(e.rows?.some(r=>r.type==='遊校')||e.name?.startsWith('遊校_'))?'tour':e.type}
 function eventClass(e){return(e.done&&e.done>e.end&&e.end||!e.done&&e.end&&e.end<today()?'late':eventVisualType(e))+(e.done?' done':'')}
 function eventAt(e,d){
