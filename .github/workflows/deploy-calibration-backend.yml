@@ -32,7 +32,6 @@ jobs:
           fi
           api="https://api.supabase.com/v1/projects/$PROJECT_REF"
           migration="$api/database/migrations"
-          functions="$api/functions"
           request() {
             local description="$1"
             shift
@@ -47,16 +46,9 @@ jobs:
           }
           request "Project access" "$api"
           request "Migration access" "$migration"
-          request "Edge Functions access" "$functions"
-          request "Deploy account service" \
-            -F 'metadata={"name":"calibration-accounts","entrypoint_path":"index.ts","verify_jwt":true}' \
-            -F 'file=@supabase/functions/calibration-accounts/index.ts;filename=index.ts;type=application/typescript' \
-            "$functions/deploy?slug=calibration-accounts"
-          jq -n --rawfile query supabase/migrations/202612040001_user_management.sql \
-            '{query: $query, name: "calibration_user_management_202612040001"}' > "$RUNNER_TEMP/calibration-migration.json"
-          request "Apply user management migration" \
+          jq -n --rawfile query supabase/migrations/202612040002_edit_user_profile.sql \
+            '{query: $query, name: "calibration_edit_user_profile_202612040002"}' > "$RUNNER_TEMP/calibration-migration.json"
+          request "Apply user profile migration" \
             -H 'Content-Type: application/json' \
-            -H 'Idempotency-Key: calibration-user-management-202612040001' \
+            -H 'Idempotency-Key: calibration-edit-user-profile-202612040002' \
             --data-binary "@$RUNNER_TEMP/calibration-migration.json" "$migration"
-          request "Verify account service" "$functions/calibration-accounts"
-          jq -e '.slug == "calibration-accounts" and .status == "ACTIVE"' "$RUNNER_TEMP/calibration-api-response" >/dev/null
