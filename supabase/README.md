@@ -59,3 +59,22 @@ APP_TEST_URL=http://127.0.0.1:8008 node tests/vendor-details-history.cjs
 `cloud-daily-sync.cjs` 另驗證台灣日期標記、每日去重、成功讀取進入儀表板、編輯延後、過期回應不覆蓋與失敗重試。
 
 需要安裝 Playwright，或以 `PLAYWRIGHT_MODULE` 指定可用模組路徑。模擬測試不等於正式專案登入驗證；正式登入應由帳號持有人在瀏覽器操作，無需提供密碼。
+
+## 使用者管理與工號登入
+
+1. 在既有工作區部署 `migrations/202612040001_user_management.sql`。新版會在儲存時比對共用資料的實際變更，分別檢查清冊、月報、外校進度、廠商資訊與內校進度。現有管理者保留權限，原有編輯者也需要由管理者重新勾選編輯權限。
+2. 部署 `calibration-accounts` Edge Function，例如已登入 Supabase CLI 時，在儲存庫目錄執行 `supabase functions deploy calibration-accounts --project-ref rftimvbmgydomkbnfalt`。函式使用平台提供的伺服器金鑰；網頁只使用公開金鑰。維持 Authentication 的公開註冊關閉。
+3. 在 Supabase Authentication 建立第一個工號管理者時，工號 `1898` 對應內部 Email `1898@accounts.calibration.invalid`。勾選確認帳號並設定符合專案規則的密碼，至少六個字元。接著在 SQL Editor 執行：
+
+```sql
+insert into public.calibration_members(workspace_id, user_id, role, account, display_name)
+select w.id, u.id, 'admin', '1898', '1898'
+from public.calibration_workspaces w cross join auth.users u
+where w.slug = 'calibration-management' and u.email = '1898@accounts.calibration.invalid'
+on conflict (workspace_id, user_id) do update
+set role = excluded.role, account = excluded.account, display_name = excluded.display_name;
+```
+
+4. 先確認原管理者及工號管理者皆可登入，再發布前端。既有 Email 帳號仍可用原 Email 登入。新帳號預設五項功能全部唯讀，調整權限後，使用者可從帳號選單「重新整理雲端」取得新權限；後端的寫入限制在設定儲存後立即生效。
+
+行事曆寫入、資料匯入及整站還原由管理者操作。已連結設備的廠商改名也由管理者操作，因為會連帶更新設備與行事曆。網站使用者介面無自助改密碼功能；管理者可在「使用者管理」重設密碼。目前 Supabase Auth 仍提供原生已登入使用者 API，這項 UI 限制不等同於停用該 API。

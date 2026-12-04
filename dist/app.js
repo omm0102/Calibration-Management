@@ -193,7 +193,41 @@ function renderDashboard(){
 }
 
 function renderUserManagement(){
- $('content').innerHTML='<section class="panel"><h2>帳號與權限</h2><p class="muted">帳號新增、密碼重設及功能權限設定尚未開放。</p></section>';
+ const content=$('content');
+ content.innerHTML=`<section class="panel"><div class="toolbar"><h2>帳號與權限</h2><span class="spacer"></span><button id="addCalibrationUser" class="primary" type="button">新增使用者</button></div><p id="calibrationUsersStatus" role="status">載入帳號中…</p><div id="calibrationUsersTable" class="tablewrap"></div></section>`;
+ const status=$('calibrationUsersStatus'),table=$('calibrationUsersTable'),add=$('addCalibrationUser');
+ add.onclick=()=>editCalibrationAccount();
+ Cloud.users().then(users=>{
+  if(!table.isConnected||!canManageUsers())return;
+  status.textContent=users.length?'':'目前沒有帳號';
+  if(!users.length)return;
+  table.innerHTML=`<table><thead><tr><th>帳號</th><th>姓名</th><th>角色</th><th>編輯權限</th><th>操作</th></tr></thead><tbody>${users.map((user,index)=>`<tr><td>${esc(user.account)}</td><td>${esc(user.display_name)}</td><td>${user.role==='admin'?'管理者':'使用者'}</td><td>${user.role==='admin'?'全部功能':esc(user.permissions.map(key=>Cloud.features[key]).filter(Boolean).join('、')||'全部唯讀')}</td><td>${user.role==='admin'?'':'<button type="button" data-permissions="'+index+'">設定權限</button> '}<button type="button" data-password="${index}">重設密碼</button></td></tr>`).join('')}</tbody></table>`;
+  table.querySelectorAll('[data-permissions]').forEach(button=>{button.onclick=()=>editCalibrationPermissions(users[button.dataset.permissions])});
+  table.querySelectorAll('[data-password]').forEach(button=>{button.onclick=()=>editCalibrationAccount(users[button.dataset.password])});
+ }).catch(error=>{if(status.isConnected)status.textContent=Cloud.userManagementError(error)});
+}
+function editCalibrationAccount(user){
+ const create=!user;
+ modal(create?'新增使用者':'重設密碼',`<form id="calibrationAccountForm" class="formgrid">${create?'<label class="field">帳號<input name="account" required maxlength="40" pattern="[A-Za-z0-9][A-Za-z0-9_\\-]{0,39}" autocomplete="off"></label><label class="field">姓名<input name="name" required maxlength="80"></label>':`<p class="full">${esc(user.display_name)}（${esc(user.account)}）</p>`}<label class="field full">${create?'初始密碼':'新密碼'}<input name="password" type="password" minlength="6" maxlength="72" required autocomplete="new-password"></label><p class="full" data-user-error role="alert"></p></form>`,async()=>{
+  const form=$('calibrationAccountForm');if(!form.reportValidity())return;
+  const values=Object.fromEntries(new FormData(form));
+  await submitCalibrationUser(form,()=>Cloud.manageAccount(create?{action:'create',...values}:{action:'reset',userId:user.user_id,password:values.password}));
+ });
+ $('calibrationAccountForm').onsubmit=event=>{event.preventDefault();$('modalSave').click()};
+}
+function editCalibrationPermissions(user){
+ modal('設定功能權限',`<form id="calibrationPermissionsForm"><p>${esc(user.display_name)}（${esc(user.account)}）</p><p class="muted">勾選可編輯的功能。未勾選的功能為唯讀。</p>${Object.entries(Cloud.features).map(([key,label])=>`<label class="field"><span><input type="checkbox" name="permission" value="${key}" ${user.permissions.includes(key)?'checked':''}> ${label}</span></label>`).join('')}<p data-user-error role="alert"></p></form>`,async()=>{
+  const form=$('calibrationPermissionsForm');
+  await submitCalibrationUser(form,()=>Cloud.saveUserPermissions(user.user_id,new FormData(form).getAll('permission')));
+ });
+}
+async function submitCalibrationUser(form,action){
+ const button=$('modalSave');button.disabled=true;
+ try{
+  await action();
+  if(form.isConnected){closeModal();renderUserManagement();toast('已儲存')}
+ }catch(error){if(form.isConnected)form.querySelector('[data-user-error]').textContent=Cloud.userManagementError(error)}
+ finally{button.disabled=false}
 }
 function renderPage(){const showUserManagement=canManageUsers();if(page==='users'&&!showUserManagement)page='dashboard';const previousNavRect=$('nav').querySelector('button.active')?.getBoundingClientRect();document.body.dataset.page=page;closeRegistryFilter();let ms=months();if(!['report','dashboard','vendors','users'].includes(page)&&!ms.includes(month))month=ms.includes(today().slice(0,7))?today().slice(0,7):ms.at(-1)||'';if(filterMemoryMonth!==month){saveMonthlyFilters();loadMonthlyFilters()}$('nav').innerHTML=nav.map(([g,items])=>`<div class="navgroup"><label>${g}</label>${items.filter(([id])=>id!=='users'||showUserManagement).map(([id,t])=>`<button class="${page===id?'active':''} ${id==='registry'?'registry-nav-button':''}" aria-label="${esc(t)}" data-tooltip="${esc(t)}" ${page===id?'aria-current="page"':''} onclick="go('${id}')">${sidebarIcon(id)}<span class="sidebar-label">${t}</span>${id==='registry'&&hasMissingExternalVendor()?`<span class="registry-warning-badge" role="img" aria-label="${esc(missingExternalVendorNotice())}" title="${esc(missingExternalVendorNotice())}">!!!</span>`:''}</button>`).join('')}</div>`).join('');updateSidebarIndicator(previousNavRect);$('title').textContent=nav.flatMap(n=>n[1]).find(n=>n[0]===page)[1];if(page==='registry'&&hasMissingRegistryData())$('title').insertAdjacentHTML('beforeend',titleWarning('本月外校設備未填寫廠商'));$('monthbox').innerHTML=page==='dashboard'?`<div class="dashboard-month-navigation"><button class="arrow-icon-button" aria-label="上一個月" onclick="moveDashboardMonth(-1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><span aria-live="polite">${month.slice(0,4)}年${Number(month.slice(5))}月</span><button class="arrow-icon-button" aria-label="下一個月" onclick="moveDashboardMonth(1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div>`:!['calendar','import','backup','registry','report','external','internal','vendors','users'].includes(page)?`<select onchange="month=this.value;render()" ${ms.length?'':'disabled'}>${[...new Set([...ms,month])].filter(Boolean).sort().map(m=>`<option ${m===month?'selected':''}>${m}</option>`).join('')}</select>`:'';({dashboard:renderDashboard,calendar:renderCalendar,registry:renderRegistry,external:renderProgress,internal:renderProgress,vendors:renderVendorInfo,users:renderUserManagement,report:renderReport,import:renderImport,backup:renderBackup}[page])()}
 // Fixed monthly tasks start in the month this feature is first enabled.
@@ -287,6 +321,7 @@ function eventsForDay(events,date){
 function moveCalendarWeek(direction){calendarMonth='';offset+=direction;selectedWeek=true;render()}
 function resetCalendarToday(){offset=0;calendarMonth='';selectedWeek=false;render()}
 function toggleEvent(id,source=''){
+ if(window.Cloud&&!Cloud.isAdmin())return toast('此功能僅供檢視');
  const e=allEvents().find(e=>e.id===id);if(!e)return;
  if(e.done){
   const previous=db.events[id];
@@ -511,7 +546,7 @@ function vendorCycleStats(v){const entries=vendorCalibrationHistory(v).filter(e=
 
 function setExternalCalibrationDate(key){const r=db.rows.find(r=>r.key===key&&['外校','遊校'].includes(r.type));if(r)externalCalibrationDateDialog([r])}
 function externalCalibrationDateDialog(list){
- if(window.Cloud&&!Cloud.canWrite())return toast('此帳號僅供檢視');
+ if(window.Cloud&&!Cloud.canWrite('external'))return toast('此帳號僅供檢視');
  if(!list.length)return;
  if(list.some(r=>!externalCalibrationReferenceDate(r)&&!r.calibrationDate))return toast('請先設定寄出／收件／遊校日期');
  const earliest=list.map(externalCalibrationReferenceDate).filter(Boolean).sort().at(-1)||'',same=list.every(r=>r.calibrationDate===list[0].calibrationDate);
@@ -521,8 +556,9 @@ function externalCalibrationDateDialog(list){
  });
 }
 
-function editEquipment(key){let r=db.rows.find(r=>r.key===key)||{id:'',name:'',asset:'',unit:'',owner:'',type:tab==='內校'?'內校':'外校',vendor:'',due:''};modal(key?'編輯設備':'新增設備',`${key?'':`<div class="equipment-batch-add"><button type="button" onclick="$('equipmentExcelFile').click()">上傳 Excel 批次新增</button><input id="equipmentExcelFile" type="file" accept=".xlsx" hidden onchange="addEquipmentExcel(this.files[0])"></div>`}<div class="formgrid">${cols.map(([k,t])=>`<label class="field">${t}${k==='vendor'?equipmentVendorControl(r):k==='type'?`<select id="f_type">${['內校','外校','遊校'].map(x=>`<option ${r.type===x?'selected':''}>${x}</option>`).join('')}</select>`:`<input id="f_${k}" value="${esc(equipmentValue(r,k))}" ${key&&['id','name','due'].includes(k)?'disabled':''} type="${k==='due'?'date':'text'}">`}</label>`).join('')}</div>`,()=>{let next=Object.fromEntries(cols.map(([k])=>[k,$('f_'+k).value.trim()]));const chosen=$('f_vendor').value;let pendingVendor=null;const match=(db.externalVendors||[]).find(v=>v.id===chosen);next.vendor=chosen==='__other__'?$('f_vendorOther').value.trim():match?.name||'';if(chosen==='__other__'&&!next.vendor)return toast('請填寫其他廠商名稱');let linked=match||(db.externalVendors||[]).find(v=>v.name.trim().toLocaleLowerCase()===next.vendor.toLocaleLowerCase());if(next.vendor&&!linked){pendingVendor={id:uid(),name:next.vendor,cycleDays:null,contact:'',contactMethod:'',email:''};linked=pendingVendor}next.vendor=linked?.name||next.vendor;next.vendorInfoId=linked?.id||'';if(!next.id||!next.name)return toast('設備編號與名稱必填');if(rows().some(x=>x.id===next.id&&x.key!==key))return toast('同月份設備編號重複');let reset=key&&(r.type!==next.type||(r.vendorInfoId&&r.vendorInfoId===next.vendorInfoId?false:(r.vendor||'')!==next.vendor));if(reset&&hasEquipmentActivity(r)&&!confirm('校驗方式或廠商改變，將清除該設備進度與排程。繼續？'))return;for(let k of ['asset','unit','owner'])db.rows.filter(x=>x.id===next.id).forEach(x=>x[k]=next[k]);if(!key){r.key=uid();r.month=month;r.p=[];r.date='';r.mode='收件';r.extra={};db.rows.push(r)}if(reset){r.p=[];r.date='';r.completed='';r.receiptDate='';r.calibrationDate=''}if(pendingVendor){db.externalVendors??=[];db.externalVendors.push(pendingVendor)}Object.assign(r,next);closeModal();save()})}
+function editEquipment(key){if(window.Cloud&&!Cloud.canWrite('registry'))return toast('此功能僅供檢視');let r=db.rows.find(r=>r.key===key)||{id:'',name:'',asset:'',unit:'',owner:'',type:tab==='內校'?'內校':'外校',vendor:'',due:''};modal(key?'編輯設備':'新增設備',`${key?'':`<div class="equipment-batch-add"><button type="button" onclick="$('equipmentExcelFile').click()">上傳 Excel 批次新增</button><input id="equipmentExcelFile" type="file" accept=".xlsx" hidden onchange="addEquipmentExcel(this.files[0])"></div>`}<div class="formgrid">${cols.map(([k,t])=>`<label class="field">${t}${k==='vendor'?equipmentVendorControl(r):k==='type'?`<select id="f_type">${['內校','外校','遊校'].map(x=>`<option ${r.type===x?'selected':''}>${x}</option>`).join('')}</select>`:`<input id="f_${k}" value="${esc(equipmentValue(r,k))}" ${key&&['id','name','due'].includes(k)?'disabled':''} type="${k==='due'?'date':'text'}">`}</label>`).join('')}</div>`,()=>{let next=Object.fromEntries(cols.map(([k])=>[k,$('f_'+k).value.trim()]));const chosen=$('f_vendor').value;let pendingVendor=null;const match=(db.externalVendors||[]).find(v=>v.id===chosen);next.vendor=chosen==='__other__'?$('f_vendorOther').value.trim():match?.name||'';if(chosen==='__other__'&&!next.vendor)return toast('請填寫其他廠商名稱');let linked=match||(db.externalVendors||[]).find(v=>v.name.trim().toLocaleLowerCase()===next.vendor.toLocaleLowerCase());if(next.vendor&&!linked){if(window.Cloud&&!Cloud.canWrite('vendors'))return toast('新增廠商需要外校廠商資訊編輯權限');pendingVendor={id:uid(),name:next.vendor,cycleDays:null,contact:'',contactMethod:'',email:''};linked=pendingVendor}next.vendor=linked?.name||next.vendor;next.vendorInfoId=linked?.id||'';if(!next.id||!next.name)return toast('設備編號與名稱必填');if(rows().some(x=>x.id===next.id&&x.key!==key))return toast('同月份設備編號重複');let reset=key&&(r.type!==next.type||(r.vendorInfoId&&r.vendorInfoId===next.vendorInfoId?false:(r.vendor||'')!==next.vendor));if(reset&&hasEquipmentActivity(r)&&!confirm('校驗方式或廠商改變，將清除該設備進度與排程。繼續？'))return;for(let k of ['asset','unit','owner'])db.rows.filter(x=>x.id===next.id).forEach(x=>x[k]=next[k]);if(!key){r.key=uid();r.month=month;r.p=[];r.date='';r.mode='收件';r.extra={};db.rows.push(r)}if(reset){r.p=[];r.date='';r.completed='';r.receiptDate='';r.calibrationDate=''}if(pendingVendor){db.externalVendors??=[];db.externalVendors.push(pendingVendor)}Object.assign(r,next);closeModal();save()})}
 function deleteEquipment(key){
+ if(window.Cloud&&!Cloud.canWrite('registry'))return toast('此功能僅供檢視');
  const equipment=db.rows.find(r=>r.key===key);if(!equipment)return;
  if(!confirm('確定刪除設備「'+equipment.id+' · '+equipment.name+'」及其進度與排程？'))return;
  db.rows=db.rows.filter(r=>r.key!==key);save();
@@ -533,7 +569,7 @@ function matchesInternalProgressScope(r){return !inactiveEquipment(r)&&r.type===
 function internalProgressHeader(key,label){return `<th><div class="registry-column-head"><button type="button" class="registry-column-sort" onclick="internalSortDir=internalSortKey==='${key}'?-internalSortDir:1;internalSortKey='${key}';render()">${label} ${internalSortKey===key?(internalSortDir===1?'↑':'↓'):'↕'}</button><button type="button" class="registry-filter-trigger ${internalProgressFilters[key]?'is-filtered':''}" aria-label="篩選${label}" aria-haspopup="dialog" onclick="openRegistryFilter(event,'${key}','internal')"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h14l-5.5 6v5l-3-1.5V10z"/></svg></button></div></th>`}
 function renderInternalProgress(){
  let initialized=false;
- for(const r of rows())if(matchesInternalProgressScope(r)&&!r.internalDateInitialized){
+ for(const r of rows())if(matchesInternalProgressScope(r)&&!r.internalDateInitialized&&(!window.Cloud||Cloud.canWrite('internal'))){
   if(!r.date&&r.due){r.date=r.due;r.p[0]=true}
   r.internalDateInitialized=true;initialized=true;
  }
@@ -547,7 +583,7 @@ function externalDateView(list){return externalDateViews.get(String(list[0].vend
 function externalDateForMode(r,mode){return (r.mode||'收件')===mode?r.date||'':mode==='收件'?r.receiptDate||'':r.shippedDate||''}
 function changeExternalDateView(control){if(!['收件','寄出'].includes(control.value))return;const keys=new Set(JSON.parse(control.closest('table').dataset.equipmentKeys)),row=db.rows.find(r=>keys.has(r.key));if(!row)return;externalDateViews.set(String(row.vendor||'').trim(),control.value);render()}
 function scheduleExternalDate(key,mode){
- if(window.Cloud&&!Cloud.canWrite())return toast('此帳號僅供檢視');
+ if(window.Cloud&&!Cloud.canWrite('external'))return toast('此帳號僅供檢視');
  const r=db.rows.find(r=>r.key===key&&r.type==='外校');if(!r||!progressPrerequisite(r,4)||!['收件','寄出'].includes(mode))return;
  const current=externalDateForMode(r,mode);
  modal('設定'+mode+'日期',`<p>${esc(r.id)} · ${esc(r.name)}</p><label class="field">${mode}日期<input type="date" id="externalModeDate" value="${esc(current||today())}"></label>`,()=>{
@@ -678,7 +714,7 @@ function renameVendorReferences(vendor,name){
  for(const [id,state]of Object.entries(db.events))if(state.signature?.split(',').some(key=>affected.has(key)))for(const previous of previousNames)if(previous&&id.endsWith('_'+previous)){const next=id.slice(0,-previous.length)+name;if(next!==id&&!db.events[next]){db.events[next]=state;delete db.events[id]}break}
 }
 function editVendorInfo(id){
- if(window.Cloud&&!Cloud.canWrite())return toast('此帳號僅供檢視');
+ if(window.Cloud&&!Cloud.canWrite('vendors'))return toast('此帳號僅供檢視');
  const vendor=(db.externalVendors||[]).find(v=>v.id===id);if(id&&!vendor)return;
  const current=vendor||{};const cycleStats=vendor?vendorCycleStats(vendor):{count:0,days:null};
  vendorContactSequence=0;const contacts=vendorContacts(current);if(!contacts.length)contacts.push({});
@@ -686,6 +722,10 @@ function editVendorInfo(id){
   const form=$('vendorInfoForm');if(!form.reportValidity())return;
   const next=Object.fromEntries(['name','vendorNote','cycleDays','notes'].map(key=>[key,$('vendor_'+key).value.trim()]));next.contacts=[...$('vendorContactRows').querySelectorAll('.vendor-contact-pair')].map(row=>({name:row.querySelector('[data-vendor-contact-name]').value.trim(),method:row.querySelector('[data-vendor-contact-method]').value.trim(),email:row.querySelector('[data-vendor-contact-email]').value.trim()})).filter(c=>c.name||c.method||c.email);next.contact=next.contacts[0]?.name||'';next.contactMethod=next.contacts[0]?.method||'';next.email=next.contacts[0]?.email||'';
   if(!next.name)return toast('請填寫廠商名稱');
+  if(vendor&&vendor.name!==next.name&&window.Cloud&&!Cloud.isAdmin()){
+   const linked=db.rows.some(row=>row.type!=='內校'&&(row.vendorInfoId===vendor.id||String(row.vendor||'').trim().toLocaleLowerCase()===vendor.name.trim().toLocaleLowerCase()));
+   if(linked)return toast('已連結設備的廠商名稱請由管理者修改');
+  }
   if((db.externalVendors||[]).some(v=>v.id!==id&&v.name.trim().toLocaleLowerCase()===next.name.toLocaleLowerCase()))return toast('廠商名稱已存在');
   next.cycleDays=cycleStats.count?current.cycleDays??null:next.cycleDays===''?null:Number(next.cycleDays);
   if(next.cycleDays!==null&&(!Number.isFinite(next.cycleDays)||next.cycleDays<0))return toast('請填寫有效的校驗天數');
@@ -697,7 +737,7 @@ function editVendorInfo(id){
  $('vendorInfoForm').onsubmit=event=>{event.preventDefault();$('modalSave').click()};
 }
 function deleteVendorInfo(id){
- if(window.Cloud&&!Cloud.canWrite())return toast('此帳號僅供檢視');
+ if(window.Cloud&&!Cloud.canWrite('vendors'))return toast('此帳號僅供檢視');
  const vendor=(db.externalVendors||[]).find(v=>v.id===id);if(!vendor)return;
  modal('刪除外校廠商',`<p>確定刪除「${esc(vendor.name)}」的廠商資訊？</p><p class="muted">設備清冊與校驗進度會保留。</p>`,()=>{db.externalVendors=db.externalVendors.filter(v=>v.id!==id);closeModal();save();toast('廠商資訊已刪除')},'確認刪除');
 }
@@ -706,11 +746,11 @@ function renderReport(){
  const reportDatabase=db;
  const previous=$('reportframe')?.contentWindow;
  try{if(previous&&typeof previous.appSaveDraftNow==='function')previous.appSaveDraftNow()}catch(error){if(error.name!=='SecurityError')throw error}
- $('content').innerHTML=`<iframe id="reportframe" class="report-workspace report-initializing" title="量測設備校驗管理月報" src="report.html?v=20261202-187"></iframe>`;
+ $('content').innerHTML=`<iframe id="reportframe" class="report-workspace report-initializing" title="量測設備校驗管理月報" src="report.html?v=20261204-190"></iframe>`;
  const frame=$('reportframe');let retried=false;
  const failed=error=>{
   if(!frame.isConnected)return;
-  if(error.name==='SecurityError'&&!retried){retried=true;const url=new URL('report.html',location.href);url.searchParams.set('v','20261202-187');url.searchParams.set('retry',Date.now());frame.src=url.href;return}
+  if(error.name==='SecurityError'&&!retried){retried=true;const url=new URL('report.html',location.href);url.searchParams.set('v','20261204-190');url.searchParams.set('retry',Date.now());frame.src=url.href;return}
   clearPageTransition();frame.classList.remove('report-initializing');
   $('content').innerHTML='<section class="panel"><h2>月報暫時無法載入</h2><p>請重新載入月報；若持續發生，請重新整理網頁後再試。</p><button class="primary" onclick="renderReport()">重新載入月報</button></section>';
   toast(error.name==='SecurityError'?'月報頁面存取遭瀏覽器阻擋，請重試':'月報載入失敗：'+error.message);
@@ -726,11 +766,11 @@ function renderReport(){
    w.reportDataSource=key=>{const equipment=db.rows.filter(r=>r.month===key&&!inactiveEquipment(r));return{total:equipment.length,internal:equipment.filter(r=>r.type==='內校').length,external:equipment.filter(r=>r.type==='外校'||r.type==='遊校').length}};
    w.reportEquipmentSource=(key,code)=>{const row=db.rows.find(r=>r.month===key&&r.id.trim().toLowerCase()===String(code).trim().toLowerCase());return row?structuredClone(row):null};
    w.reportRecordSource=key=>db.reports[key]?structuredClone(db.reports[key]):null;
-   w.reportPersistRecord=(key,record)=>{if(db!==reportDatabase||window.Cloud&&!Cloud.canWrite())return;db.reports[key]=structuredClone(record);persist()};
+   w.reportPersistRecord=(key,record)=>{if(db!==reportDatabase||window.Cloud&&!Cloud.canWrite('report'))return;db.reports[key]=structuredClone(record);persist()};
    w.reportMonthChanged=key=>{month=key;$('monthbox').innerHTML=''};
    w.document.getElementById('monthInput').disabled=false;
    w.appLoadMonth(month,{animate:false});
-   if(window.Cloud&&!Cloud.canWrite()){w.document.querySelectorAll('input,textarea,select,button').forEach(el=>{if(!['monthInput','exportPdfBtn'].includes(el.id))el.disabled=true})}
+   if(window.Cloud&&!Cloud.canWrite('report')){w.document.querySelectorAll('input,textarea,select,button').forEach(el=>{if(!['monthInput','exportPdfBtn'].includes(el.id))el.disabled=true})}
    Promise.resolve(w.document.fonts.ready).then(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
     if(!frame.isConnected)return;
     try{w.fitSingleReport();fit();frame.classList.remove('report-initializing');revealPageTransition()}catch(error){failed(error)}
