@@ -181,12 +181,12 @@ window.Cloud=(()=>{
   if(edit&&!canWrite(page)){event.preventDefault();event.stopImmediatePropagation();toast('此功能僅供檢視')}
  }
  const users=()=>request('/rest/v1/rpc/calibration_users',{p_slug:config.workspace});
- const saveUserPermissions=(id,selected)=>request('/rest/v1/rpc/calibration_user_permissions',{p_slug:config.workspace,p_user:id,p_permissions:selected});
+ const saveUserProfile=(id,name,selected)=>request('/rest/v1/rpc/calibration_edit_user',{p_slug:config.workspace,p_user:id,p_display_name:name,p_permissions:selected});
  function manageAccount(payload){
   return request('/functions/v1/calibration-accounts',payload);
  }
  function userManagementError(error){
-  const messages={INVALID_ACCOUNT:'請輸入有效的帳號及姓名。',INVALID_PASSWORD:'請輸入至少 6 個字元的密碼。',ACCOUNT_EXISTS:'這個帳號已存在。',ACCOUNT_CREATE_FAILED:'無法建立帳號，請檢查帳號及密碼規則。',PASSWORD_RESET_FAILED:'無法重設密碼，請檢查密碼規則。',NOT_FOUND:'帳號管理服務尚未部署。'};
+  const messages={INVALID_DISPLAY_NAME:'請輸入 1 至 80 個字的姓名。',INVALID_ACCOUNT:'請輸入有效的帳號及姓名。',INVALID_PASSWORD:'請輸入至少 6 個字元的密碼。',ACCOUNT_EXISTS:'這個帳號已存在。',ACCOUNT_CREATE_FAILED:'無法建立帳號，請檢查帳號及密碼規則。',PASSWORD_RESET_FAILED:'無法重設密碼，請檢查密碼規則。',NOT_FOUND:'帳號管理服務尚未部署。'};
   return messages[error.code]||messages[error.message]||friendly(error);
  }
  function toggleAccount(open){const panel=$('cloudAccountPanel');if(!panel)return;const show=typeof open==='boolean'?open:panel.hidden;panel.hidden=!show;$('cloudAccountToggle').setAttribute('aria-expanded',String(show));hideNavigationTooltip()}
@@ -204,6 +204,6 @@ window.Cloud=(()=>{
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkDaily()});
  setInterval(()=>checkDaily(),60000);
  window.addEventListener('beforeunload',e=>{if(session&&role!=='viewer'&&cacheRecord?.pending){e.preventDefault();e.returnValue=''}});
- return{start,toggleAccount,changed,persistData,reportKey,checkDaily,connect,flush,reload,signOut,migrateLocal,migrateBackup,exportPending,exportOriginal,discardPending,confirmReload,cancelReload,restoreBackup,isConnected:()=>!!session&&!!role,isAdmin:()=>!!session&&role==='admin',canWrite,features,users,saveUserPermissions,manageAccount,userManagementError};
+ return{start,toggleAccount,changed,persistData,reportKey,checkDaily,connect,flush,reload,signOut,migrateLocal,migrateBackup,exportPending,exportOriginal,discardPending,confirmReload,cancelReload,restoreBackup,isConnected:()=>!!session&&!!role,isAdmin:()=>!!session&&role==='admin',canWrite,features,users,saveUserProfile,manageAccount,userManagementError};
 })();
 Cloud.start();

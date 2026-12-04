@@ -201,8 +201,8 @@ function renderUserManagement(){
   if(!table.isConnected||!canManageUsers())return;
   status.textContent=users.length?'':'目前沒有帳號';
   if(!users.length)return;
-  table.innerHTML=`<table><thead><tr><th>帳號</th><th>姓名</th><th>角色</th><th>編輯權限</th><th>操作</th></tr></thead><tbody>${users.map((user,index)=>`<tr><td>${esc(user.account)}</td><td>${esc(user.display_name)}</td><td>${user.role==='admin'?'管理者':'使用者'}</td><td>${user.role==='admin'?'全部功能':esc(user.permissions.map(key=>Cloud.features[key]).filter(Boolean).join('、')||'全部唯讀')}</td><td>${user.role==='admin'?'':'<button type="button" data-permissions="'+index+'">設定權限</button> '}<button type="button" data-password="${index}">重設密碼</button></td></tr>`).join('')}</tbody></table>`;
-  table.querySelectorAll('[data-permissions]').forEach(button=>{button.onclick=()=>editCalibrationPermissions(users[button.dataset.permissions])});
+  table.innerHTML=`<table><thead><tr><th>帳號</th><th>姓名</th><th>角色</th><th>編輯權限</th><th>操作</th></tr></thead><tbody>${users.map((user,index)=>`<tr><td>${esc(user.account)}</td><td>${esc(user.display_name)}</td><td>${user.role==='admin'?'管理者':'使用者'}</td><td>${user.role==='admin'?'全部功能':esc(user.permissions.map(key=>Cloud.features[key]).filter(Boolean).join('、')||'全部唯讀')}</td><td><button type="button" data-user-edit="${index}">編輯</button> <button type="button" data-password="${index}">重設密碼</button></td></tr>`).join('')}</tbody></table>`;
+  table.querySelectorAll('[data-user-edit]').forEach(button=>{button.onclick=()=>editCalibrationUser(users[button.dataset.userEdit])});
   table.querySelectorAll('[data-password]').forEach(button=>{button.onclick=()=>editCalibrationAccount(users[button.dataset.password])});
  }).catch(error=>{if(status.isConnected)status.textContent=Cloud.userManagementError(error)});
 }
@@ -215,11 +215,20 @@ function editCalibrationAccount(user){
  });
  $('calibrationAccountForm').onsubmit=event=>{event.preventDefault();$('modalSave').click()};
 }
-function editCalibrationPermissions(user){
- modal('設定功能權限',`<form id="calibrationPermissionsForm"><p>${esc(user.display_name)}（${esc(user.account)}）</p><p class="muted">勾選可編輯的功能。未勾選的功能為唯讀。</p>${Object.entries(Cloud.features).map(([key,label])=>`<label class="field"><span><input type="checkbox" name="permission" value="${key}" ${user.permissions.includes(key)?'checked':''}> ${label}</span></label>`).join('')}<p data-user-error role="alert"></p></form>`,async()=>{
-  const form=$('calibrationPermissionsForm');
-  await submitCalibrationUser(form,()=>Cloud.saveUserPermissions(user.user_id,new FormData(form).getAll('permission')));
+function editCalibrationUser(user){
+ const isAdmin=user.role==='admin';
+ modal('編輯使用者',`<form id="calibrationUserEditForm">
+  <p>${esc(user.account)}</p>
+  <label class="field">姓名<input name="name" required maxlength="80" value="${esc(user.display_name)}"></label>
+  ${isAdmin?'<p class="muted">管理者擁有全部編輯權限。</p>':`<p class="muted">勾選可編輯的功能。未勾選的功能為唯讀。</p>${Object.entries(Cloud.features).map(([key,label])=>`<label class="field"><span><input type="checkbox" name="permission" value="${key}" ${user.permissions.includes(key)?'checked':''}> ${label}</span></label>`).join('')}`}
+  <p data-user-error role="alert"></p></form>`,async()=>{
+  const form=$('calibrationUserEditForm');if(!form.reportValidity())return;
+  const values=new FormData(form);
+  const name=values.get('name').trim();
+  if(!name){form.querySelector('[data-user-error]').textContent='請輸入姓名。';return}
+  await submitCalibrationUser(form,()=>Cloud.saveUserProfile(user.user_id,name,isAdmin?null:values.getAll('permission')));
  });
+ $('calibrationUserEditForm').onsubmit=event=>{event.preventDefault();$('modalSave').click()};
 }
 async function submitCalibrationUser(form,action){
  const button=$('modalSave');button.disabled=true;
