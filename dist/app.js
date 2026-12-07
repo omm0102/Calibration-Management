@@ -201,10 +201,16 @@ function renderUserManagement(){
   if(!table.isConnected||!canManageUsers())return;
   status.textContent=users.length?'':'目前沒有帳號';
   if(!users.length)return;
-  table.innerHTML=`<table><thead><tr><th>帳號</th><th>姓名</th><th>角色</th><th>編輯權限</th><th>操作</th></tr></thead><tbody>${users.map((user,index)=>`<tr><td>${esc(user.account)}</td><td>${esc(user.display_name)}</td><td>${user.role==='admin'?'管理者':'使用者'}</td><td>${user.role==='admin'?'全部功能':esc(user.permissions.map(key=>Cloud.features[key]).filter(Boolean).join('、')||'全部唯讀')}</td><td><button type="button" data-user-edit="${index}">編輯</button> <button type="button" data-password="${index}">重設密碼</button></td></tr>`).join('')}</tbody></table>`;
+  table.innerHTML=`<table><thead><tr><th>帳號</th><th>姓名</th><th>角色</th><th>編輯權限</th><th>操作</th></tr></thead><tbody>${users.map((user,index)=>`<tr><td>${esc(user.account)}</td><td>${esc(user.display_name)}</td><td>${user.role==='admin'?'管理者':'使用者'}</td><td>${user.role==='admin'?'全部功能':esc(user.permissions.map(key=>Cloud.features[key]).filter(Boolean).join('、')||'全部唯讀')}</td><td><button type="button" data-user-edit="${index}">編輯</button> <button type="button" data-password="${index}">重設密碼</button>${user.role!=='admin'&&/^[a-z0-9][a-z0-9_-]{0,39}$/.test(user.account)?` <button type="button" class="danger" data-user-delete="${index}">刪除帳號</button>`:''}</td></tr>`).join('')}</tbody></table>`;
   table.querySelectorAll('[data-user-edit]').forEach(button=>{button.onclick=()=>editCalibrationUser(users[button.dataset.userEdit])});
   table.querySelectorAll('[data-password]').forEach(button=>{button.onclick=()=>editCalibrationAccount(users[button.dataset.password])});
+  table.querySelectorAll('[data-user-delete]').forEach(button=>{button.onclick=()=>deleteCalibrationAccount(users[button.dataset.userDelete])});
  }).catch(error=>{if(status.isConnected)status.textContent=Cloud.userManagementError(error)});
+}
+function deleteCalibrationAccount(user){
+ modal('刪除帳號',`<div id="calibrationUserDelete"><p>確定刪除 <strong>${esc(user.display_name)}（${esc(user.account)}）</strong>？刪除後此帳號無法登入。</p><p data-user-error role="alert"></p></div>`,async()=>{
+  await submitCalibrationUser($('calibrationUserDelete'),()=>Cloud.manageAccount({action:'delete',userId:user.user_id}));
+ },'確認刪除');
 }
 function editCalibrationAccount(user){
  const create=!user;
