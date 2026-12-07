@@ -175,13 +175,15 @@ function dashboardMiniCalendar(events,currentDay){
  const [year,monthNumber]=month.split('-').map(Number);
  const weekday=new Date(year,monthNumber-1,1).getDay();
  const count=new Date(year,monthNumber,0).getDate();
- return `<div class="dashboard-mini-calendar">${['日','一','二','三','四','五','六'].map(day=>`<span class="mini-weekday">${day}</span>`).join('')}${'<span></span>'.repeat(weekday)}${Array.from({length:count},(_,index)=>{
-  const day=index+1,date=month+'-'+String(day).padStart(2,'0');
+ const monthName=new Intl.DateTimeFormat('en',{month:'long'}).format(new Date(year,monthNumber-1,1));
+ return `<div class="dashboard-calendar-title"><h2 aria-label="小行事曆">${monthName}</h2><span aria-hidden="true">${month.slice(5)}</span></div>
+ <div class="dashboard-mini-calendar">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(day=>`<span class="mini-weekday mini-${day.toLowerCase()}">${day}</span>`).join('')}${'<span></span>'.repeat(weekday)}${Array.from({length:count},(_,index)=>{
+  const day=index+1,date=month+'-'+String(day).padStart(2,'0'),dayOfWeek=(weekday+index)%7;
   const scheduled=eventsForDay(events,date);
   const types=[...new Set(scheduled.map(event=>event.done?'completed':eventVisualType(event)))];
   const holiday=taiwanCalendarDay(date);
   const label=[date,holiday.label,...scheduled.map(event=>event.name)].filter(Boolean).join(' · ');
-  return `<button type="button" class="mini-day ${types.length?'has-events':''} ${date===currentDay?'is-today':''} ${holiday.holiday?'is-holiday':''}" data-date="${date}" aria-label="${esc(label)}" title="${esc(label)}" onclick="dashboardDate(this.dataset.date)"><span>${day}</span><i aria-hidden="true">${types.map(type=>`<b class="${type}"></b>`).join('')}</i></button>`;
+  return `<button type="button" class="mini-day ${dayOfWeek===0?'mini-sun':dayOfWeek===6?'mini-sat':''} ${types.length?'has-events':''} ${date===currentDay?'is-today':''} ${holiday.holiday?'is-holiday':''}" data-date="${date}" aria-label="${esc(label)}" title="${esc(label)}" onclick="dashboardDate(this.dataset.date)"><span>${day}</span><i aria-hidden="true">${types.map(type=>`<b class="${type}"></b>`).join('')}</i></button>`;
  }).join('')}</div>`;
 }
 function editDashboardAnnouncement(id){
@@ -214,8 +216,6 @@ function renderDashboard(){
   return {type,total:list.length,done:list.filter(complete).length};
  });
  const currentDay=today(),events=allEvents();
- const upcoming=add(currentDay,7);
- const dueSoon=db.rows.filter(row=>!inactiveEquipment(row)&&!complete(row)&&row.due>=currentDay&&row.due<=upcoming);
  const todayEvents=events.filter(event=>!event.done&&event.start&&event.start<=currentDay&&event.end>=currentDay);
  const overdue=events.filter(event=>!event.done&&event.end&&event.end<currentDay).sort((a,b)=>a.end.localeCompare(b.end));
  const announcements=db.settings.dashboardAnnouncements||[],canAnnounce=window.Cloud?.isAdmin()===true;
@@ -227,11 +227,8 @@ function renderDashboard(){
   </section>
   <section class="dashboard-card">
    <div class="dashboard-card-heading"><h2>通知</h2>${canAnnounce?'<button type="button" onclick="editDashboardAnnouncement()">新增公告</button>':''}</div>
-   ${dueSoon.length?`<p class="dashboard-due-notice">未來 7 天內有 ${dueSoon.length} 台尚未完成校驗的設備到期。</p>`:''}
-   ${announcements.length?`<ul class="dashboard-list dashboard-announcements">${announcements.map(item=>`<li><strong>${esc(item.title)}</strong><p>${esc(item.body)}</p>${canAnnounce?`<div class="registry-actions"><button type="button" class="registry-edit" aria-label="編輯公告" data-id="${esc(item.id)}" onclick="editDashboardAnnouncement(this.dataset.id)">${registryActionIcons.edit}</button><button type="button" class="registry-delete" aria-label="刪除公告" data-id="${esc(item.id)}" onclick="deleteDashboardAnnouncement(this.dataset.id)">${registryActionIcons.delete}</button></div>`:''}</li>`).join('')}</ul>`:dueSoon.length?'':'<p class="dashboard-empty">目前沒有通知</p>'}
+   ${announcements.length?`<ul class="dashboard-list dashboard-announcements">${announcements.map(item=>`<li><strong>${esc(item.title)}</strong><p>${esc(item.body)}</p>${canAnnounce?`<div class="registry-actions"><button type="button" class="registry-edit" aria-label="編輯公告" data-id="${esc(item.id)}" onclick="editDashboardAnnouncement(this.dataset.id)">${registryActionIcons.edit}</button><button type="button" class="registry-delete" aria-label="刪除公告" data-id="${esc(item.id)}" onclick="deleteDashboardAnnouncement(this.dataset.id)">${registryActionIcons.delete}</button></div>`:''}</li>`).join('')}</ul>`:''}
   </section>
-  <section class="dashboard-card"><div class="dashboard-card-heading"><h2>今日待辦事項</h2></div>${dashboardAgenda(todayEvents,'今日沒有待辦事項')}</section>
-  <section class="dashboard-card"><div class="dashboard-card-heading"><h2>逾期事項</h2></div>${dashboardAgenda(overdue,'目前沒有逾期事項')}</section>
   <section class="dashboard-card">
    <div class="dashboard-card-heading"><h2>校驗進度</h2></div>
    <div class="dashboard-progress-list">${counts.map(({type,total,done})=>{
@@ -239,8 +236,9 @@ function renderDashboard(){
     return `<div><div><span>${type}</span><span>${done} / ${total} 台 · ${percent}%</span></div><progress aria-label="${type}完成率" max="100" value="${percent}"></progress></div>`;
    }).join('')}</div>
   </section>
-  <section class="dashboard-card">
-   <div class="dashboard-card-heading"><h2>小行事曆</h2><span>${Number(month.slice(5))} 月</span></div>
+  <section class="dashboard-card"><div class="dashboard-card-heading"><h2>今日待辦事項</h2></div>${dashboardAgenda(todayEvents,'今日沒有待辦事項')}</section>
+  <section class="dashboard-card"><div class="dashboard-card-heading"><h2>逾期事項</h2></div>${dashboardAgenda(overdue,'目前沒有逾期事項')}</section>
+  <section class="dashboard-card dashboard-month-preview">
    ${dashboardMiniCalendar(events,currentDay)}
   </section>
  </div>`;
