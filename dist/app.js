@@ -153,9 +153,6 @@ document.addEventListener('mouseover',e=>{const button=e.target.closest('#nav bu
 document.addEventListener('focusin',e=>{const button=e.target.closest('#nav button[data-tooltip],#cloudAccountToggle[data-tooltip]');if(button)showNavigationTooltip(button);else hideNavigationTooltip()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')hideNavigationTooltip()});
 window.addEventListener('scroll',hideNavigationTooltip,true);
-function dashboardCardClick(event,target){if(!event.target.closest('button,input,select,a'))go(target)}
-function dashboardCardKey(event,target){if(event.target===event.currentTarget&&['Enter',' '].includes(event.key)){event.preventDefault();go(target)}}
-function dashboardDate(date){calendarMonth=date.slice(0,7);go('calendar');showDay(date)}
 function moveDashboardMonth(delta){const date=new Date(month+'-01T12:00:00');date.setMonth(date.getMonth()+delta);month=iso(date).slice(0,7);render()}
 function hasMissingRegistryData(){return rows().some(r=>r.type==='外校'&&!String(r.vendor??'').trim())}
 function titleWarning(message){return `<span class="title-warning" role="img" aria-label="${esc(message)}" title="${esc(message)}">!!!</span>`}
@@ -165,30 +162,21 @@ function animateDashboardEntrance(){
   card.dataset.entranceDelay=String(index*100);
   card.animate([{transform:'translateY(48px)',visibility:'hidden'},{transform:'translateY(48px)',visibility:'visible',offset:0.001},{transform:'translateY(0)',visibility:'visible'}],{duration:800,delay:index*100,easing:'cubic-bezier(.2,.7,.2,1)',fill:'backwards'});
  });
- animateDashboardCharts();
 }
-function animateDashboardCharts(){
- if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
- document.querySelectorAll('.dashboard-ring-value').forEach(circle=>{
-  circle.animate([{strokeDasharray:'0 100'},{strokeDasharray:circle.getAttribute('stroke-dasharray')}],{duration:800,delay:Number(circle.closest('.dashboard-card')?.dataset.entranceDelay||0)+180,easing:'cubic-bezier(.2,.7,.2,1)',fill:'backwards'});
- });
 
-}
 function renderDashboard(){
- const active=rows().filter(r=>!inactiveEquipment(r)),inside=active.filter(r=>r.type==='內校'),insideProgress=inside.filter(r=>matchesInternalProgressScope(r)&&equipmentMatchesQuery(r,monthlyFilterMemory().internalSearch||'')&&internalProgressMatches(r)),outside=active.filter(r=>['外校','遊校'].includes(r.type));
- const events=allEvents(),tomorrow=add(today(),1);
- const ordered=items=>items.sort((a,b)=>({external:0,internal:1,manual:2}[a.type]??2)-({external:0,internal:1,manual:2}[b.type]??2));
- const at=date=>ordered(events.filter(e=>!e.done&&e.start&&e.start<=date&&e.end>=date));
- const late=ordered(events.filter(e=>!e.done&&e.end&&e.end<today())).sort((a,b)=>a.end.localeCompare(b.end));
- const list=(items,empty,overdue=false)=>items.length?items.slice(0,1).map(e=>`<button class="dashboard-event ${eventVisualType(e)}" onclick="dashboardDate('${esc(e.start||today())}')"><span>${esc(e.name)}</span>${overdue?`<small>${esc(e.end.slice(5).replace('-','/')+' 到期')}</small>`:''}</button>`).join('')+(items.length>1?`<button class="dashboard-more" onclick="go('calendar')">查看全部 ${items.length} 項 →</button>`:''):`<p class="dashboard-empty">${empty}</p>`;
- const progress=(label,items,target)=>{const n=items.filter(complete).length,p=items.length?(n===items.length?100:Math.min(99,Math.round(n/items.length*100))):0;return `<button class="dashboard-progress dashboard-ring-progress ${target} ${items.length&&n===items.length?'is-complete':''}" onclick="go('${target}')" aria-label="${label}已完成 ${n} / ${items.length} 台，${p}%"><span class="dashboard-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="dashboard-ring-track" cx="60" cy="60" r="50"/><circle class="dashboard-ring-value" cx="60" cy="60" r="50" pathLength="100" stroke-dasharray="${p} 100"/></svg><strong>${p}<small>%</small></strong></span><span class="dashboard-ring-label">${label}</span></button>`};
- const first=month+'-01',weekday=new Date(first+'T12:00:00').getDay(),count=new Date(Number(month.slice(0,4)),Number(month.slice(5)),0).getDate();
- $('content').innerHTML=`<div class="dashboard-grid">
- <section class="dashboard-card dashboard-overview" tabindex="0" role="link" onclick="dashboardCardClick(event,'registry')" onkeydown="dashboardCardKey(event,'registry')"><div class="dashboard-card-heading"><h2>本月設備概況${hasMissingRegistryData()?titleWarning('本月外校設備未填寫廠商'):''}</h2></div><button class="dashboard-total" onclick="go('registry')"><span>預計校驗總數</span><strong>${active.length}<small>台</small></strong></button><div class="dashboard-split"><button onclick="go('internal')"><span>內校</span><b>${inside.length}</b></button><button onclick="go('external')"><span>外校／遊校</span><b>${outside.length}</b></button></div></section>
- <section class="dashboard-card dashboard-calibration" tabindex="0" role="link" onclick="dashboardCardClick(event,'internal')" onkeydown="dashboardCardKey(event,'internal')"><div class="dashboard-card-heading"><h2>校驗進度</h2></div><div class="dashboard-progress-rings">${progress('內校',insideProgress,'internal')}${progress('外校／遊校',outside,'external')}</div></section>
- <section class="dashboard-card dashboard-calendar" tabindex="0" role="link" onclick="dashboardCardClick(event,'calendar')" onkeydown="dashboardCardKey(event,'calendar')"><div class="dashboard-card-heading"><h2>${Number(month.slice(5))}月 <small>${month.slice(0,4)}</small></h2></div><div class="dashboard-mini-calendar">${['日','一','二','三','四','五','六'].map(x=>`<span class="mini-weekday">${x}</span>`).join('')}${'<span></span>'.repeat(weekday)}${Array.from({length:count},(_,i)=>{const date=month+'-'+String(i+1).padStart(2,'0'),ev=eventsForDay(events,date),types=[...new Set(ev.map(e=>e.done?'completed':eventVisualType(e)))],holiday=taiwanCalendarDay(date);return `<button class="mini-day ${types.length?'has-events':''} ${date===today()?'is-today':''} ${holiday.holiday?'is-holiday':''}" style="--event-ring:var(--color-${({external:'warning',tour:'tour',internal:'accent',manual:'manual',completed:'complete-border'})[types[0]]||'border'})" data-date="${date}" title="${esc(date+(holiday.label?' '+shortHolidayLabel(holiday.label):'')+' · '+(ev.length?ev.map(e=>e.name).join('、'):'沒有行程'))}" onclick="dashboardDate('${date}')"><span>${i+1}</span><i>${types.map(t=>`<b class="${t}"></b>`).join('')}</i></button>`}).join('')}</div><div class="dashboard-legend"><span><i class="external"></i>外校</span><span><i class="tour"></i>遊校</span><span><i class="internal"></i>內校</span><span><i class="manual"></i>其他</span><span><i class="completed"></i>已完成</span></div></section>
- <section class="dashboard-card dashboard-agenda" tabindex="0" role="link" onclick="dashboardCardClick(event,'calendar')" onkeydown="dashboardCardKey(event,'calendar')"><div class="dashboard-agenda-part"><div class="dashboard-card-heading"><h2>今日待辦</h2></div>${list(at(today()),'今日沒有待辦事項')}</div><div class="dashboard-agenda-part"><div class="dashboard-card-heading"><h2>明日預計行程</h2></div>${list(at(tomorrow),'明日尚無預計行程')}</div><div class="dashboard-agenda-part"><div class="dashboard-card-heading"><h2>逾期提醒${late.length?titleWarning('有逾期未完成事項'):''}</h2></div>${list(late,'目前沒有逾期事項',true)}</div></section>
-
+ const types=['內校','外校','遊校'];
+ const counts=new Map(types.map(type=>[type,0]));
+ for(const row of rows()){
+  if(!inactiveEquipment(row)&&counts.has(row.type))counts.set(row.type,counts.get(row.type)+1);
+ }
+ const total=[...counts.values()].reduce((sum,count)=>sum+count,0);
+ $('content').innerHTML=`<div class="dashboard-grid dashboard-overview-only">
+  <section class="dashboard-card dashboard-overview" aria-labelledby="dashboardOverviewTitle">
+   <div class="dashboard-card-heading"><h2 id="dashboardOverviewTitle">本月設備概況</h2></div>
+   <div class="dashboard-total"><span>應校驗設備總數</span><strong>${total}<small>台</small></strong></div>
+   <dl class="dashboard-device-breakdown">${types.map(type=>`<div><dt>${type}</dt><dd>${counts.get(type)} 台</dd></div>`).join('')}</dl>
+  </section>
  </div>`;
 }
 
