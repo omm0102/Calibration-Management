@@ -27,13 +27,32 @@ Deno.serve(async (request) => {
   if (accessError || !workspace) return reply("WRITE_ACCESS_DENIED", 403);
 
   const input = await request.json().catch(() => null);
+  const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+    auth: { persistSession: false },
+  });
+
+  if (input?.action === "delete") {
+    if (typeof input.userId !== "string") return reply("INVALID_ACCOUNT", 400);
+    const { data: memberships, error } = await admin.from("calibration_members")
+      .select("workspace_id, role, account").eq("user_id", input.userId);
+    if (error) return reply("ACCOUNT_DELETE_FAILED", 500);
+    const member = memberships.find((item) => item.workspace_id === workspace);
+    if (!member) return reply("USER_NOT_FOUND", 404);
+    if (member.role === "admin" || memberships.length !== 1 || !member.account) {
+      return reply("ACCOUNT_DELETE_PROTECTED", 403);
+    }
+    const { data: target, error: targetError } = await admin.auth.admin.getUserById(input.userId);
+    if (targetError || target.user?.email !== `${member.account}@accounts.calibration.invalid`) {
+      return reply("ACCOUNT_DELETE_PROTECTED", 403);
+    }
+    const { error: deleteError } = await admin.auth.admin.deleteUser(input.userId);
+    return deleteError ? reply("ACCOUNT_DELETE_FAILED", 500) : Response.json({ ok: true }, { headers });
+  }
+
   if (typeof input?.password !== "string" || input.password.length < 6 ||
       new TextEncoder().encode(input.password).length > 72) {
     return reply("INVALID_PASSWORD", 400);
   }
-  const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
-    auth: { persistSession: false },
-  });
 
   if (input.action === "reset") {
     if (typeof input.userId !== "string") return reply("INVALID_ACCOUNT", 400);
