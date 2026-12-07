@@ -164,18 +164,84 @@ function animateDashboardEntrance(){
  });
 }
 
+function dashboardDate(date){
+ calendarMonth=date.slice(0,7);offset=0;selectedWeek=false;
+ go('calendar');showDay(date);
+}
+function dashboardAgenda(events,empty){
+ return events.length?`<ul class="dashboard-list">${events.map(event=>`<li><button type="button" class="dashboard-event ${eventVisualType(event)}" data-date="${esc(event.start)}" onclick="dashboardDate(this.dataset.date)"><span>${esc(event.name)}</span><small>${esc(event.end.slice(5).replace('-','/'))}</small></button></li>`).join('')}</ul>`:`<p class="dashboard-empty">${empty}</p>`;
+}
+function dashboardMiniCalendar(events,currentDay){
+ const [year,monthNumber]=month.split('-').map(Number);
+ const weekday=new Date(year,monthNumber-1,1).getDay();
+ const count=new Date(year,monthNumber,0).getDate();
+ return `<div class="dashboard-mini-calendar">${['日','一','二','三','四','五','六'].map(day=>`<span class="mini-weekday">${day}</span>`).join('')}${'<span></span>'.repeat(weekday)}${Array.from({length:count},(_,index)=>{
+  const day=index+1,date=month+'-'+String(day).padStart(2,'0');
+  const scheduled=eventsForDay(events,date);
+  const types=[...new Set(scheduled.map(event=>event.done?'completed':eventVisualType(event)))];
+  const holiday=taiwanCalendarDay(date);
+  const label=[date,holiday.label,...scheduled.map(event=>event.name)].filter(Boolean).join(' · ');
+  return `<button type="button" class="mini-day ${types.length?'has-events':''} ${date===currentDay?'is-today':''} ${holiday.holiday?'is-holiday':''}" data-date="${date}" aria-label="${esc(label)}" title="${esc(label)}" onclick="dashboardDate(this.dataset.date)"><span>${day}</span><i aria-hidden="true">${types.map(type=>`<b class="${type}"></b>`).join('')}</i></button>`;
+ }).join('')}</div>`;
+}
+function editDashboardAnnouncement(id){
+ if(!Cloud.isAdmin())return;
+ const announcements=db.settings.dashboardAnnouncements||[];
+ const existing=announcements.find(item=>item.id===id);
+ modal(existing?'編輯公告':'新增公告',`<label class="field">標題<input id="dashboardNoticeTitle" maxlength="80" value="${esc(existing?.title||'')}"></label><label class="field">內容<textarea id="dashboardNoticeBody" maxlength="500" rows="4">${esc(existing?.body||'')}</textarea></label>`,()=>{
+  const title=$('dashboardNoticeTitle').value.trim(),body=$('dashboardNoticeBody').value.trim();
+  if(!title||!body)return toast('請填寫公告標題和內容');
+  if(existing)Object.assign(existing,{title,body});
+  else announcements.unshift({id:uid(),title,body});
+  db.settings.dashboardAnnouncements=announcements;
+  closeModal();save();
+ });
+}
+function deleteDashboardAnnouncement(id){
+ if(!Cloud.isAdmin())return;
+ const announcement=db.settings.dashboardAnnouncements?.find(item=>item.id===id);
+ if(!announcement)return;
+ modal('刪除公告',`<p>確定刪除「${esc(announcement.title)}」？</p>`,()=>{
+  db.settings.dashboardAnnouncements=db.settings.dashboardAnnouncements.filter(item=>item.id!==id);
+  closeModal();save();
+ },'確認刪除');
+}
 function renderDashboard(){
  const types=['內校','外校','遊校'];
- const counts=new Map(types.map(type=>[type,0]));
- for(const row of rows()){
-  if(!inactiveEquipment(row)&&counts.has(row.type))counts.set(row.type,counts.get(row.type)+1);
- }
- const total=[...counts.values()].reduce((sum,count)=>sum+count,0);
- $('content').innerHTML=`<div class="dashboard-grid dashboard-overview-only">
+ const active=rows().filter(row=>!inactiveEquipment(row)&&types.includes(row.type));
+ const counts=types.map(type=>{
+  const list=active.filter(row=>row.type===type);
+  return {type,total:list.length,done:list.filter(complete).length};
+ });
+ const currentDay=today(),events=allEvents();
+ const upcoming=add(currentDay,7);
+ const dueSoon=db.rows.filter(row=>!inactiveEquipment(row)&&!complete(row)&&row.due>=currentDay&&row.due<=upcoming);
+ const todayEvents=events.filter(event=>!event.done&&event.start&&event.start<=currentDay&&event.end>=currentDay);
+ const overdue=events.filter(event=>!event.done&&event.end&&event.end<currentDay).sort((a,b)=>a.end.localeCompare(b.end));
+ const announcements=db.settings.dashboardAnnouncements||[],canAnnounce=window.Cloud?.isAdmin()===true;
+ $('content').innerHTML=`<div class="dashboard-grid dashboard-rebuilt">
   <section class="dashboard-card dashboard-overview" aria-labelledby="dashboardOverviewTitle">
    <div class="dashboard-card-heading"><h2 id="dashboardOverviewTitle">本月設備概況</h2></div>
-   <div class="dashboard-total"><span>應校驗設備總數</span><strong>${total}<small>台</small></strong></div>
-   <dl class="dashboard-device-breakdown">${types.map(type=>`<div><dt>${type}</dt><dd>${counts.get(type)} 台</dd></div>`).join('')}</dl>
+   <div class="dashboard-total"><span>應校驗設備總數</span><strong>${active.length}<small>台</small></strong></div>
+   <dl class="dashboard-device-breakdown">${counts.map(({type,total})=>`<div><dt>${type}</dt><dd>${total} 台</dd></div>`).join('')}</dl>
+  </section>
+  <section class="dashboard-card">
+   <div class="dashboard-card-heading"><h2>通知</h2>${canAnnounce?'<button type="button" onclick="editDashboardAnnouncement()">新增公告</button>':''}</div>
+   ${dueSoon.length?`<p class="dashboard-due-notice">未來 7 天內有 ${dueSoon.length} 台尚未完成校驗的設備到期。</p>`:''}
+   ${announcements.length?`<ul class="dashboard-list dashboard-announcements">${announcements.map(item=>`<li><strong>${esc(item.title)}</strong><p>${esc(item.body)}</p>${canAnnounce?`<div class="registry-actions"><button type="button" class="registry-edit" aria-label="編輯公告" data-id="${esc(item.id)}" onclick="editDashboardAnnouncement(this.dataset.id)">${registryActionIcons.edit}</button><button type="button" class="registry-delete" aria-label="刪除公告" data-id="${esc(item.id)}" onclick="deleteDashboardAnnouncement(this.dataset.id)">${registryActionIcons.delete}</button></div>`:''}</li>`).join('')}</ul>`:dueSoon.length?'':'<p class="dashboard-empty">目前沒有通知</p>'}
+  </section>
+  <section class="dashboard-card"><div class="dashboard-card-heading"><h2>今日待辦事項</h2></div>${dashboardAgenda(todayEvents,'今日沒有待辦事項')}</section>
+  <section class="dashboard-card"><div class="dashboard-card-heading"><h2>逾期事項</h2></div>${dashboardAgenda(overdue,'目前沒有逾期事項')}</section>
+  <section class="dashboard-card">
+   <div class="dashboard-card-heading"><h2>校驗進度</h2></div>
+   <div class="dashboard-progress-list">${counts.map(({type,total,done})=>{
+    const percent=total?Math.round(done/total*100):0;
+    return `<div><div><span>${type}</span><span>${done} / ${total} 台 · ${percent}%</span></div><progress aria-label="${type}完成率" max="100" value="${percent}"></progress></div>`;
+   }).join('')}</div>
+  </section>
+  <section class="dashboard-card">
+   <div class="dashboard-card-heading"><h2>小行事曆</h2><span>${Number(month.slice(5))} 月</span></div>
+   ${dashboardMiniCalendar(events,currentDay)}
   </section>
  </div>`;
 }

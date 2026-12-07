@@ -689,8 +689,21 @@ body.app-shell dialog.vendor-cost-dialog{height:min(760px,90dvh);max-height:90dv
 @media(min-width:801px){.dashboard-grid{grid-template-columns:1fr 1.25fr}.dashboard-overview{grid-area:1 / 1 / 8 / 2}.dashboard-agenda{grid-area:8 / 1 / 21 / 2}.dashboard-calibration{grid-area:1 / 2 / 11 / 3}.dashboard-calendar{grid-area:11 / 2 / 21 / 3;align-self:stretch}}
 @media(max-width:800px){.dashboard-grid{grid-template-areas:"overview" "progress" "calendar" "agenda"}}
 
-.dashboard-grid.dashboard-overview-only{height:auto;max-width:560px;margin:0;grid-template-columns:minmax(0,1fr);grid-template-rows:auto;grid-template-areas:"overview"}
-.dashboard-overview-only .dashboard-overview{grid-area:overview}
 .dashboard-device-breakdown{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0;padding-top:12px;border-top:1px solid var(--color-border)}
 .dashboard-device-breakdown dt{color:var(--color-muted)}
 .dashboard-device-breakdown dd{margin:4px 0 0;font-size:18px;font-weight:600}
+
+body.app-shell[data-page="dashboard"] main{overflow:auto}
+body.app-shell[data-page="dashboard"] #content{flex:none;min-height:0}
+.dashboard-grid.dashboard-rebuilt{height:auto;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:none;grid-template-areas:none}
+.dashboard-rebuilt .dashboard-card{grid-area:auto;min-width:0;justify-content:flex-start}
+.dashboard-rebuilt .dashboard-card-heading{margin-bottom:12px;align-items:center;justify-content:space-between}
+.dashboard-list{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:260px;overflow:auto}
+.dashboard-announcements li{padding:8px 0;border-top:1px solid var(--color-border)}
+.dashboard-announcements li p{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.dashboard-due-notice{margin:0 0 8px;color:var(--color-warning-text)}
+.dashboard-progress-list{display:grid;gap:12px}
+.dashboard-progress-list>div>div{display:flex;justify-content:space-between;gap:8px}
+.dashboard-progress-list progress{width:100%;accent-color:var(--color-accent)}
+@media(max-width:1100px){.dashboard-grid.dashboard-rebuilt{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.dashboard-grid.dashboard-rebuilt{grid-template-columns:minmax(0,1fr)}}
