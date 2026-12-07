@@ -281,3 +281,5 @@ body:has(.registry-workspace) #content{flex:1;min-height:0}
 .calibration-permissions fieldset{display:flex;gap:16px;min-width:0;margin:0;padding:8px 12px;border:1px solid var(--color-border);border-radius:8px}
 .calibration-permissions legend{padding:0 4px}
 .calibration-permissions label{display:flex;align-items:center;gap:6px;margin:0}
+
+.calibration-login-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}

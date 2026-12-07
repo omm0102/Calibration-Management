@@ -227,9 +227,11 @@ function editCalibrationAccount(user){
 function editCalibrationUser(user){
  const isAdmin=user.role==='admin';
  modal('編輯使用者',`<form id="calibrationUserEditForm">
-  <label class="field">帳號<input name="account" required maxlength="254" value="${esc(user.account)}" autocomplete="off" autocapitalize="none"></label>
   <label class="field">姓名<input name="name" required maxlength="80" value="${esc(user.display_name)}"></label>
-  <label class="field">新密碼<input name="password" type="password" minlength="6" maxlength="72" placeholder="留空則保留原密碼" autocomplete="new-password"></label>
+  <div class="calibration-login-fields">
+   <label class="field">帳號<input name="account" required maxlength="254" value="${esc(user.account)}" autocomplete="off" autocapitalize="none"></label>
+   <label class="field">密碼<input name="password" type="text" minlength="6" maxlength="72" placeholder="留空則保留原密碼" autocomplete="new-password" autocapitalize="none" spellcheck="false"></label>
+  </div>
   ${isAdmin?'<p class="muted">管理者擁有全部編輯權限。</p>':`<div class="calibration-permissions">${Object.entries(Cloud.features).map(([key,label])=>`<fieldset><legend>${label}</legend><label><input type="radio" name="permission-${key}" value="read" ${user.permissions.includes(key)?'':'checked'}> 唯讀</label><label><input type="radio" name="permission-${key}" value="edit" ${user.permissions.includes(key)?'checked':''}> 編輯</label></fieldset>`).join('')}</div>`}
   <p data-user-error role="alert"></p></form>`,async()=>{
   const form=$('calibrationUserEditForm');if(!form.reportValidity())return;
@@ -253,7 +255,9 @@ function editCalibrationUser(user){
    }
   });
  });
- $('calibrationUserEditForm').onsubmit=event=>{event.preventDefault();$('modalSave').click()};
+ const form=$('calibrationUserEditForm');
+ $('dialog').addEventListener('close',()=>{form.elements.password.value=''}, {once:true});
+ form.onsubmit=event=>{event.preventDefault();$('modalSave').click()};
 }
 async function submitCalibrationUser(form,action){
  const button=$('modalSave');button.disabled=true;
