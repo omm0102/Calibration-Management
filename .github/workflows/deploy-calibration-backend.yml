@@ -45,6 +45,14 @@ jobs:
             printf '%s passed (HTTP %s)\n' "$description" "$status"
           }
           request "Project access" "$api"
+          migration="$api/database/migrations"
+          request "Migration access" "$migration"
+          jq -n --rawfile query supabase/migrations/202612070001_sync_login_account.sql \
+            '{query: $query, name: "calibration_sync_login_account_202612070001"}' > "$RUNNER_TEMP/calibration-migration.json"
+          request "Apply login account migration" \
+            -H 'Content-Type: application/json' \
+            -H 'Idempotency-Key: calibration-sync-login-account-202612070001' \
+            --data-binary "@$RUNNER_TEMP/calibration-migration.json" "$migration"
           request "Deploy account service" \
             -F 'metadata={"name":"calibration-accounts","entrypoint_path":"index.ts","verify_jwt":true}' \
             -F 'file=@supabase/functions/calibration-accounts/index.ts;filename=index.ts;type=application/typescript' \

@@ -49,6 +49,35 @@ Deno.serve(async (request) => {
     return deleteError ? reply("ACCOUNT_DELETE_FAILED", 500) : Response.json({ ok: true }, { headers });
   }
 
+  if (input?.action === "credentials") {
+    if (typeof input.userId !== "string") return reply("INVALID_ACCOUNT", 400);
+    const account = typeof input.account === "string" ? input.account.trim().toLowerCase() : "";
+    const password = input.password;
+    if (input.account !== undefined && !/^[a-z0-9][a-z0-9_-]{0,39}$/.test(account)) {
+      return reply("INVALID_LOGIN_ACCOUNT", 400);
+    }
+    if (password !== undefined && (typeof password !== "string" || password.length < 6 ||
+        new TextEncoder().encode(password).length > 72)) {
+      return reply("INVALID_PASSWORD", 400);
+    }
+    if (!account && password === undefined) return reply("INVALID_ACTION", 400);
+    const { data: memberships, error } = await admin.from("calibration_members")
+      .select("workspace_id").eq("user_id", input.userId);
+    if (error) return reply("CREDENTIAL_UPDATE_FAILED", 500);
+    if (!memberships.some((member) => member.workspace_id === workspace)) return reply("USER_NOT_FOUND", 404);
+    if (memberships.length !== 1) return reply("ACCOUNT_UPDATE_PROTECTED", 403);
+    const result = await admin.auth.admin.updateUserById(input.userId, {
+      ...(account ? { email: `${account}@accounts.calibration.invalid`, email_confirm: true } : {}),
+      ...(password !== undefined ? { password } : {}),
+    });
+    if (result.error) {
+      return ["email_exists", "user_already_exists"].includes(result.error.code || "")
+        ? reply("ACCOUNT_EXISTS", 409)
+        : reply("CREDENTIAL_UPDATE_FAILED", 400);
+    }
+    return Response.json({ ok: true }, { headers });
+  }
+
   if (typeof input?.password !== "string" || input.password.length < 6 ||
       new TextEncoder().encode(input.password).length > 72) {
     return reply("INVALID_PASSWORD", 400);
