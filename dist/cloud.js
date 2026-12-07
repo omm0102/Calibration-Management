@@ -186,7 +186,8 @@ window.Cloud=(()=>{
   return request('/functions/v1/calibration-accounts',payload);
  }
  function userManagementError(error){
-  const messages={ACCOUNT_DELETE_FAILED:'無法刪除帳號，請稍後再試。',ACCOUNT_DELETE_PROTECTED:'這個帳號受到保護，無法在此刪除。',USER_NOT_FOUND:'找不到此使用者，請重新整理清單。',INVALID_DISPLAY_NAME:'請輸入 1 至 80 個字的姓名。',INVALID_ACCOUNT:'請輸入有效的帳號及姓名。',INVALID_PASSWORD:'請輸入至少 6 個字元的密碼。',ACCOUNT_EXISTS:'這個帳號已存在。',ACCOUNT_CREATE_FAILED:'無法建立帳號，請檢查帳號及密碼規則。',PASSWORD_RESET_FAILED:'無法重設密碼，請檢查密碼規則。',NOT_FOUND:'帳號管理服務尚未部署。'};
+  if(error.message?.startsWith('PROFILE_SAVED:'))return '姓名與權限已儲存。帳號或密碼更新失敗。'+error.message.slice('PROFILE_SAVED:'.length);
+  const messages={INVALID_LOGIN_ACCOUNT:'新帳號格式不正確。',ACCOUNT_UPDATE_PROTECTED:'此帳號也屬於其他工作區，無法在此修改登入資料。',CREDENTIAL_UPDATE_FAILED:'無法更新登入資料，請檢查帳號及密碼規則。',ACCOUNT_DELETE_FAILED:'無法刪除帳號，請稍後再試。',ACCOUNT_DELETE_PROTECTED:'這個帳號受到保護，無法在此刪除。',USER_NOT_FOUND:'找不到此使用者，請重新整理清單。',INVALID_DISPLAY_NAME:'請輸入 1 至 80 個字的姓名。',INVALID_ACCOUNT:'請輸入有效的帳號及姓名。',INVALID_PASSWORD:'請輸入至少 6 個字元的密碼。',ACCOUNT_EXISTS:'這個帳號已存在。',ACCOUNT_CREATE_FAILED:'無法建立帳號，請檢查帳號及密碼規則。',PASSWORD_RESET_FAILED:'無法重設密碼，請檢查密碼規則。',NOT_FOUND:'帳號管理服務尚未部署。'};
   return messages[error.code]||messages[error.message]||friendly(error);
  }
  function toggleAccount(open){const panel=$('cloudAccountPanel');if(!panel)return;const show=typeof open==='boolean'?open:panel.hidden;panel.hidden=!show;$('cloudAccountToggle').setAttribute('aria-expanded',String(show));hideNavigationTooltip()}

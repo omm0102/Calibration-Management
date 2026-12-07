@@ -205,7 +205,7 @@ function renderUserManagement(){
   if(!table.isConnected||!canManageUsers())return;
   status.textContent=users.length?'':'目前沒有帳號';
   if(!users.length)return;
-  table.innerHTML=`<table><thead><tr><th>姓名</th><th>角色</th><th>帳號</th><th>操作</th></tr></thead><tbody>${users.map((user,index)=>`<tr><td>${esc(user.display_name)}</td><td>${user.role==='admin'?'管理者':'使用者'}</td><td>${esc(user.account)}</td><td><div class="registry-actions"><button type="button" class="registry-edit" data-user-edit="${index}" aria-label="編輯" title="編輯">${registryActionIcons.edit}</button>${user.role!=='admin'&&/^[a-z0-9][a-z0-9_-]{0,39}$/.test(user.account)?`<button type="button" class="registry-delete" data-user-delete="${index}" aria-label="刪除帳號" title="刪除帳號">${registryActionIcons.delete}</button>`:''}</div></td></tr>`).join('')}</tbody></table>`;
+  table.innerHTML=`<table><thead><tr><th>姓名</th><th>角色</th><th>帳號</th><th aria-label="操作"></th></tr></thead><tbody>${users.map((user,index)=>`<tr><td>${esc(user.display_name)}</td><td>${user.role==='admin'?'管理者':'使用者'}</td><td>${esc(user.account)}</td><td class="calibration-user-actions"><div class="registry-actions"><button type="button" class="registry-edit" data-user-edit="${index}" aria-label="編輯" title="編輯">${registryActionIcons.edit}</button>${user.role!=='admin'&&/^[a-z0-9][a-z0-9_-]{0,39}$/.test(user.account)?`<button type="button" class="registry-delete" data-user-delete="${index}" aria-label="刪除帳號" title="刪除帳號">${registryActionIcons.delete}</button>`:''}</div></td></tr>`).join('')}</tbody></table>`;
   table.querySelectorAll('[data-user-edit]').forEach(button=>{button.onclick=()=>editCalibrationUser(users[button.dataset.userEdit])});
   table.querySelectorAll('[data-user-delete]').forEach(button=>{button.onclick=()=>deleteCalibrationAccount(users[button.dataset.userDelete])});
  }).catch(error=>{if(status.isConnected)status.textContent=Cloud.userManagementError(error)});
@@ -227,18 +227,32 @@ function editCalibrationAccount(user){
 function editCalibrationUser(user){
  const isAdmin=user.role==='admin';
  modal('編輯使用者',`<form id="calibrationUserEditForm">
-  <p>${esc(user.account)}</p>
+  <label class="field">帳號<input name="account" required maxlength="254" value="${esc(user.account)}" autocomplete="off" autocapitalize="none"></label>
   <label class="field">姓名<input name="name" required maxlength="80" value="${esc(user.display_name)}"></label>
-  ${isAdmin?'<p class="muted">管理者擁有全部編輯權限。</p>':`<p class="muted">勾選可編輯的功能。未勾選的功能為唯讀。</p>${Object.entries(Cloud.features).map(([key,label])=>`<label class="field"><span><input type="checkbox" name="permission" value="${key}" ${user.permissions.includes(key)?'checked':''}> ${label}</span></label>`).join('')}`}
-  <button type="button" id="resetCalibrationPassword">重設密碼</button>
+  <label class="field">新密碼<input name="password" type="password" minlength="6" maxlength="72" placeholder="留空則保留原密碼" autocomplete="new-password"></label>
+  ${isAdmin?'<p class="muted">管理者擁有全部編輯權限。</p>':`<div class="calibration-permissions">${Object.entries(Cloud.features).map(([key,label])=>`<fieldset><legend>${label}</legend><label><input type="radio" name="permission-${key}" value="read" ${user.permissions.includes(key)?'':'checked'}> 唯讀</label><label><input type="radio" name="permission-${key}" value="edit" ${user.permissions.includes(key)?'checked':''}> 編輯</label></fieldset>`).join('')}</div>`}
   <p data-user-error role="alert"></p></form>`,async()=>{
   const form=$('calibrationUserEditForm');if(!form.reportValidity())return;
   const values=new FormData(form);
   const name=values.get('name').trim();
-  if(!name){form.querySelector('[data-user-error]').textContent='請輸入姓名。';return}
-  await submitCalibrationUser(form,()=>Cloud.saveUserProfile(user.user_id,name,isAdmin?null:values.getAll('permission')));
+  const account=values.get('account').trim().toLowerCase();
+  const password=values.get('password');
+  const accountChanged=account!==user.account.toLowerCase();
+  const error=form.querySelector('[data-user-error]');
+  if(!name){error.textContent='請輸入姓名。';return}
+  if(accountChanged&&!/^[a-z0-9][a-z0-9_-]{0,39}$/.test(account)){error.textContent='新帳號請使用 1 至 40 個英文字母、數字、底線或連字號。';return}
+  const permissions=isAdmin?null:Object.keys(Cloud.features).filter(key=>values.get('permission-'+key)==='edit');
+  await submitCalibrationUser(form,async()=>{
+   await Cloud.saveUserProfile(user.user_id,name,permissions);
+   if(accountChanged||password){
+    try{
+     await Cloud.manageAccount({action:'credentials',userId:user.user_id,...(accountChanged?{account}:{}),...(password?{password}:{})});
+    }catch(error){
+     throw Error('PROFILE_SAVED:'+Cloud.userManagementError(error));
+    }
+   }
+  });
  });
- $('resetCalibrationPassword').onclick=()=>editCalibrationAccount(user);
  $('calibrationUserEditForm').onsubmit=event=>{event.preventDefault();$('modalSave').click()};
 }
 async function submitCalibrationUser(form,action){

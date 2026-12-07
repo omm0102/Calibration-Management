@@ -274,3 +274,10 @@ body:has(.registry-workspace) #content{flex:1;min-height:0}
 .registry-workspace .tabs .registry-export{margin-left:auto;flex:none;width:44px;height:40px;padding:5px;display:grid;place-items:center;border:1px solid var(--color-success);border-radius:7px;background:var(--color-surface);color:var(--color-success)}
 .registry-workspace .tabs .registry-export:hover{background:var(--color-success-soft);border-color:var(--color-success-hover);color:var(--color-success-hover)}
 .registry-workspace .tabs .registry-export:focus-visible{outline:2px solid var(--color-success);outline-offset:3px}
+
+#calibrationUsersTable .calibration-user-actions{width:1%}
+#calibrationUsersTable .registry-actions{justify-content:flex-end;min-width:84px}
+.calibration-permissions{display:grid;gap:8px}
+.calibration-permissions fieldset{display:flex;gap:16px;min-width:0;margin:0;padding:8px 12px;border:1px solid var(--color-border);border-radius:8px}
+.calibration-permissions legend{padding:0 4px}
+.calibration-permissions label{display:flex;align-items:center;gap:6px;margin:0}
