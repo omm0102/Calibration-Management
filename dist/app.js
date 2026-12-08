@@ -168,8 +168,19 @@ function dashboardDate(date){
  calendarMonth=date.slice(0,7);offset=0;selectedWeek=false;
  go('calendar');showDay(date);
 }
-function dashboardAgenda(events){
- return events.length?`<ul class="dashboard-list">${events.map(event=>`<li><button type="button" class="dashboard-event ${eventVisualType(event)}" data-date="${esc(event.start)}" onclick="dashboardDate(this.dataset.date)"><span>${esc(event.name)}</span><small>${esc(event.end.slice(5).replace('-','/'))}</small></button></li>`).join('')}</ul>`:'';
+function dashboardAgenda(events,overdue=false){
+ const canComplete=!window.Cloud||Cloud.isAdmin();
+ return events.length?`<ul class="dashboard-list dashboard-task-list">${events.map(event=>{
+  const type=overdue?'late':eventVisualType(event);
+  const detail=event.end?esc(event.end.slice(5).replace('-','/')):'';
+  return `<li class="dashboard-task-row ${type}">
+   <div class="dashboard-task-label">${event.start
+    ?`<button type="button" class="dashboard-task-link" data-date="${esc(event.start)}" onclick="dashboardDate(this.dataset.date)">${esc(event.name)}</button>`
+    :`<strong>${esc(event.name)}</strong>`}${detail?`<span>${detail}</span>`:''}</div>
+   ${canComplete?undatedTaskActions(event):''}
+   <input type="checkbox" aria-label="${esc(event.name)} 已完成" data-event-id="${esc(event.id)}" ${canComplete?'':'disabled'} onchange="toggleEvent(this.dataset.eventId,'${overdue?'overdue':'today'}')">
+  </li>`;
+ }).join('')}</ul>`:'';
 }
 function dashboardMiniCalendar(events,currentDay){
  const [year,monthNumber]=month.split('-').map(Number);
@@ -223,7 +234,7 @@ function renderDashboard(){
   </section>
   <section class="dashboard-card dashboard-follow-up">
    <div class="dashboard-card-heading"><h2>待追蹤事項</h2></div>
-   ${pendingUndatedEvents(events).map(event=>todo(event)).join('')}
+   ${dashboardAgenda(pendingUndatedEvents(events))}
   </section>
   <section class="dashboard-card dashboard-month-preview">
    ${dashboardMiniCalendar(events,currentDay)}
@@ -237,12 +248,12 @@ function renderDashboard(){
   </section>
   <section class="dashboard-card dashboard-today-calibration">
    <div class="dashboard-card-heading"><h2>今日校驗項目</h2></div>
-   ${todayInternal.length?`<ul class="dashboard-list dashboard-calibration-items">${todayInternal.map(row=>`<li>
-    <div><strong>${esc(row.id)}</strong><span>${esc(row.name)}</span></div>
+   ${todayInternal.length?`<ul class="dashboard-list dashboard-task-list dashboard-calibration-items">${todayInternal.map(row=>`<li class="dashboard-task-row internal">
+    <div class="dashboard-task-label"><strong>${esc(row.id)}</strong><span>${esc(row.name)}</span></div>
     <input type="checkbox" aria-label="${esc(row.id)} 已完成" data-key="${esc(row.key)}" ${complete(row)?'checked':''} ${canComplete?'':'disabled'} onchange="setTodayCalibrationComplete(this)">
    </li>`).join('')}</ul>`:'<p class="dashboard-empty">今日沒有安排內校</p>'}
   </section>
-  <section class="dashboard-card dashboard-late"><div class="dashboard-card-heading"><h2>逾期事項</h2></div>${dashboardAgenda(overdue)}</section>
+  <section class="dashboard-card dashboard-late"><div class="dashboard-card-heading"><h2>逾期事項</h2></div>${dashboardAgenda(overdue,true)}</section>
   <section class="dashboard-card dashboard-notices">
    <div class="dashboard-card-heading"><h2>通知</h2></div>
    ${hasMissingExternalVendor()?`<ul class="dashboard-list"><li>${esc(missingExternalVendorNotice())}</li></ul>`:''}
@@ -443,7 +454,8 @@ function toggleEvent(id,source=''){
  save();
 }
 function pendingUndatedEvents(events){return events.filter(event=>!event.start&&!event.done)}
-function todo(e,late=false){return `<div class="todo ${eventClass(e)}"><button type="button" data-event-id="${esc(e.id)}" class="todo-name ${e.done?'done':''}" aria-pressed="${!!e.done}" title="${e.done?'點擊取消完成':'點擊標示完成'}" onclick="toggleEvent('${esc(e.id)}','${late?'overdue':'today'}')">${esc(e.name)}</button>${!e.auto&&!e.start?`<span class="todo-edit-actions"><button type="button" aria-label="編輯其他事項 ${esc(e.name)}" title="編輯" onclick="editManual('${esc(e.id)}','')"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 5 5M3 21l5-1 13-13a2.1 2.1 0 0 0-5-5L3 15z"/><path d="m3 15 5 5"/></svg></button><button type="button" aria-label="刪除其他事項 ${esc(e.name)}" title="刪除" onclick="deleteManual('${esc(e.id)}')"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button></span>`:''}${late?`<small>${e.start.slice(5).replace('-','/')}${e.end!==e.start?'–'+e.end.slice(5).replace('-','/'):''}</small>`:''}</div>`}
+function undatedTaskActions(e){return !e.auto&&!e.start?`<span class="todo-edit-actions"><button type="button" aria-label="編輯其他事項 ${esc(e.name)}" title="編輯" onclick="editManual('${esc(e.id)}','')"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 5 5M3 21l5-1 13-13a2.1 2.1 0 0 0-5-5L3 15z"/><path d="m3 15 5 5"/></svg></button><button type="button" aria-label="刪除其他事項 ${esc(e.name)}" title="刪除" onclick="deleteManual('${esc(e.id)}')"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button></span>`:''}
+function todo(e,late=false){return `<div class="todo ${eventClass(e)}"><button type="button" data-event-id="${esc(e.id)}" class="todo-name ${e.done?'done':''}" aria-pressed="${!!e.done}" title="${e.done?'點擊取消完成':'點擊標示完成'}" onclick="toggleEvent('${esc(e.id)}','${late?'overdue':'today'}')">${esc(e.name)}</button>${undatedTaskActions(e)}${late?`<small>${e.start.slice(5).replace('-','/')}${e.end!==e.start?'–'+e.end.slice(5).replace('-','/'):''}</small>`:''}</div>`}
 
 function renderCalendarContent(){let d=new Date(today()+'T12:00:00'),start=add(today(),-d.getDay()-7+Math.floor((offset+1)/5)*35),count=35;if(calendarMonth){let first=calendarMonth+'-01',f=new Date(first+'T12:00:00'),last=new Date(f.getFullYear(),f.getMonth()+1,0).getDate();start=add(first,-f.getDay());count=Math.ceil((f.getDay()+last)/7)*7}let focusStart=add(today(),-d.getDay()+offset*7),focusEnd=add(focusStart,6),displayMonth=calendarMonth||today().slice(0,7);let events=allEvents(),onToday=events.filter(e=>e.start&&today()>=e.start&&today()<=e.end&&(!e.done||e.actionDate===today())),late=events.filter(e=>e.end&&e.end<today()&&(!e.done||e.done===today())).sort((a,b)=>Number(!!a.done)-Number(!!b.done)||a.end.localeCompare(b.end));$('content').innerHTML=`<div class="calendar-workspace"><div class="toolbar calendar-toolbar"><button class="arrow-icon-button" aria-label="上一週" onclick="moveCalendarWeek(-1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><input aria-label="月曆年月" type="month" value="${displayMonth}" onchange="calendarMonth=this.value;selectedWeek=false;offset=0;render()"><button class="arrow-icon-button" aria-label="下一週" onclick="moveCalendarWeek(1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button><button onclick="resetCalendarToday()">今日</button><span class="spacer"></span><button class="primary" onclick="editManual(null,today())">＋ 新增行程</button></div><div class="cal-layout"><div class="calendar" style="--calendar-weeks:${count/7}">${['日','一','二','三','四','五','六'].map(s=>`<div class="weekday">${s}</div>`).join('')}${Array.from({length:count},(_,i)=>{let date=add(start,i),holiday=taiwanCalendarDay(date),n=new Date(date+'T12:00:00').getDate(),inSelectedWeek=selectedWeek&&date>=focusStart&&date<=focusEnd;return `<div data-date="${date}" class="day ${holiday.holiday?'weekend is-holiday':''} ${!selectedWeek&&date===today()?'today':''} ${date.slice(0,7)!==displayMonth?'other-month':''} ${inSelectedWeek?'selected-week':''} ${inSelectedWeek&&date===focusStart?'week-start':''} ${inSelectedWeek&&date===focusEnd?'week-end':''}" title="${esc(date+(holiday.label?' · '+holiday.label:'')+(!holiday.covered?'（該年國定假日資料尚未載入）':''))}" onclick="showDay('${date}')"><div class="daynum"><span>${n}</span>${holiday.label?`<span class="holiday-label">${esc(shortHolidayLabel(holiday.label))}</span>`:''}</div>${eventsForDay(events,date).map(e=>`<div class="event ${eventClass(e)}">${esc(e.name)}</div>`).join('')}</div>`}).join('')}</div><div class="right-rail"><section class="panel"><div class="section-head"><h2>待辦事項</h2><button class="todo-add" onclick="editManual(null,'')" aria-label="新增待辦事項"><span aria-hidden="true">＋</span></button></div>${[['external','外校'],['internal','內校'],['manual','其他']].map(([k,t])=>{const items=onToday.filter(e=>e.type===k&&!e.done);return `<div class="todo-category ${items.length?'':'is-empty'}"><h3 class="muted">${t}</h3>${items.map(e=>todo(e)).join('')||'<div class="empty">目前沒有事項</div>'}</div>`}).join('')}<div class="divider"></div><h3>其他事項</h3>${pendingUndatedEvents(events).map(e=>todo(e)).join('')||'<div class="empty">目前沒有事項</div>'}${[...onToday,...events.filter(e=>!e.start&&e.actionDate===today())].some(e=>e.done)?`<div class="divider"></div><h3 class="muted">已完成</h3>${[...onToday,...events.filter(e=>!e.start&&e.actionDate===today())].filter(e=>e.done).map(e=>todo(e)).join('')}`:''}</section><section class="panel"><div class="section-head"><h2>逾期提醒</h2></div>${late.map(e=>todo(e,true)).join('')||'<div class="empty">目前沒有逾期事項</div>'}</section></div></div></div>`}
 let calendarFrameObserver;

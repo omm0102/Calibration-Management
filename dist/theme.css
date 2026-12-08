@@ -804,27 +804,26 @@ body.app-shell[data-page="dashboard"] #content{flex:1 1 0;display:grid;grid-temp
 
 .dashboard-rebuilt :is(.dashboard-today-calibration,.dashboard-late){display:flex;flex-direction:column}
 .dashboard-rebuilt :is(.dashboard-today-calibration,.dashboard-late) .dashboard-list{max-height:none;min-height:0;align-content:start}
-.dashboard-calibration-items li{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--color-border);padding:6px 8px}
-.dashboard-calibration-items li>div{display:grid;min-width:0;overflow-wrap:anywhere}
-.dashboard-calibration-items li span{color:var(--color-muted)}
-.dashboard-calibration-items input{flex:none;width:18px;height:18px;accent-color:var(--color-accent)}
-
-.dashboard-calibration-items li{outline:4px solid transparent;outline-offset:-4px;transition:outline-color .2s ease}
-.dashboard-calibration-items li:hover{outline-color:var(--color-accent)}
-@media(prefers-reduced-motion:reduce){.dashboard-calibration-items li{transition:none}}
-.dashboard-calibration-items input:enabled{cursor:pointer}
-
-.dashboard-late .dashboard-list{gap:8px}
-body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-late .dashboard-event{
- margin:0;padding:10px 12px;border:0;background:var(--schedule-red);color:var(--color-surface)
+.dashboard-rebuilt .dashboard-task-list{gap:6px;align-content:start}
+.dashboard-task-row{
+ display:flex;align-items:center;gap:10px;padding:6px 8px;min-height:46px;
+ border-bottom:1px solid var(--color-border);outline:4px solid transparent;
+ outline-offset:-4px;transition:outline-color .2s ease
 }
-.dashboard-late .dashboard-event small{color:inherit}
-
-.dashboard-today .dashboard-list{gap:8px}
-body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-today .dashboard-event{
- margin:0;padding:10px 12px;border:0;background:var(--color-manual);color:var(--color-surface)
+.dashboard-task-row:hover{outline-color:var(--task-color,var(--color-muted))}
+.dashboard-task-row.internal{--task-color:var(--color-accent)}
+.dashboard-task-row.external{--task-color:var(--schedule-yellow)}
+.dashboard-task-row.tour{--task-color:var(--color-tour)}
+.dashboard-task-row.late{--task-color:var(--schedule-red);color:var(--schedule-red)}
+.dashboard-task-label{display:grid;flex:1;min-width:0;overflow-wrap:anywhere}
+.dashboard-task-label>span{color:var(--task-detail-color,var(--color-muted))}
+.dashboard-task-row.late{--task-detail-color:var(--schedule-red)}
+body.app-shell .dashboard-task-link,
+body.app-shell .dashboard-task-link:hover{
+ justify-self:start;text-align:left;white-space:normal;padding:0;
+ color:inherit;background:none;border:0;font:inherit;font-weight:700
 }
-body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-today .dashboard-event:is(.external,.tour){
- background:var(--schedule-yellow);color:var(--color-manual)
-}
-.dashboard-today .dashboard-event small{color:inherit}
+.dashboard-task-row input{flex:none;width:18px;height:18px;accent-color:var(--color-accent)}
+.dashboard-task-row input:enabled{cursor:pointer}
+body.app-shell .dashboard-task-row .todo-edit-actions button{color:var(--color-muted)}
+@media(prefers-reduced-motion:reduce){.dashboard-task-row{transition:none}}
