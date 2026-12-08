@@ -208,7 +208,7 @@ function renderDashboard(){
  const canComplete=window.Cloud?.canWrite('internal')===true;
  const todayInternal=db.rows.filter(row=>row.type==='內校'&&row.date===currentDay&&!inactiveEquipment(row))
   .sort((a,b)=>String(a.id).localeCompare(String(b.id),'zh-Hant',{numeric:true}));
- const todayEvents=events.filter(event=>!event.done&&event.start&&event.start<=currentDay&&event.end>=currentDay);
+ const todayEvents=events.filter(event=>event.type!=='internal'&&!event.done&&event.start&&event.start<=currentDay&&event.end>=currentDay);
  const overdue=events.filter(event=>!event.done&&event.end&&event.end<currentDay).sort((a,b)=>a.end.localeCompare(b.end));
 
  $('content').innerHTML=`<div class="dashboard-grid dashboard-rebuilt">
@@ -219,9 +219,7 @@ function renderDashboard(){
   </section>
   <section class="dashboard-card dashboard-today">
    <div class="dashboard-card-heading"><h2>今日待辦事項</h2></div>
-   <div class="dashboard-today-groups">${[['external','外校事項'],['manual','其他事項']].map(([type,label])=>
-    `<fieldset class="dashboard-today-group" data-type="${type}"><legend>${label}</legend>${dashboardAgenda(todayEvents.filter(event=>event.type===type))}</fieldset>`
-   ).join('')}</div>
+   ${dashboardAgenda(todayEvents)}
   </section>
   <section class="dashboard-card dashboard-month-preview">
    ${dashboardMiniCalendar(events,currentDay)}
