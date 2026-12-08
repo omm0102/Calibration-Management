@@ -217,9 +217,14 @@ function renderDashboard(){
    <div class="dashboard-total"><span>應校驗設備總數</span><strong>${active.length}<small>台</small></strong></div>
    <dl class="dashboard-device-breakdown">${counts.map(({type,total})=>`<div><dt>${type}</dt><dd>${total} 台</dd></div>`).join('')}</dl>
   </section>
-  <section class="dashboard-card dashboard-notices">
-   <div class="dashboard-card-heading"><h2>通知</h2></div>
-   ${hasMissingExternalVendor()?`<ul class="dashboard-list"><li>${esc(missingExternalVendorNotice())}</li></ul>`:''}
+  <section class="dashboard-card dashboard-today">
+   <div class="dashboard-card-heading"><h2>今日待辦事項</h2></div>
+   <div class="dashboard-today-groups">${[['external','外校項目'],['manual','其他事項']].map(([type,label])=>
+    `<section class="dashboard-today-group" data-type="${type}"><h3>${label}</h3>${dashboardAgenda(todayEvents.filter(event=>event.type===type),'目前沒有事項')}</section>`
+   ).join('')}</div>
+  </section>
+  <section class="dashboard-card dashboard-month-preview">
+   ${dashboardMiniCalendar(events,currentDay)}
   </section>
   <section class="dashboard-card dashboard-progress-summary">
    <div class="dashboard-card-heading"><h2>校驗進度</h2></div>
@@ -227,12 +232,6 @@ function renderDashboard(){
     const percent=total?Math.round(done/total*100):0;
     return `<div><div><span>${type}</span><span>${done} / ${total} 台 · ${percent}%</span></div><progress aria-label="${type}完成率" max="100" value="${percent}"></progress></div>`;
    }).join('')}</div>
-  </section>
-  <section class="dashboard-card dashboard-today">
-   <div class="dashboard-card-heading"><h2>今日待辦事項</h2></div>
-   <div class="dashboard-today-groups">${[['external','外校項目'],['manual','其他事項']].map(([type,label])=>
-    `<section class="dashboard-today-group" data-type="${type}"><h3>${label}</h3>${dashboardAgenda(todayEvents.filter(event=>event.type===type),'目前沒有事項')}</section>`
-   ).join('')}</div>
   </section>
   <section class="dashboard-card dashboard-today-calibration">
    <div class="dashboard-card-heading"><h2>今日校驗項目</h2></div>
@@ -242,8 +241,9 @@ function renderDashboard(){
    </li>`).join('')}</ul>`:'<p class="dashboard-empty">今日沒有安排內校</p>'}
   </section>
   <section class="dashboard-card dashboard-late"><div class="dashboard-card-heading"><h2>逾期事項</h2></div>${overdue.length?dashboardAgenda(overdue):''}</section>
-  <section class="dashboard-card dashboard-month-preview">
-   ${dashboardMiniCalendar(events,currentDay)}
+  <section class="dashboard-card dashboard-notices">
+   <div class="dashboard-card-heading"><h2>通知</h2></div>
+   ${hasMissingExternalVendor()?`<ul class="dashboard-list"><li>${esc(missingExternalVendorNotice())}</li></ul>`:''}
   </section>
  </div>`;
 }
