@@ -710,14 +710,14 @@ body.app-shell[data-page="dashboard"] #content{flex:1 1 0;display:grid;grid-temp
 .dashboard-progress-chart.is-internal{--ring-color:var(--color-accent)}
 .dashboard-progress-chart.is-external{--ring-color:var(--schedule-yellow)}
 .dashboard-progress-ring{
- display:grid;place-items:center;width:min(100%,220px);aspect-ratio:1;
+ display:grid;place-items:center;width:min(70%,154px);aspect-ratio:1;
  border-radius:50%!important;font-size:inherit;font-weight:700;font-variant-numeric:tabular-nums;
  background:radial-gradient(circle closest-side,var(--color-surface) 75%,transparent 77%),
  conic-gradient(var(--ring-color) var(--progress-sweep),var(--color-border) 0)
 }
 @media(min-width:651px){
  .dashboard-progress-charts{flex:1;min-height:0;container-type:size}
- .dashboard-progress-ring{width:min(100%,max(36px,calc(100cqh - 24px)))}
+ .dashboard-progress-ring{width:min(70%,max(25.2px,calc(70cqh - 16.8px)))}
 }
 @media(min-width:651px){
  .dashboard-rebuilt .dashboard-overview{grid-area:overview}
