@@ -722,8 +722,12 @@ body.app-shell[data-page="dashboard"] #content{flex:1 1 0;display:grid;grid-temp
 @media(min-width:1101px){
  .dashboard-grid.dashboard-rebuilt{
   grid-template-columns:repeat(4,minmax(0,1fr));
-  grid-template-rows:repeat(2,minmax(0,1fr));
-  grid-template-areas:"overview notices progress today" "late calendar . today";
+  grid-template-rows:repeat(4,minmax(0,1fr));
+  grid-template-areas:
+   "overview notices progress today"
+   "late notices progress today"
+   "late calendar . today"
+   "late calendar . today";
  }
 }
 @media(min-width:651px) and (max-width:1100px){
@@ -787,4 +791,15 @@ body.app-shell[data-page="dashboard"] #content{flex:1 1 0;display:grid;grid-temp
 @media(prefers-reduced-motion:reduce){
  .dashboard-rebuilt .dashboard-card{transition:none}
  body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-card:hover{transform:none}
+}
+
+@media(min-width:1101px){
+ .dashboard-rebuilt .dashboard-late{display:flex;flex-direction:column}
+ .dashboard-rebuilt .dashboard-late .dashboard-list{max-height:none;min-height:0;align-content:start}
+ .dashboard-grid.dashboard-rebuilt .dashboard-overview{padding:10px 14px}
+ .dashboard-rebuilt .dashboard-overview .dashboard-card-heading{margin-bottom:4px}
+ .dashboard-rebuilt .dashboard-overview .dashboard-total{padding-bottom:4px}
+ .dashboard-rebuilt .dashboard-overview .dashboard-total strong{font-size:clamp(21px,2.1vw,30px);line-height:1}
+ .dashboard-rebuilt .dashboard-overview .dashboard-device-breakdown{padding-top:4px}
+ .dashboard-rebuilt .dashboard-overview .dashboard-device-breakdown dd{margin-top:0;font-size:15px}
 }
