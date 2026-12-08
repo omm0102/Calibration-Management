@@ -817,3 +817,6 @@ body.app-shell[data-page="dashboard"] #content{flex:1 1 0;display:grid;grid-temp
 .dashboard-calibration-items li:hover{outline-color:var(--color-accent)}
 @media(prefers-reduced-motion:reduce){.dashboard-calibration-items li{transition:none}}
 .dashboard-calibration-items input:enabled{cursor:pointer}
+
+.dashboard-late .dashboard-event{border-color:var(--color-danger);color:var(--color-danger)}
+.dashboard-late .dashboard-event small{color:inherit}
