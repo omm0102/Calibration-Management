@@ -221,6 +221,9 @@ function renderDashboard(){
    <div class="dashboard-card-heading"><h2>今日待辦事項</h2></div>
    ${dashboardAgenda(todayEvents)}
   </section>
+  <section class="dashboard-card dashboard-follow-up">
+   <div class="dashboard-card-heading"><h2>待追蹤事項</h2></div>
+  </section>
   <section class="dashboard-card dashboard-month-preview">
    ${dashboardMiniCalendar(events,currentDay)}
   </section>

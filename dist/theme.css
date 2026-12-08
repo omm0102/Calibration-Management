@@ -710,6 +710,7 @@ body.app-shell[data-page="dashboard"] #content{flex:1 1 0;display:grid;grid-temp
  .dashboard-rebuilt .dashboard-progress-summary{grid-area:progress}
  .dashboard-rebuilt .dashboard-today{grid-area:today;display:flex;flex-direction:column}
  .dashboard-rebuilt .dashboard-today-calibration{grid-area:today-calibration}
+ .dashboard-rebuilt .dashboard-follow-up{grid-area:follow-up}
  .dashboard-rebuilt .dashboard-late{grid-area:late}
  .dashboard-rebuilt .dashboard-month-preview{grid-area:calendar}
  .dashboard-rebuilt .dashboard-today .dashboard-list{flex:1;max-height:none;min-height:0;align-content:start}
@@ -721,15 +722,15 @@ body.app-shell[data-page="dashboard"] #content{flex:1 1 0;display:grid;grid-temp
   grid-template-areas:
    "overview today calendar progress"
    "today-calibration today calendar progress"
-   "today-calibration today late notices"
-   "today-calibration today late notices";
+   "today-calibration follow-up late notices"
+   "today-calibration follow-up late notices";
  }
 }
 @media(min-width:651px) and (max-width:1100px){
  .dashboard-grid.dashboard-rebuilt{
   grid-template-columns:repeat(2,minmax(0,1fr));
   grid-template-rows:repeat(4,minmax(0,1fr));
-  grid-template-areas:"overview today" "calendar today" "progress today-calibration" "late notices";
+  grid-template-areas:"overview today" "calendar follow-up" "progress today-calibration" "late notices";
  }
 }
 @media(max-width:650px){
