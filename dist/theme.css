@@ -723,10 +723,16 @@ body.app-shell[data-page="dashboard"] #content{flex:1 1 0;display:grid;grid-temp
   grid-template-rows:repeat(4,minmax(0,1fr));
   grid-template-areas:
    "overview today calendar progress"
-   "today-calibration today calendar progress"
+   "today-calibration today calendar notices"
    "today-calibration follow-up late notices"
    "today-calibration follow-up late notices";
  }
+}
+@media(min-width:1101px){
+ .dashboard-grid.dashboard-rebuilt .dashboard-progress-summary{padding:8px 12px}
+ .dashboard-progress-summary .dashboard-card-heading{margin-bottom:4px}
+ .dashboard-progress-summary .dashboard-progress-list{gap:4px;font-size:14px}
+ .dashboard-progress-summary progress{display:block;height:8px}
 }
 @media(min-width:651px) and (max-width:1100px){
  .dashboard-grid.dashboard-rebuilt{

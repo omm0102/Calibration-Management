@@ -214,6 +214,8 @@ function renderDashboard(){
   const list=active.filter(row=>row.type===type);
   return {type,total:list.length,done:list.filter(complete).length};
  });
+ const [internal,external,tour]=counts;
+ const progressCounts=[internal,{type:external.type,total:external.total+tour.total,done:external.done+tour.done}];
  const currentDay=today(),events=allEvents();
  const canComplete=window.Cloud?.canWrite('internal')===true;
  const todayInternal=db.rows.filter(row=>row.type==='內校'&&row.date===currentDay&&!inactiveEquipment(row))
@@ -242,7 +244,7 @@ function renderDashboard(){
   </section>
   <section class="dashboard-card dashboard-progress-summary">
    <div class="dashboard-card-heading"><h2>校驗進度</h2></div>
-   <div class="dashboard-progress-list">${counts.map(({type,total,done})=>{
+   <div class="dashboard-progress-list">${progressCounts.map(({type,total,done})=>{
     const percent=total?Math.round(done/total*100):0;
     return `<div><div><span>${type}</span><span>${done} / ${total} 台 · ${percent}%</span></div><progress aria-label="${type}完成率" max="100" value="${percent}"></progress></div>`;
    }).join('')}</div>
