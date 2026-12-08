@@ -193,6 +193,8 @@ function renderDashboard(){
   return {type,total:list.length,done:list.filter(complete).length};
  });
  const currentDay=today(),events=allEvents();
+ const todayInternal=db.rows.filter(row=>row.type==='內校'&&row.date===currentDay&&!inactiveEquipment(row))
+  .sort((a,b)=>String(a.id).localeCompare(String(b.id),'zh-Hant',{numeric:true}));
  const todayEvents=events.filter(event=>!event.done&&event.start&&event.start<=currentDay&&event.end>=currentDay);
  const overdue=events.filter(event=>!event.done&&event.end&&event.end<currentDay).sort((a,b)=>a.end.localeCompare(b.end));
 
@@ -215,9 +217,16 @@ function renderDashboard(){
   </section>
   <section class="dashboard-card dashboard-today">
    <div class="dashboard-card-heading"><h2>今日待辦事項</h2></div>
-   <div class="dashboard-today-groups">${[['internal','內校項目'],['external','外校項目'],['manual','其他事項']].map(([type,label])=>
+   <div class="dashboard-today-groups">${[['external','外校項目'],['manual','其他事項']].map(([type,label])=>
     `<section class="dashboard-today-group" data-type="${type}"><h3>${label}</h3>${dashboardAgenda(todayEvents.filter(event=>event.type===type),'目前沒有事項')}</section>`
    ).join('')}</div>
+  </section>
+  <section class="dashboard-card dashboard-today-calibration">
+   <div class="dashboard-card-heading"><h2>今日校驗項目</h2></div>
+   ${todayInternal.length?`<ul class="dashboard-list dashboard-calibration-items">${todayInternal.map(row=>`<li>
+    <div><strong>${esc(row.id)}</strong><span>${esc(row.name)}</span></div>
+    ${complete(row)?'<small>已完成</small>':''}
+   </li>`).join('')}</ul>`:'<p class="dashboard-empty">今日沒有安排內校</p>'}
   </section>
   <section class="dashboard-card dashboard-late"><div class="dashboard-card-heading"><h2>逾期事項</h2></div>${overdue.length?dashboardAgenda(overdue):''}</section>
   <section class="dashboard-card dashboard-month-preview">

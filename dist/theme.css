@@ -706,7 +706,6 @@ body.app-shell[data-page="dashboard"] #content{flex:1 1 0;display:grid;grid-temp
 .dashboard-progress-list progress{width:100%;accent-color:var(--color-accent)}
 .dashboard-today-groups{display:grid;gap:10px}
 .dashboard-today-group{display:flex;flex-direction:column;min-height:0;padding:10px;border:1px solid var(--color-border);border-radius:10px}
-.dashboard-today-group[data-type="internal"]{border-color:var(--color-accent)}
 .dashboard-today-group[data-type="external"]{border-color:var(--color-warning)}
 .dashboard-today-group h3{margin:0 0 6px;font-size:15px}
 @media(min-width:651px){
@@ -714,9 +713,10 @@ body.app-shell[data-page="dashboard"] #content{flex:1 1 0;display:grid;grid-temp
  .dashboard-rebuilt .dashboard-notices{grid-area:notices}
  .dashboard-rebuilt .dashboard-progress-summary{grid-area:progress}
  .dashboard-rebuilt .dashboard-today{grid-area:today;display:flex;flex-direction:column}
+ .dashboard-rebuilt .dashboard-today-calibration{grid-area:today-calibration}
  .dashboard-rebuilt .dashboard-late{grid-area:late}
  .dashboard-rebuilt .dashboard-month-preview{grid-area:calendar}
- .dashboard-today-groups{flex:1;min-height:0;grid-template-rows:repeat(3,minmax(64px,1fr))}
+ .dashboard-today-groups{flex:1;min-height:0;grid-template-rows:repeat(2,minmax(64px,1fr))}
  .dashboard-rebuilt .dashboard-today .dashboard-list{flex:1;max-height:none;min-height:0;align-content:start}
 }
 @media(min-width:1101px){
@@ -725,16 +725,16 @@ body.app-shell[data-page="dashboard"] #content{flex:1 1 0;display:grid;grid-temp
   grid-template-rows:repeat(4,minmax(0,1fr));
   grid-template-areas:
    "overview notices progress today"
-   "late notices progress today"
-   "late calendar . today"
-   "late calendar . today";
+   "today-calibration notices progress today"
+   "today-calibration calendar late today"
+   "today-calibration calendar late today";
  }
 }
 @media(min-width:651px) and (max-width:1100px){
  .dashboard-grid.dashboard-rebuilt{
   grid-template-columns:repeat(2,minmax(0,1fr));
   grid-template-rows:repeat(4,minmax(0,1fr));
-  grid-template-areas:"overview notices" "progress today" "late today" "calendar .";
+  grid-template-areas:"overview notices" "progress today" "today-calibration today" "calendar late";
  }
 }
 @media(max-width:650px){
@@ -794,8 +794,6 @@ body.app-shell[data-page="dashboard"] #content{flex:1 1 0;display:grid;grid-temp
 }
 
 @media(min-width:651px){
- .dashboard-rebuilt .dashboard-late{display:flex;flex-direction:column}
- .dashboard-rebuilt .dashboard-late .dashboard-list{max-height:none;min-height:0;align-content:start}
  .dashboard-grid.dashboard-rebuilt .dashboard-overview{padding:10px 14px}
  .dashboard-rebuilt .dashboard-overview .dashboard-card-heading{margin-bottom:4px}
  .dashboard-rebuilt .dashboard-overview .dashboard-total{padding-bottom:4px}
@@ -807,3 +805,10 @@ body.app-shell[data-page="dashboard"] #content{flex:1 1 0;display:grid;grid-temp
  .dashboard-grid.dashboard-rebuilt .dashboard-overview{padding-block:6px}
  .dashboard-rebuilt .dashboard-overview h2{font-size:17px;line-height:1.2}
 }
+
+.dashboard-rebuilt :is(.dashboard-today-calibration,.dashboard-late){display:flex;flex-direction:column}
+.dashboard-rebuilt :is(.dashboard-today-calibration,.dashboard-late) .dashboard-list{max-height:none;min-height:0;align-content:start}
+.dashboard-calibration-items li{display:flex;justify-content:space-between;align-items:start;gap:10px;border-bottom:1px solid var(--color-border);padding:6px 2px}
+.dashboard-calibration-items li>div{display:grid;min-width:0;overflow-wrap:anywhere}
+.dashboard-calibration-items li span,.dashboard-calibration-items li small{color:var(--color-muted)}
+.dashboard-calibration-items li small{white-space:nowrap}
