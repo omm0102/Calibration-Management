@@ -177,7 +177,7 @@ function dashboardAgenda(events,overdue=false){
     ?`<button type="button" class="dashboard-task-link" data-date="${esc(event.start)}" onclick="dashboardDate(this.dataset.date)">${esc(event.name)}</button>`
     :`<strong>${esc(event.name)}</strong>`}</div>
    ${canComplete?undatedTaskActions(event):''}
-   <input type="checkbox" aria-label="${esc(event.name)} 已完成" data-event-id="${esc(event.id)}" ${canComplete?'':'disabled'} onchange="toggleEvent(this.dataset.eventId,'${overdue?'overdue':'today'}')">
+   <input type="checkbox" aria-label="${esc(event.name)} 已完成" data-event-id="${esc(event.id)}" ${event.done?'checked':''} ${canComplete?'':'disabled'} onchange="toggleEvent(this.dataset.eventId,'${overdue?'overdue':'today'}')">
   </li>`;
  }).join('')}</ul>`:'';
 }
@@ -206,7 +206,7 @@ function renderDashboard(){
  const canComplete=window.Cloud?.canWrite('internal')===true;
  const todayInternal=db.rows.filter(row=>row.type==='內校'&&row.date===currentDay&&!inactiveEquipment(row))
   .sort((a,b)=>String(a.id).localeCompare(String(b.id),'zh-Hant',{numeric:true}));
- const todayEvents=events.filter(event=>event.type!=='internal'&&!event.done&&event.start&&event.start<=currentDay&&event.end>=currentDay);
+ const todayEvents=events.filter(event=>event.type!=='internal'&&(!event.done||event.actionDate===currentDay)&&event.start&&event.start<=currentDay&&event.end>=currentDay);
  const overdue=events.filter(event=>!event.done&&event.end&&event.end<currentDay).sort((a,b)=>a.end.localeCompare(b.end));
 
  $('content').innerHTML=`<div class="dashboard-grid dashboard-rebuilt">
@@ -223,7 +223,7 @@ function renderDashboard(){
    <div class="dashboard-card-heading"><h2>待追蹤事項</h2>
     ${!window.Cloud||Cloud.isAdmin()?`<button type="button" class="todo-add" aria-label="新增待追蹤事項" onclick="editManual(null,'','新增待追蹤事項')"><span aria-hidden="true">＋</span></button>`:''}
    </div>
-   ${dashboardAgenda(pendingUndatedEvents(events))}
+   ${dashboardAgenda(events.filter(event=>!event.start&&(!event.done||(event.actionDate||event.done)===currentDay)))}
   </section>
   <section class="dashboard-card dashboard-progress-summary">
    <div class="dashboard-card-heading"><h2>校驗進度</h2></div>
