@@ -228,10 +228,16 @@ function renderDashboard(){
   <section class="dashboard-card dashboard-progress-summary">
    <div class="dashboard-card-heading"><h2>校驗進度</h2></div>
    <div class="dashboard-progress-charts">${progressCounts.map(({type,total,done})=>{
-    const sweep=total?360*done/total:0;
+    const progress=total?100*done/total:0;
     return `<div class="dashboard-progress-chart ${type==='內校'?'is-internal':'is-external'}">
      <span>${type}</span>
-     <strong class="dashboard-progress-ring" style="--progress-sweep:${sweep}deg">${done}/${total}</strong>
+     <div class="dashboard-progress-ring" role="img" aria-label="${type}完成 ${done}，共 ${total}">
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+       <circle class="dashboard-progress-track" cx="50" cy="50" r="46"/>
+       ${progress?`<circle class="dashboard-progress-fill" cx="50" cy="50" r="46" pathLength="100" stroke-dasharray="${progress} 100" transform="rotate(-90 50 50)"/>`:''}
+      </svg>
+      <strong>${done}/${total}</strong>
+     </div>
     </div>`;
    }).join('')}</div>
   </section>
