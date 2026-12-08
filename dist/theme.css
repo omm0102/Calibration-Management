@@ -769,15 +769,13 @@ body.app-shell[data-page="dashboard"] #content{flex:1 1 0;display:grid;grid-temp
   padding:clamp(8px,1vw,16px);
   overflow:clip;
  }
- .dashboard-month-preview .dashboard-calendar-title{flex:none;margin-bottom:4px}
+ .dashboard-month-preview .dashboard-calendar-title{flex:none;margin-bottom:clamp(7px,5cqh,16px)}
  .dashboard-month-preview .dashboard-calendar-title h2{font-size:clamp(12px,min(7cqi,10cqh),22px);line-height:1.1}
  .dashboard-month-preview .dashboard-calendar-title>span{font-size:clamp(17px,min(12cqi,15cqh),36px)}
  .dashboard-month-preview .dashboard-mini-calendar{flex:1;min-height:0;grid-auto-rows:minmax(0,1fr);row-gap:1px}
  .dashboard-month-preview .mini-weekday{font-size:clamp(9px,6cqh,13px);line-height:1.1;padding:0}
- .dashboard-month-preview .mini-day{position:relative;min-height:0;justify-content:center;border:0;padding:0}
+ .dashboard-month-preview .mini-day{min-height:0;justify-content:center;border:0;padding:0}
  .dashboard-month-preview .mini-day>span{width:26px;height:100%;max-height:26px;font-size:clamp(9px,6cqh,14px);line-height:1}
- .dashboard-month-preview .mini-day i{position:absolute;bottom:0;height:2px;pointer-events:none}
- .dashboard-month-preview .mini-day i b{height:2px}
  .dashboard-month-preview .mini-day.is-today>span{outline-offset:-1px}
 }
 @media(max-width:650px){

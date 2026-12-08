@@ -180,10 +180,9 @@ function dashboardMiniCalendar(events,currentDay){
  <div class="dashboard-mini-calendar">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(day=>`<span class="mini-weekday mini-${day.toLowerCase()}">${day}</span>`).join('')}${'<span></span>'.repeat(weekday)}${Array.from({length:count},(_,index)=>{
   const day=index+1,date=month+'-'+String(day).padStart(2,'0'),dayOfWeek=(weekday+index)%7;
   const scheduled=eventsForDay(events,date);
-  const types=[...new Set(scheduled.map(event=>event.done?'completed':eventVisualType(event)))];
   const holiday=taiwanCalendarDay(date);
   const label=[date,holiday.label,...scheduled.map(event=>event.name)].filter(Boolean).join(' · ');
-  return `<button type="button" class="mini-day ${dayOfWeek===0?'mini-sun':dayOfWeek===6?'mini-sat':''} ${types.length?'has-events':''} ${date===currentDay?'is-today':''} ${holiday.holiday?'is-holiday':''}" data-date="${date}" aria-label="${esc(label)}" title="${esc(label)}" onclick="dashboardDate(this.dataset.date)"><span>${day}</span><i aria-hidden="true">${types.map(type=>`<b class="${type}"></b>`).join('')}</i></button>`;
+  return `<button type="button" class="mini-day ${dayOfWeek===0?'mini-sun':dayOfWeek===6?'mini-sat':''} ${date===currentDay?'is-today':''} ${holiday.holiday?'is-holiday':''}" data-date="${date}" aria-label="${esc(label)}" title="${esc(label)}" onclick="dashboardDate(this.dataset.date)"><span>${day}</span></button>`;
  }).join('')}</div>`;
 }
 function editDashboardAnnouncement(id){
