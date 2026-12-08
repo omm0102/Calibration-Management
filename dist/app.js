@@ -172,7 +172,7 @@ function dashboardAgenda(events,overdue=false){
  const canComplete=!window.Cloud||Cloud.isAdmin();
  return events.length?`<ul class="dashboard-list dashboard-task-list">${events.map(event=>{
   const type=overdue?'late':eventVisualType(event);
-  const detail=event.end?esc(event.end.slice(5).replace('-','/')):'';
+  const detail=!overdue&&event.end?esc(event.end.slice(5).replace('-','/')):'';
   return `<li class="dashboard-task-row ${type}">
    <div class="dashboard-task-label">${event.start
     ?`<button type="button" class="dashboard-task-link" data-date="${esc(event.start)}" onclick="dashboardDate(this.dataset.date)">${esc(event.name)}</button>`
