@@ -246,7 +246,7 @@ function renderDashboard(){
    <div class="dashboard-card-heading"><h2>校驗進度</h2></div>
    <div class="dashboard-progress-charts">${progressCounts.map(({type,total,done})=>{
     const sweep=total?360*done/total:0;
-    return `<div class="dashboard-progress-chart ${type==='內校'?'internal':'external'}">
+    return `<div class="dashboard-progress-chart ${type==='內校'?'is-internal':'is-external'}">
      <span>${type}</span>
      <strong class="dashboard-progress-ring" style="--progress-sweep:${sweep}deg">${done}/${total}</strong>
     </div>`;
