@@ -239,7 +239,7 @@ function renderDashboard(){
   <section class="dashboard-card dashboard-today">
    <div class="dashboard-card-heading"><h2>今日待辦事項</h2></div>
    <div class="dashboard-today-groups">${[['internal','內校項目'],['external','外校項目'],['manual','其他事項']].map(([type,label])=>
-    `<section class="dashboard-today-group"><h3>${label}</h3>${dashboardAgenda(todayEvents.filter(event=>event.type===type),'目前沒有事項')}</section>`
+    `<section class="dashboard-today-group" data-type="${type}"><h3>${label}</h3>${dashboardAgenda(todayEvents.filter(event=>event.type===type),'目前沒有事項')}</section>`
    ).join('')}</div>
   </section>
   <section class="dashboard-card dashboard-late"><div class="dashboard-card-heading"><h2>逾期事項</h2></div>${dashboardAgenda(overdue,'目前沒有逾期事項')}</section>

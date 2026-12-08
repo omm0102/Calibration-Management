@@ -706,6 +706,8 @@ body.app-shell[data-page="dashboard"] #content{flex:1 0 auto;display:grid;min-he
 .dashboard-progress-list progress{width:100%;accent-color:var(--color-accent)}
 .dashboard-today-groups{display:grid;gap:10px}
 .dashboard-today-group{display:flex;flex-direction:column;min-height:0;padding:10px;border:1px solid var(--color-border);border-radius:10px}
+.dashboard-today-group[data-type="internal"]{border-color:var(--color-accent)}
+.dashboard-today-group[data-type="external"]{border-color:var(--color-warning)}
 .dashboard-today-group h3{margin:0 0 6px;font-size:15px}
 @media(min-width:651px){
  .dashboard-rebuilt .dashboard-overview{grid-area:overview}
