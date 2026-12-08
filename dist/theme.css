@@ -446,6 +446,7 @@ body.app-shell[data-page="dashboard"] .dashboard-grid button:hover{background:tr
 body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-event:hover{background:var(--color-soft)}
 body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-card:hover{background:var(--color-surface);border-color:var(--color-border)}
 body.app-shell[data-page="dashboard"] .dashboard-grid :is(.dashboard-card,.dashboard-follow-up .todo-add):hover{box-shadow:8px 8px 0 var(--color-primary);transform:translate(-2px,-2px)}
+body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-follow-up .todo-add:hover{background:var(--color-primary);border-color:var(--color-primary);box-shadow:3px 3px 0 var(--color-primary)}
 body.app-shell[data-page="dashboard"] .dashboard-month-navigation>button:hover{background:transparent}
 body.app-shell[data-page="dashboard"] .dashboard-month-navigation>button:hover{background:var(--color-divider)}
 
