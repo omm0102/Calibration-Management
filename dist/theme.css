@@ -808,7 +808,10 @@ body.app-shell[data-page="dashboard"] #content{flex:1 1 0;display:grid;grid-temp
 
 .dashboard-rebuilt :is(.dashboard-today-calibration,.dashboard-late){display:flex;flex-direction:column}
 .dashboard-rebuilt :is(.dashboard-today-calibration,.dashboard-late) .dashboard-list{max-height:none;min-height:0;align-content:start}
-.dashboard-calibration-items li{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--color-border);padding:6px 2px}
+.dashboard-calibration-items li{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--color-border);padding:6px 8px}
 .dashboard-calibration-items li>div{display:grid;min-width:0;overflow-wrap:anywhere}
 .dashboard-calibration-items li span{color:var(--color-muted)}
 .dashboard-calibration-items input{flex:none;width:18px;height:18px;accent-color:var(--color-accent)}
+
+.dashboard-calibration-items li:hover{outline:4px solid var(--color-accent);outline-offset:-4px}
+.dashboard-calibration-items input:enabled{cursor:pointer}
