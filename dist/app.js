@@ -244,9 +244,12 @@ function renderDashboard(){
   </section>
   <section class="dashboard-card dashboard-progress-summary">
    <div class="dashboard-card-heading"><h2>校驗進度</h2></div>
-   <div class="dashboard-progress-list">${progressCounts.map(({type,total,done})=>{
-    const percent=total?Math.round(done/total*100):0;
-    return `<div><div><span>${type}</span><span>${done} / ${total} 台 · ${percent}%</span></div><progress aria-label="${type}完成率" max="100" value="${percent}"></progress></div>`;
+   <div class="dashboard-progress-charts">${progressCounts.map(({type,total,done})=>{
+    const sweep=total?360*done/total:0;
+    return `<div class="dashboard-progress-chart ${type==='內校'?'internal':'external'}">
+     <span>${type}</span>
+     <strong class="dashboard-progress-ring" style="--progress-sweep:${sweep}deg">${done}/${total}</strong>
+    </div>`;
    }).join('')}</div>
   </section>
   <section class="dashboard-card dashboard-today-calibration">
