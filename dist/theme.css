@@ -706,21 +706,23 @@ body.app-shell[data-page="dashboard"] #content{flex:1 1 0;display:grid;grid-temp
 .dashboard-rebuilt .dashboard-progress-summary{display:flex;flex-direction:column}
 .dashboard-progress-summary .dashboard-card-heading{flex:none}
 .dashboard-progress-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.dashboard-progress-chart{display:grid;justify-items:center;align-content:center;gap:4px;font-size:16px;font-weight:700;line-height:1.25}
+.dashboard-progress-chart{display:grid;place-items:center}
 .dashboard-progress-chart.is-internal{--ring-color:var(--color-accent)}
 .dashboard-progress-chart.is-external{--ring-color:var(--schedule-yellow)}
 .dashboard-progress-ring{
  display:grid;place-items:center;width:min(70%,154px);aspect-ratio:1;
- font-variant-numeric:tabular-nums
+ container-type:inline-size;font-variant-numeric:tabular-nums
 }
 .dashboard-progress-ring>*{grid-area:1/1}
 .dashboard-progress-ring svg{display:block;width:100%;fill:none;stroke-width:8}
 .dashboard-progress-track{stroke:var(--color-border)}
 .dashboard-progress-fill{stroke:var(--ring-color);stroke-linecap:round}
-.dashboard-progress-ring strong{position:relative;font-size:inherit;font-weight:700}
+.dashboard-progress-value{display:grid;justify-items:center;z-index:1;font-weight:700;line-height:1.1}
+.dashboard-progress-value span{font-size:clamp(8px,16cqi,16px)}
+.dashboard-progress-value strong{font-size:clamp(10px,22cqi,24px)}
 @media(min-width:651px){
  .dashboard-progress-charts{flex:1;min-height:0;container-type:size}
- .dashboard-progress-ring{width:min(70%,max(25.2px,calc(70cqh - 16.8px)))}
+ .dashboard-progress-ring{width:min(70%,70cqh)}
 }
 @media(min-width:651px){
  .dashboard-rebuilt .dashboard-overview{grid-area:overview}
@@ -742,10 +744,6 @@ body.app-shell[data-page="dashboard"] #content{flex:1 1 0;display:grid;grid-temp
    "today-calibration follow-up late notices"
    "today-calibration follow-up late notices";
  }
-}
-@media(min-width:1101px){
- .dashboard-grid.dashboard-rebuilt .dashboard-progress-summary{padding:8px 12px}
- .dashboard-progress-summary .dashboard-card-heading{margin-bottom:4px}
 }
 @media(min-width:651px) and (max-width:1100px){
  .dashboard-grid.dashboard-rebuilt{
