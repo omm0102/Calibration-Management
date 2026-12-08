@@ -225,19 +225,20 @@ function renderDashboard(){
    <div class="dashboard-total"><span>應校驗設備總數</span><strong>${active.length}<small>台</small></strong></div>
    <dl class="dashboard-device-breakdown">${counts.map(({type,total})=>`<div><dt>${type}</dt><dd>${total} 台</dd></div>`).join('')}</dl>
   </section>
-  <section class="dashboard-card">
+  <section class="dashboard-card dashboard-notices">
    <div class="dashboard-card-heading"><h2>通知</h2>${canAnnounce?'<button type="button" onclick="editDashboardAnnouncement()">新增公告</button>':''}</div>
    ${announcements.length?`<ul class="dashboard-list dashboard-announcements">${announcements.map(item=>`<li><strong>${esc(item.title)}</strong><p>${esc(item.body)}</p>${canAnnounce?`<div class="registry-actions"><button type="button" class="registry-edit" aria-label="編輯公告" data-id="${esc(item.id)}" onclick="editDashboardAnnouncement(this.dataset.id)">${registryActionIcons.edit}</button><button type="button" class="registry-delete" aria-label="刪除公告" data-id="${esc(item.id)}" onclick="deleteDashboardAnnouncement(this.dataset.id)">${registryActionIcons.delete}</button></div>`:''}</li>`).join('')}</ul>`:''}
   </section>
-  <section class="dashboard-card">
+  <section class="dashboard-card dashboard-progress-summary">
    <div class="dashboard-card-heading"><h2>校驗進度</h2></div>
    <div class="dashboard-progress-list">${counts.map(({type,total,done})=>{
     const percent=total?Math.round(done/total*100):0;
     return `<div><div><span>${type}</span><span>${done} / ${total} 台 · ${percent}%</span></div><progress aria-label="${type}完成率" max="100" value="${percent}"></progress></div>`;
    }).join('')}</div>
   </section>
-  <section class="dashboard-card"><div class="dashboard-card-heading"><h2>今日待辦事項</h2></div>${dashboardAgenda(todayEvents,'今日沒有待辦事項')}</section>
-  <section class="dashboard-card"><div class="dashboard-card-heading"><h2>逾期事項</h2></div>${dashboardAgenda(overdue,'目前沒有逾期事項')}</section>
+  <section class="dashboard-card dashboard-today">
+   <div class="dashboard-card-heading"><h2>今日待辦事項</h2></div>${dashboardAgenda(todayEvents,'今日沒有待辦事項')}</section>
+  <section class="dashboard-card dashboard-late"><div class="dashboard-card-heading"><h2>逾期事項</h2></div>${dashboardAgenda(overdue,'目前沒有逾期事項')}</section>
   <section class="dashboard-card dashboard-month-preview">
    ${dashboardMiniCalendar(events,currentDay)}
   </section>
