@@ -181,20 +181,6 @@ function dashboardAgenda(events,overdue=false){
   </li>`;
  }).join('')}</ul>`:'';
 }
-function dashboardMiniCalendar(events,currentDay){
- const [year,monthNumber]=month.split('-').map(Number);
- const weekday=new Date(year,monthNumber-1,1).getDay();
- const count=new Date(year,monthNumber,0).getDate();
- const monthName=new Intl.DateTimeFormat('en',{month:'long'}).format(new Date(year,monthNumber-1,1));
- return `<div class="dashboard-calendar-title"><h2 aria-label="小行事曆">${monthName}</h2><span aria-hidden="true">${month.slice(5)}</span></div>
- <div class="dashboard-mini-calendar">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(day=>`<span class="mini-weekday mini-${day.toLowerCase()}">${day}</span>`).join('')}${'<span></span>'.repeat(weekday)}${Array.from({length:count},(_,index)=>{
-  const day=index+1,date=month+'-'+String(day).padStart(2,'0'),dayOfWeek=(weekday+index)%7;
-  const scheduled=eventsForDay(events,date);
-  const holiday=taiwanCalendarDay(date);
-  const label=[date,holiday.label,...scheduled.map(event=>event.name)].filter(Boolean).join(' · ');
-  return `<button type="button" class="mini-day ${dayOfWeek===0?'mini-sun':dayOfWeek===6?'mini-sat':''} ${date===currentDay?'is-today':''} ${holiday.holiday?'is-holiday':''}" data-date="${date}" aria-label="${esc(label)}" title="${esc(label)}" onclick="dashboardDate(this.dataset.date)"><span>${day}</span></button>`;
- }).join('')}</div>`;
-}
 function setTodayCalibrationComplete(control){
  const row=db.rows.find(item=>item.key===control.dataset.key);
  const date=today();
@@ -238,9 +224,6 @@ function renderDashboard(){
     ${!window.Cloud||Cloud.isAdmin()?`<button type="button" class="todo-add" aria-label="新增待追蹤事項" onclick="editManual(null,'','新增待追蹤事項')"><span aria-hidden="true">＋</span></button>`:''}
    </div>
    ${dashboardAgenda(pendingUndatedEvents(events))}
-  </section>
-  <section class="dashboard-card dashboard-month-preview">
-   ${dashboardMiniCalendar(events,currentDay)}
   </section>
   <section class="dashboard-card dashboard-progress-summary">
    <div class="dashboard-card-heading"><h2>校驗進度</h2></div>

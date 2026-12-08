@@ -721,7 +721,6 @@ body.app-shell[data-page="dashboard"] #content{flex:1 1 0;display:grid;grid-temp
  .dashboard-rebuilt .dashboard-today-calibration{grid-area:today-calibration}
  .dashboard-rebuilt .dashboard-follow-up{grid-area:follow-up}
  .dashboard-rebuilt .dashboard-late{grid-area:late}
- .dashboard-rebuilt .dashboard-month-preview{grid-area:calendar}
  .dashboard-rebuilt .dashboard-today .dashboard-list{flex:1;max-height:none;min-height:0;align-content:start}
 }
 @media(min-width:1101px){
@@ -729,8 +728,8 @@ body.app-shell[data-page="dashboard"] #content{flex:1 1 0;display:grid;grid-temp
   grid-template-columns:repeat(4,minmax(0,1fr));
   grid-template-rows:repeat(4,minmax(0,1fr));
   grid-template-areas:
-   "overview today calendar progress"
-   "today-calibration today calendar notices"
+   "overview today progress progress"
+   "today-calibration today progress progress"
    "today-calibration follow-up late notices"
    "today-calibration follow-up late notices";
  }
@@ -743,7 +742,7 @@ body.app-shell[data-page="dashboard"] #content{flex:1 1 0;display:grid;grid-temp
  .dashboard-grid.dashboard-rebuilt{
   grid-template-columns:repeat(2,minmax(0,1fr));
   grid-template-rows:repeat(4,minmax(0,1fr));
-  grid-template-areas:"overview today" "calendar follow-up" "progress today-calibration" "late notices";
+  grid-template-areas:"overview today" "progress progress" "today-calibration follow-up" "late notices";
  }
 }
 @media(max-width:650px){
@@ -752,50 +751,8 @@ body.app-shell[data-page="dashboard"] #content{flex:1 1 0;display:grid;grid-temp
 }
 
 .dashboard-rebuilt .dashboard-overview .dashboard-total strong{font-size:clamp(30px,3vw,44px)}
-.dashboard-calendar-title{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px}
-.dashboard-calendar-title h2{margin:0;color:var(--color-muted);font-size:clamp(19px,2.2vw,32px);font-weight:400;text-transform:uppercase}
-.dashboard-calendar-title>span{font-size:clamp(36px,4.4vw,64px);line-height:1;font-weight:400}
-.dashboard-month-preview .dashboard-mini-calendar{gap:4px;grid-template-rows:auto;grid-auto-rows:minmax(34px,1fr)}
-.dashboard-month-preview .mini-weekday{font-size:clamp(11px,1.3vw,15px);text-align:center;font-weight:600}
-.dashboard-month-preview .mini-day>span{width:30px;height:30px;border-radius:50%}
-.dashboard-month-preview .mini-sun{--mini-weekend:#c8102e}
-.dashboard-month-preview .mini-sat{--mini-weekend:#995100}
-.dashboard-month-preview .mini-weekday{color:var(--mini-weekend,var(--color-text))}
-.dashboard-month-preview .mini-day.mini-sun>span{background:#c8102e;color:#fff}
-.dashboard-month-preview .mini-day.mini-sat>span{background:#f59e0b;color:#312000}
-.dashboard-month-preview .mini-day.is-today>span{outline:2px solid var(--color-primary);outline-offset:2px}
-
 /* Square corners across the web interface, including component-specific styles. */
 *,*::before,*::after{border-radius:0!important}
-
-.dashboard-month-preview{container-type:inline-size}
-.dashboard-calendar-title h2{font-size:clamp(17px,8cqi,32px)}
-.dashboard-calendar-title>span{font-size:clamp(32px,17cqi,64px)}
-.dashboard-month-preview .mini-day>span{max-width:100%}
-
-@media(min-width:651px){
- .dashboard-grid.dashboard-rebuilt .dashboard-month-preview{
-  container-type:size;
-  display:flex;
-  flex-direction:column;
-  padding:clamp(8px,1vw,16px);
-  overflow:clip;
- }
- .dashboard-month-preview .dashboard-calendar-title{flex:none;margin-bottom:clamp(7px,5cqh,16px)}
- .dashboard-month-preview .dashboard-calendar-title h2{font-size:clamp(12px,min(7cqi,10cqh),22px);line-height:1.1}
- .dashboard-month-preview .dashboard-calendar-title>span{font-size:clamp(17px,min(12cqi,15cqh),36px)}
- .dashboard-month-preview .dashboard-mini-calendar{flex:1;min-height:0;grid-auto-rows:minmax(0,1fr);row-gap:1px}
- .dashboard-month-preview .mini-weekday{font-size:clamp(9px,6cqh,13px);line-height:1.1;padding:0}
- .dashboard-month-preview .mini-day{min-height:0;justify-content:center;border:0;padding:0}
- .dashboard-month-preview .mini-day>span{width:26px;height:100%;max-height:26px;font-size:clamp(9px,6cqh,14px);line-height:1}
- .dashboard-month-preview .mini-day.is-today>span{outline-offset:-1px}
-}
-@media(max-width:650px){
- .dashboard-month-preview .dashboard-calendar-title h2{font-size:20px}
- .dashboard-month-preview .dashboard-calendar-title>span{font-size:32px}
-}
-
-@media(max-width:650px) and (hover:hover){body.app-shell[data-page="dashboard"] #content{padding-inline-end:8px;padding-block-end:8px}}
 
 @media(prefers-reduced-motion:reduce){
  .dashboard-rebuilt :is(.dashboard-card,.dashboard-follow-up .todo-add){transition:none}
