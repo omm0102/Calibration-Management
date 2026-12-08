@@ -689,7 +689,8 @@ body.app-shell dialog.vendor-cost-dialog{height:min(760px,90dvh);max-height:90dv
 @media(max-width:800px){.dashboard-grid{grid-template-areas:"overview" "progress" "calendar" "agenda"}}
 
 .dashboard-rebuilt .dashboard-overview{display:flex;flex-direction:column}
-.dashboard-device-breakdown{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:auto 0 0;padding-top:12px;border-top:1px solid var(--color-border)}
+.dashboard-rebuilt .dashboard-overview .dashboard-total{margin-block:auto}
+.dashboard-device-breakdown{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0;padding-top:12px;border-top:1px solid var(--color-border)}
 .dashboard-device-breakdown dt{color:var(--color-muted)}
 .dashboard-device-breakdown dd{margin:4px 0 0;font-size:18px;font-weight:600}
 
