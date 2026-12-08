@@ -185,28 +185,6 @@ function dashboardMiniCalendar(events,currentDay){
   return `<button type="button" class="mini-day ${dayOfWeek===0?'mini-sun':dayOfWeek===6?'mini-sat':''} ${date===currentDay?'is-today':''} ${holiday.holiday?'is-holiday':''}" data-date="${date}" aria-label="${esc(label)}" title="${esc(label)}" onclick="dashboardDate(this.dataset.date)"><span>${day}</span></button>`;
  }).join('')}</div>`;
 }
-function editDashboardAnnouncement(id){
- if(!Cloud.isAdmin())return;
- const announcements=db.settings.dashboardAnnouncements||[];
- const existing=announcements.find(item=>item.id===id);
- modal(existing?'編輯公告':'新增公告',`<label class="field">標題<input id="dashboardNoticeTitle" maxlength="80" value="${esc(existing?.title||'')}"></label><label class="field">內容<textarea id="dashboardNoticeBody" maxlength="500" rows="4">${esc(existing?.body||'')}</textarea></label>`,()=>{
-  const title=$('dashboardNoticeTitle').value.trim(),body=$('dashboardNoticeBody').value.trim();
-  if(!title||!body)return toast('請填寫公告標題和內容');
-  if(existing)Object.assign(existing,{title,body});
-  else announcements.unshift({id:uid(),title,body});
-  db.settings.dashboardAnnouncements=announcements;
-  closeModal();save();
- });
-}
-function deleteDashboardAnnouncement(id){
- if(!Cloud.isAdmin())return;
- const announcement=db.settings.dashboardAnnouncements?.find(item=>item.id===id);
- if(!announcement)return;
- modal('刪除公告',`<p>確定刪除「${esc(announcement.title)}」？</p>`,()=>{
-  db.settings.dashboardAnnouncements=db.settings.dashboardAnnouncements.filter(item=>item.id!==id);
-  closeModal();save();
- },'確認刪除');
-}
 function renderDashboard(){
  const types=['內校','外校','遊校'];
  const active=rows().filter(row=>!inactiveEquipment(row)&&types.includes(row.type));
@@ -217,7 +195,7 @@ function renderDashboard(){
  const currentDay=today(),events=allEvents();
  const todayEvents=events.filter(event=>!event.done&&event.start&&event.start<=currentDay&&event.end>=currentDay);
  const overdue=events.filter(event=>!event.done&&event.end&&event.end<currentDay).sort((a,b)=>a.end.localeCompare(b.end));
- const announcements=db.settings.dashboardAnnouncements||[],canAnnounce=window.Cloud?.isAdmin()===true;
+
  $('content').innerHTML=`<div class="dashboard-grid dashboard-rebuilt">
   <section class="dashboard-card dashboard-overview" aria-labelledby="dashboardOverviewTitle">
    <div class="dashboard-card-heading"><h2 id="dashboardOverviewTitle">本月設備概況</h2></div>
@@ -225,8 +203,8 @@ function renderDashboard(){
    <dl class="dashboard-device-breakdown">${counts.map(({type,total})=>`<div><dt>${type}</dt><dd>${total} 台</dd></div>`).join('')}</dl>
   </section>
   <section class="dashboard-card dashboard-notices">
-   <div class="dashboard-card-heading"><h2>通知</h2>${canAnnounce?'<button type="button" onclick="editDashboardAnnouncement()">新增公告</button>':''}</div>
-   ${announcements.length?`<ul class="dashboard-list dashboard-announcements">${announcements.map(item=>`<li><strong>${esc(item.title)}</strong><p>${esc(item.body)}</p>${canAnnounce?`<div class="registry-actions"><button type="button" class="registry-edit" aria-label="編輯公告" data-id="${esc(item.id)}" onclick="editDashboardAnnouncement(this.dataset.id)">${registryActionIcons.edit}</button><button type="button" class="registry-delete" aria-label="刪除公告" data-id="${esc(item.id)}" onclick="deleteDashboardAnnouncement(this.dataset.id)">${registryActionIcons.delete}</button></div>`:''}</li>`).join('')}</ul>`:''}
+   <div class="dashboard-card-heading"><h2>通知</h2></div>
+   ${hasMissingExternalVendor()?`<ul class="dashboard-list"><li>${esc(missingExternalVendorNotice())}</li></ul>`:''}
   </section>
   <section class="dashboard-card dashboard-progress-summary">
    <div class="dashboard-card-heading"><h2>校驗進度</h2></div>
