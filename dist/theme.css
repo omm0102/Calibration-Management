@@ -444,7 +444,8 @@ iframe.report-workspace.report-initializing{visibility:hidden}
 /* Dashboard hover stays visually neutral while controls remain clickable. */
 body.app-shell[data-page="dashboard"] .dashboard-grid button:hover{background:transparent;transform:none}
 body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-event:hover{background:var(--color-soft)}
-body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-card:hover{background:var(--color-surface);border-color:var(--color-border);box-shadow:8px 8px 0 var(--color-primary);transform:translate(-2px,-2px)}
+body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-card:hover{background:var(--color-surface);border-color:var(--color-border)}
+body.app-shell[data-page="dashboard"] .dashboard-grid :is(.dashboard-card,.dashboard-follow-up .todo-add):hover{box-shadow:8px 8px 0 var(--color-primary);transform:translate(-2px,-2px)}
 body.app-shell[data-page="dashboard"] .dashboard-month-navigation>button:hover{background:transparent}
 body.app-shell[data-page="dashboard"] .dashboard-month-navigation>button:hover{background:var(--color-divider)}
 
@@ -785,8 +786,8 @@ body.app-shell[data-page="dashboard"] #content{flex:1 1 0;display:grid;grid-temp
 @media(max-width:650px) and (hover:hover){body.app-shell[data-page="dashboard"] #content{padding-inline-end:8px;padding-block-end:8px}}
 
 @media(prefers-reduced-motion:reduce){
- .dashboard-rebuilt .dashboard-card{transition:none}
- body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-card:hover{transform:none}
+ .dashboard-rebuilt :is(.dashboard-card,.dashboard-follow-up .todo-add){transition:none}
+ body.app-shell[data-page="dashboard"] .dashboard-grid :is(.dashboard-card,.dashboard-follow-up .todo-add):hover{transform:none}
 }
 
 @media(min-width:651px){
@@ -827,3 +828,11 @@ body.app-shell .dashboard-task-link:hover{
 .dashboard-task-row input:enabled{cursor:pointer}
 body.app-shell .dashboard-task-row .todo-edit-actions button{color:var(--color-muted)}
 @media(prefers-reduced-motion:reduce){.dashboard-task-row{transition:none}}
+
+
+body.app-shell .dashboard-follow-up .todo-edit-actions button:hover{border-color:transparent}
+body.app-shell .dashboard-follow-up .todo-edit-actions button[title="編輯"]:hover{color:var(--color-success)}
+body.app-shell .dashboard-follow-up .todo-edit-actions button[title="刪除"]:hover{color:var(--color-danger)}
+@media(prefers-reduced-motion:no-preference){
+ body.app-shell .dashboard-follow-up .todo-add{transition:transform .2s ease,box-shadow .2s ease}
+}
