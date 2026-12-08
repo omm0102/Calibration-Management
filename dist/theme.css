@@ -818,8 +818,11 @@ body.app-shell[data-page="dashboard"] #content{flex:1 1 0;display:grid;grid-temp
 .dashboard-task-row.tour{--task-color:var(--color-tour)}
 .dashboard-task-row.late{--task-color:var(--schedule-red);color:var(--schedule-red)}
 .dashboard-task-label{display:grid;flex:1;min-width:0;overflow-wrap:anywhere}
-.dashboard-task-label>span{color:var(--task-detail-color,var(--color-muted))}
-.dashboard-task-row.late{--task-detail-color:var(--schedule-red)}
+.dashboard-task-label>span{color:var(--color-muted)}
+.dashboard-today .dashboard-task-row.external{
+ background:color-mix(in srgb,var(--schedule-yellow) 20%,var(--color-surface));
+ box-shadow:inset 4px 0 var(--schedule-yellow)
+}
 body.app-shell .dashboard-task-link,
 body.app-shell .dashboard-task-link:hover{
  justify-self:start;text-align:left;white-space:normal;padding:0;
