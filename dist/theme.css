@@ -724,10 +724,10 @@ body.app-shell[data-page="dashboard"] #content{flex:1 1 0;display:grid;grid-temp
   grid-template-columns:repeat(4,minmax(0,1fr));
   grid-template-rows:repeat(4,minmax(0,1fr));
   grid-template-areas:
-   "overview progress calendar today"
-   "today-calibration today-calibration calendar today"
-   "today-calibration today-calibration late today"
-   "today-calibration today-calibration notices today";
+   "overview today calendar progress"
+   "today-calibration today calendar progress"
+   "today-calibration today late notices"
+   "today-calibration today late notices";
  }
 }
 @media(min-width:651px) and (max-width:1100px){
