@@ -168,8 +168,8 @@ function dashboardDate(date){
  calendarMonth=date.slice(0,7);offset=0;selectedWeek=false;
  go('calendar');showDay(date);
 }
-function dashboardAgenda(events,empty){
- return events.length?`<ul class="dashboard-list">${events.map(event=>`<li><button type="button" class="dashboard-event ${eventVisualType(event)}" data-date="${esc(event.start)}" onclick="dashboardDate(this.dataset.date)"><span>${esc(event.name)}</span><small>${esc(event.end.slice(5).replace('-','/'))}</small></button></li>`).join('')}</ul>`:`<p class="dashboard-empty">${empty}</p>`;
+function dashboardAgenda(events){
+ return events.length?`<ul class="dashboard-list">${events.map(event=>`<li><button type="button" class="dashboard-event ${eventVisualType(event)}" data-date="${esc(event.start)}" onclick="dashboardDate(this.dataset.date)"><span>${esc(event.name)}</span><small>${esc(event.end.slice(5).replace('-','/'))}</small></button></li>`).join('')}</ul>`:'';
 }
 function dashboardMiniCalendar(events,currentDay){
  const [year,monthNumber]=month.split('-').map(Number);
@@ -219,8 +219,8 @@ function renderDashboard(){
   </section>
   <section class="dashboard-card dashboard-today">
    <div class="dashboard-card-heading"><h2>今日待辦事項</h2></div>
-   <div class="dashboard-today-groups">${[['external','外校項目'],['manual','其他事項']].map(([type,label])=>
-    `<section class="dashboard-today-group" data-type="${type}"><h3>${label}</h3>${dashboardAgenda(todayEvents.filter(event=>event.type===type),'目前沒有事項')}</section>`
+   <div class="dashboard-today-groups">${[['external','外校事項'],['manual','其他事項']].map(([type,label])=>
+    `<fieldset class="dashboard-today-group" data-type="${type}"><legend>${label}</legend>${dashboardAgenda(todayEvents.filter(event=>event.type===type))}</fieldset>`
    ).join('')}</div>
   </section>
   <section class="dashboard-card dashboard-month-preview">
@@ -240,7 +240,7 @@ function renderDashboard(){
     <input type="checkbox" aria-label="${esc(row.id)} 已完成" data-key="${esc(row.key)}" ${complete(row)?'checked':''} ${canComplete?'':'disabled'} onchange="setTodayCalibrationComplete(this)">
    </li>`).join('')}</ul>`:'<p class="dashboard-empty">今日沒有安排內校</p>'}
   </section>
-  <section class="dashboard-card dashboard-late"><div class="dashboard-card-heading"><h2>逾期事項</h2></div>${overdue.length?dashboardAgenda(overdue):''}</section>
+  <section class="dashboard-card dashboard-late"><div class="dashboard-card-heading"><h2>逾期事項</h2></div>${dashboardAgenda(overdue)}</section>
   <section class="dashboard-card dashboard-notices">
    <div class="dashboard-card-heading"><h2>通知</h2></div>
    ${hasMissingExternalVendor()?`<ul class="dashboard-list"><li>${esc(missingExternalVendorNotice())}</li></ul>`:''}
