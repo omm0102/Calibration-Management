@@ -1,6 +1,6 @@
 /* Shared design tokens for the application, monthly report and XLSX export. */
 :root{
- --color-canvas:#F1F4F8;--color-surface:#FFFFFF;--color-soft:#F7F9FC;--color-muted-surface:#EDF0F4;
+ --color-canvas:#F5F1EB;--color-surface:#FFFFFF;--color-soft:#F7F9FC;--color-muted-surface:#EDF0F4;
  --color-text:#283446;--color-muted:#6F7D90;--color-subtle:#8B97A8;
  --color-primary:#283B54;--color-primary-hover:#354F70;--color-accent:#2E5894;--color-accent-soft:#EAF0F8;
  --color-border:#DCE3EC;--color-divider:#E9EDF3;--color-focus:#6486B2;--color-frame:#303947;
@@ -10,7 +10,7 @@
  --color-success:#217346;--color-success-hover:#185C37;--color-success-soft:#EAF5EE;
  --color-overlay:rgba(40,59,84,.32);--color-shadow:rgba(40,59,84,.08);
  --font-ui:-apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft JhengHei',sans-serif;
- --radius-card:12px;--radius-control:8px;--shadow-card:0 6px 22px rgba(40,59,84,.06);--shadow-dialog:0 20px 64px rgba(40,59,84,.2);
+ --radius-card:0px;--radius-control:0px;--shadow-card:0 6px 22px rgba(40,59,84,.06);--shadow-dialog:0 20px 64px rgba(40,59,84,.2);
  --ink:var(--color-text);--muted:var(--color-muted);--line:var(--color-border);--bg:var(--color-canvas);
 }
 body.app-shell{background:var(--color-canvas);color:var(--color-text);font:17px/1.55 var(--font-ui)}
@@ -747,3 +747,6 @@ body.app-shell[data-page="dashboard"] #content{flex:1 0 auto;display:grid;min-he
 .dashboard-month-preview .mini-day.mini-sun>span{background:#c8102e;color:#fff}
 .dashboard-month-preview .mini-day.mini-sat>span{background:#f59e0b;color:#312000}
 .dashboard-month-preview .mini-day.is-today>span{outline:2px solid var(--color-primary);outline-offset:2px}
+
+/* Square corners across the web interface, including component-specific styles. */
+*,*::before,*::after{border-radius:0!important}
