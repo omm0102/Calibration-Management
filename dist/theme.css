@@ -444,9 +444,8 @@ iframe.report-workspace.report-initializing{visibility:hidden}
 /* Dashboard hover stays visually neutral while controls remain clickable. */
 body.app-shell[data-page="dashboard"] .dashboard-grid button:hover{background:transparent;transform:none}
 body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-event:hover{background:var(--color-soft)}
-body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-card:hover{background:var(--color-surface);border-color:var(--color-border);box-shadow:0 5px 20px rgb(40 59 84 / 3%);transform:none}
+body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-card:hover{background:var(--color-surface);border-color:var(--color-border);box-shadow:4px 4px 0 var(--color-primary);transform:none}
 body.app-shell[data-page="dashboard"] .dashboard-month-navigation>button:hover{background:transparent}
-body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-card:hover{outline:2px solid #222;outline-offset:-1px}
 body.app-shell[data-page="dashboard"] .dashboard-month-navigation>button:hover{background:var(--color-divider)}
 
 .dashboard-cost-chart{margin-top:22px;overflow-x:auto;max-width:100%}
@@ -695,7 +694,7 @@ body.app-shell dialog.vendor-cost-dialog{height:min(760px,90dvh);max-height:90dv
 
 body.app-shell[data-page="dashboard"]{overflow:hidden}
 body.app-shell[data-page="dashboard"] main{overflow:clip}
-body.app-shell[data-page="dashboard"] #content{flex:1 1 0;display:grid;grid-template-rows:minmax(0,1fr);min-height:0;overflow:hidden}
+body.app-shell[data-page="dashboard"] #content{flex:1 1 0;display:grid;grid-template-rows:minmax(0,1fr);min-height:0;overflow:visible}
 .dashboard-grid.dashboard-rebuilt{height:auto;width:100%;max-width:none;margin:0;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:none;grid-template-areas:none}
 .dashboard-rebuilt .dashboard-card{grid-area:auto;min-width:0;justify-content:flex-start;overflow:auto;overscroll-behavior:contain}
 .dashboard-rebuilt .dashboard-card-heading{margin-bottom:12px;align-items:center;justify-content:space-between}
@@ -782,3 +781,5 @@ body.app-shell[data-page="dashboard"] #content{flex:1 1 0;display:grid;grid-temp
  .dashboard-month-preview .dashboard-calendar-title h2{font-size:20px}
  .dashboard-month-preview .dashboard-calendar-title>span{font-size:32px}
 }
+
+@media(max-width:650px) and (hover:hover){body.app-shell[data-page="dashboard"] #content{padding-inline-end:4px;padding-block-end:4px}}
