@@ -233,7 +233,9 @@ function renderDashboard(){
    ${dashboardAgenda(todayEvents)}
   </section>
   <section class="dashboard-card dashboard-follow-up">
-   <div class="dashboard-card-heading"><h2>待追蹤事項</h2></div>
+   <div class="dashboard-card-heading"><h2>待追蹤事項</h2>
+    ${!window.Cloud||Cloud.isAdmin()?`<button type="button" class="todo-add" aria-label="新增待追蹤事項" onclick="editManual(null,'','新增待追蹤事項')"><span aria-hidden="true">＋</span></button>`:''}
+   </div>
    ${dashboardAgenda(pendingUndatedEvents(events))}
   </section>
   <section class="dashboard-card dashboard-month-preview">
@@ -521,11 +523,11 @@ function toggleDetail(event){
 }
 function deleteManual(id){if(confirm('確定刪除整筆行程？')){db.manual=db.manual.filter(e=>e.id!==id);closeModal();save()}}
 function syncEventDates(){const start=$('es').value,end=$('ee');if(start&&end.value<start)end.value=start}
-function editManual(id,date){
+function editManual(id,date,dialogTitle){
  const existing=db.manual.find(x=>x.id===id);
  const isTodo=existing?!existing.start:!date;
  const e=existing||{name:'',start:date||'',end:date||'',note:''};
- const title=(id?'編輯':'新增')+(isTodo?'待辦事項':'行程');
+ const title=dialogTitle||((id?'編輯':'新增')+(isTodo?'待辦事項':'行程'));
  modal(title,`<div class="formgrid"><label class="field full">${isTodo?'項目':'行程名稱'}<input id="en" required value="${esc(e.name)}"></label>${isTodo?'':`<label class="field">開始日期（必填）<input id="es" type="date" required value="${e.start}" oninput="syncEventDates()" onchange="syncEventDates()"></label><label class="field">結束日期（必填）<input id="ee" type="date" required value="${e.end}"></label>`}<label class="field full">備註<textarea id="note">${esc(e.note)}</textarea></label></div>`,()=>{
   const name=$('en').value.trim(),start=isTodo?'':$('es').value,end=isTodo?'':$('ee').value;
   if(!name){$('en').focus();return toast(isTodo?'請填寫項目':'請填寫行程名稱')}
