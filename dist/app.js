@@ -195,6 +195,10 @@ function setTodayCalibrationComplete(control){
  save();
 }
 function renderDashboard(){
+ const taskKey=control=>control.dataset.key?'equipment:'+control.dataset.key:'event:'+control.dataset.eventId;
+ const taskCheckboxes='.dashboard-task-row input[type="checkbox"]';
+ const previouslyUnchecked=new Set([...$('content').querySelectorAll(taskCheckboxes)]
+  .filter(control=>!control.defaultChecked).map(taskKey));
  const active=rows().filter(row=>!inactiveEquipment(row)&&['內校','外校','遊校'].includes(row.type));
  const progressCounts=[
   {type:'全部設備',color:'is-total',devices:active},
@@ -248,6 +252,9 @@ function renderDashboard(){
    ${hasMissingExternalVendor()?`<ul class="dashboard-list"><li>${esc(missingExternalVendorNotice())}</li></ul>`:''}
   </section>
  </div>`;
+ for(const control of $('content').querySelectorAll(taskCheckboxes)){
+  if(control.checked&&previouslyUnchecked.has(taskKey(control)))control.closest('.dashboard-task-row').classList.add('just-completed');
+ }
 }
 
 const registryActionIcons={

@@ -834,3 +834,17 @@ body.app-shell:is([data-page="calendar"],[data-page="registry"]) :is(#dialog .de
 }
 
 .calendar .event.managed-schedule.manual{background:#59636e;color:#fff;border-left-color:#59636e}
+
+.dashboard-rebuilt .dashboard-task-row:has(input[checked]) .dashboard-task-label > *{
+ color:var(--color-muted);text-decoration:line-through
+}
+@media(prefers-reduced-motion:no-preference){
+ .dashboard-rebuilt .dashboard-task-row.just-completed .dashboard-task-label > *{
+  animation:dashboard-task-completed .2s ease-out
+ }
+ .dashboard-task-row.just-completed .dashboard-task-label > span{--task-initial-color:var(--color-muted)}
+}
+@keyframes dashboard-task-completed{
+ from{color:var(--task-initial-color,var(--color-text));text-decoration-color:transparent}
+ to{color:var(--color-muted);text-decoration-color:currentColor}
+}
