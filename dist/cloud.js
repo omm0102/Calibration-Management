@@ -56,7 +56,7 @@ window.Cloud=(()=>{
  const snapshot=()=>JSON.stringify(shared(db));
  function storePreferences(d){const prefs={};for(const key of localSettingKeys)if(d.settings[key]!==undefined)prefs[key]=d.settings[key];localStorage.setItem(prefsKey(),JSON.stringify(prefs))}
  function status(text,error=false){const n=$('cloudStatus');n.textContent=text;n.classList.toggle('is-error',error);$('cloudRetry').hidden=mode!=='error';$('cloudReload').hidden=mode!=='conflict';$('cloudAccount').textContent=session?.user?.email||'';$('cloudAccountToggle').dataset.tooltip=session?.user?.email||'登入帳號';$('cloudAccountAlert').hidden=!error;}
- function gate(title,body){toggleAccount(false);if($('dialog').open)$('dialog').close();const n=$('cloudGate');n.hidden=false;n.innerHTML=`<section class="cloud-card"><h1>${esc(title)}</h1>${body}</section>`;document.querySelector('main').inert=true;document.querySelector('aside').inert=true;$('cloudBar').inert=true;requestAnimationFrame(()=>n.querySelector('input,button')?.focus())}
+ function gate(title,body){toggleAccount(false);if($('dialog').open)$('dialog').close();const n=$('cloudGate');n.hidden=false;n.innerHTML=`<section class="cloud-card">${title?`<h1>${esc(title)}</h1>`:''}${body}</section>`;document.querySelector('main').inert=true;document.querySelector('aside').inert=true;$('cloudBar').inert=true;requestAnimationFrame(()=>n.querySelector('input,button')?.focus())}
  function openApp(){ $('cloudGate').hidden=true;document.querySelector('main').inert=false;document.querySelector('aside').inert=false;$('cloudBar').inert=false;refreshSchedules();}
  function loginGate(message=''){
   mode='login';status('尚未登入');
@@ -128,7 +128,7 @@ window.Cloud=(()=>{
  };
  function friendly(error){const text=error?.message||'';if(/REVISION_CONFLICT|40001/.test(text)||error.code==='40001')return '其他人已更新雲端資料。你的修改已保留，請先下載備份，再載入最新資料。';if(/WORKSPACE_ACCESS_DENIED|WRITE_ACCESS_DENIED/.test(text))return '這個帳號尚未取得工作區權限，請聯絡管理員。';if(/Email not confirmed/.test(text))return '這個帳號尚未驗證，請在 Supabase Authentication 確認帳號已啟用。';if(/Invalid login credentials|invalid_credentials/.test(text))return '帳號或密碼不正確。';if(/LOGIN_REQUIRED|refresh_token|JWT|token.*expired/i.test(text))return '登入已過期，請重新登入；未同步修改仍保留在本機。';if(/PGRST202|Could not find the function/.test(text))return '找不到雲端資料表 API，請確認已執行資料庫建立腳本。';if(/INVALID_CALIBRATION_DATA/.test(text))return '資料格式不完整，尚未上傳。';if(/Abort|fetch|Network|HTTP_5/i.test(text)||error.name==='AbortError')return '無法連線雲端，修改已保留在本機。請檢查網路後重試。';return '連線失敗，請稍後重試。'+(text?'（'+text.slice(0,150)+'）':'')}
  async function connect(){
-  mode='loading';status('');gate('正在連線', '<div class="cloud-loading" role="status" aria-label="雲端資料載入中"><span class="cloud-loading-spinner" aria-hidden="true"></span></div>');
+  mode='loading';status('');gate('', '<div class="cloud-loading" role="status" aria-label="雲端資料載入中"><span aria-hidden="true"></span></div>');
   try{
    const record=await load();setAccess(record);revision=Number(record.revision);cloudData=record.data;
    const cached=await readCache();
