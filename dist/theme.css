@@ -699,7 +699,17 @@ body.app-shell[data-page="dashboard"] #content{flex:1 1 0;display:grid;grid-temp
 .dashboard-rebuilt .dashboard-card-heading{margin-bottom:12px;align-items:center;justify-content:space-between}
 .dashboard-list{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:260px;overflow:auto}
 .dashboard-rebuilt .dashboard-progress-summary{display:flex;flex-direction:column}
-.dashboard-progress-summary .dashboard-card-heading{flex:none}
+.dashboard-progress-summary{container-type:inline-size}
+.dashboard-rebuilt .dashboard-progress-summary .dashboard-card-heading{
+ flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:4px
+}
+.dashboard-progress-summary .dashboard-month-navigation{gap:4px}
+.dashboard-progress-summary .dashboard-month-navigation>span{font-size:clamp(16px,4cqi,24px);min-width:0}
+body.app-shell .dashboard-progress-summary .dashboard-month-navigation>button{width:28px;height:30px}
+@container(max-width:268px){
+ .dashboard-rebuilt .dashboard-progress-summary .dashboard-card-heading{grid-template-columns:1fr}
+ .dashboard-progress-summary .dashboard-month-navigation{justify-self:center}
+}
 .dashboard-progress-charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .dashboard-progress-chart{display:grid;place-items:center}
 .dashboard-progress-chart.is-internal{--ring-color:var(--color-accent)}
