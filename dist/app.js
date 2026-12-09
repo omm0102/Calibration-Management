@@ -644,17 +644,31 @@ function columnVisible(key,type=tab){return (db.settings.registryColumnsV3?.[typ
 function equipmentValue(r,key){if(key==='vendorCycleDays'){const vendor=(db.externalVendors||[]).find(v=>v.id===r.vendorInfoId)||(db.externalVendors||[]).find(v=>v.name.trim().toLocaleLowerCase()===String(r.vendor||'').trim().toLocaleLowerCase());const days=vendor?vendorCycleStats(vendor).days:null;return days==null?'':days+' 天'}return key.startsWith('extra:')?r.extra?.[extraColumnLabel(key)]??'':key==='instrumentStatus'?instrumentStatus(r):r[key]}
 function inactiveEquipment(r){return ['停用','報廢'].includes(instrumentStatus(r))}
 function equipmentMonthSelect(scope){return `<select class="registry-month" aria-label="${esc(scope)}年月" onchange="month=this.value;render()">${months().map(m=>`<option ${m===month?'selected':''}>${m}</option>`).join('')}</select>`}
-function registrySearch(scope='清冊'){return `<div class="registry-lookup">${equipmentMonthSelect(scope)}<div class="registry-search"><input class="search" name="search" aria-label="搜尋${esc(scope)}" placeholder="搜尋" value="${esc(query)}" oninput="if(!event.isComposing)searchEquipment(this)" oncompositionend="searchEquipment(this)"></div></div>`}
+function registrySearch(scope='清冊'){return `<div class="registry-lookup">${equipmentMonthSelect(scope)}<div class="registry-search"><input class="search" name="search" aria-label="搜尋${esc(scope)}" placeholder="搜尋" value="${esc(query)}"></div></div>`}
 function searchEquipment(input){
- const {value,selectionStart,selectionEnd,selectionDirection}=input;
- const next=value.trim();
+ const next=input.value.trim();
  if(query===next)return;
  query=next;
- render();
- const search=$('content').querySelector('.registry-search input');
- search.value=value;
- search.focus({preventScroll:true});
- search.setSelectionRange(selectionStart,selectionEnd,selectionDirection);
+ closeRegistryFilter();
+ const workspace=input.closest('.registry-workspace,.internal-progress-workspace');
+ if(page==='registry'){
+  monthlyFilterMemory().registrySearches[tab]=query;
+  workspace.querySelector('tbody').innerHTML=registryTableRows();
+ }else{
+  monthlyFilterMemory().internalSearch=query;
+  const list=internalProgressList(),pct=percent(list);
+  workspace.querySelector('tbody').innerHTML=internalProgressTableRows(list);
+  workspace.querySelector('.internal-total .rowtitle span').textContent=pct+'%';
+  const meter=workspace.querySelector('.internal-total .progress i');
+  meter.style.width=pct+'%';
+  meter.classList.toggle('complete',pct===100);
+ }
+ persist();
+}
+for(const eventType of ['input','compositionend']){
+ $('content').addEventListener(eventType,event=>{
+  if(!event.isComposing&&event.target.matches('.registry-search input'))searchEquipment(event.target);
+ });
 }
 const REGISTRY_FILTER_FIELDS=new Set(['name','vendor','unit','owner']);
 let registryFilters=monthlyFilterMemory().registryFilters,registryFilterMenu;
@@ -712,7 +726,11 @@ function showAcceptanceStandard(key){
  const r=db.rows.find(r=>r.key===key);if(!r)return;
  modal('允收標準',`<div class="acceptance-equipment">${[['設備編號',r.id],['設備名稱',r.name],['資產編號',r.asset]].map(([label,value])=>`<div><span class="muted">${label}</span><div>${esc(value)||'—'}</div></div>`).join('')}</div><div class="acceptance-standard"><h3>允收標準</h3><div>${esc(equipmentValue(r,extraColumnKey('允收標準')))||'—'}</div></div>`);
 }
-function renderRegistry(){let list=filtered(tab),vc=visibleCols();$('content').innerHTML=`<div class="registry-workspace"><div class="tabs">${['內校','外校／遊校'].map(t=>`<button class="${tab===t?'active':''}" onclick="tab='${t}';render()">${t}_${rows().filter(r=>!inactiveEquipment(r)&&(t==='內校'?r.type==='內校':r.type!=='內校')).length}</button>`).join('')}<button type="button" class="registry-export" aria-label="匯出 Excel" title="匯出 Excel" onclick="exportExcel()"><svg viewBox="0 0 32 32" width="27" height="27" aria-hidden="true"><path d="M13 5h15a2 2 0 0 1 2 2v18a2 2 0 0 1-2 2H13z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19 10h7m-7 6h7m-7 6h7" stroke="currentColor" stroke-width="2"/><path d="M2 5 18 2v28L2 27z" fill="currentColor"/><path d="m6 10 7 12m0-12L6 22" stroke="white" stroke-width="2.5"/></svg></button></div><div class="toolbar">${registrySearch()}${hasMissingExternalVendor()?`<span class="registry-vendor-warning" role="status">!!! ${esc(missingExternalVendorNotice())} !!!</span>`:''}<span class="spacer"></span><button onclick="columnsDialog()">欄位設定</button><button class="primary" onclick="editEquipment()">＋ 新增設備</button></div><div class="tablewrap"><table><thead><tr>${vc.map(([k,t])=>`<th><div class="registry-column-head"><button type="button" class="registry-column-sort" onclick="sortDir=sortKey==='${k}'?-sortDir:1;sortKey='${k}';render()">${esc(t)} <span aria-hidden="true">${sortKey===k?(sortDir===1?'↑':'↓'):'↕'}</span></button>${REGISTRY_FILTER_FIELDS.has(k)?`<button type="button" class="registry-filter-trigger ${registryFilters[tab]?.[k]?'is-filtered':''}" aria-label="篩選${esc(t)}" aria-haspopup="dialog" onclick="openRegistryFilter(event,'${k}')"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h14l-5.5 6v5l-3-1.5V10z"/></svg></button>`:''}</div></th>`).join('')}<th></th></tr></thead><tbody>${list.map(r=>`<tr class="${inactiveEquipment(r)?'inactive-equipment':''}">${vc.map(([k])=>`<td>${k===extraColumnKey('允收標準')?`<button type="button" aria-label="展開 ${esc(r.id)} 允收標準" onclick="showAcceptanceStandard('${r.key}')">展開</button>`:esc(equipmentValue(r,k))||'—'}</td>`).join('')}<td><div class="registry-actions"><button class="registry-edit" aria-label="編輯設備 ${esc(r.id)}" title="編輯" onclick="editEquipment('${r.key}')">${registryActionIcons.edit}</button><button class="registry-delete" aria-label="刪除設備 ${esc(r.id)}" title="刪除" onclick="deleteEquipment('${r.key}')">${registryActionIcons.delete}</button></div></td></tr>`).join('')||`<tr><td colspan="${vc.length+1}" class="registry-empty">沒有符合條件的設備</td></tr>`}</tbody></table></div></div>`}
+function registryTableRows(vc=visibleCols()){
+ const list=filtered(tab);
+ return list.map(r=>`<tr class="${inactiveEquipment(r)?'inactive-equipment':''}">${vc.map(([k])=>`<td>${k===extraColumnKey('允收標準')?`<button type="button" aria-label="展開 ${esc(r.id)} 允收標準" onclick="showAcceptanceStandard('${r.key}')">展開</button>`:esc(equipmentValue(r,k))||'—'}</td>`).join('')}<td><div class="registry-actions"><button class="registry-edit" aria-label="編輯設備 ${esc(r.id)}" title="編輯" onclick="editEquipment('${r.key}')">${registryActionIcons.edit}</button><button class="registry-delete" aria-label="刪除設備 ${esc(r.id)}" title="刪除" onclick="deleteEquipment('${r.key}')">${registryActionIcons.delete}</button></div></td></tr>`).join('')||`<tr><td colspan="${vc.length+1}" class="registry-empty">沒有符合條件的設備</td></tr>`;
+}
+function renderRegistry(){const vc=visibleCols();$('content').innerHTML=`<div class="registry-workspace"><div class="tabs">${['內校','外校／遊校'].map(t=>`<button class="${tab===t?'active':''}" onclick="tab='${t}';render()">${t}_${rows().filter(r=>!inactiveEquipment(r)&&(t==='內校'?r.type==='內校':r.type!=='內校')).length}</button>`).join('')}<button type="button" class="registry-export" aria-label="匯出 Excel" title="匯出 Excel" onclick="exportExcel()"><svg viewBox="0 0 32 32" width="27" height="27" aria-hidden="true"><path d="M13 5h15a2 2 0 0 1 2 2v18a2 2 0 0 1-2 2H13z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19 10h7m-7 6h7m-7 6h7" stroke="currentColor" stroke-width="2"/><path d="M2 5 18 2v28L2 27z" fill="currentColor"/><path d="m6 10 7 12m0-12L6 22" stroke="white" stroke-width="2.5"/></svg></button></div><div class="toolbar">${registrySearch()}${hasMissingExternalVendor()?`<span class="registry-vendor-warning" role="status">!!! ${esc(missingExternalVendorNotice())} !!!</span>`:''}<span class="spacer"></span><button onclick="columnsDialog()">欄位設定</button><button class="primary" onclick="editEquipment()">＋ 新增設備</button></div><div class="tablewrap"><table><thead><tr>${vc.map(([k,t])=>`<th><div class="registry-column-head"><button type="button" class="registry-column-sort" onclick="sortDir=sortKey==='${k}'?-sortDir:1;sortKey='${k}';render()">${esc(t)} <span aria-hidden="true">${sortKey===k?(sortDir===1?'↑':'↓'):'↕'}</span></button>${REGISTRY_FILTER_FIELDS.has(k)?`<button type="button" class="registry-filter-trigger ${registryFilters[tab]?.[k]?'is-filtered':''}" aria-label="篩選${esc(t)}" aria-haspopup="dialog" onclick="openRegistryFilter(event,'${k}')"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h14l-5.5 6v5l-3-1.5V10z"/></svg></button>`:''}</div></th>`).join('')}<th></th></tr></thead><tbody>${registryTableRows(vc)}</tbody></table></div></div>`}
 function columnsDialog(){
  modal('欄位顯示 · '+tab,`<div class="registry-column-options">${registryColumns().map(([k,t])=>`<label class="checkrow">${esc(t)}<input type="checkbox" data-col="${k}" ${columnVisible(k)?'checked':''}></label>`).join('')}</div>`,()=>{
   const inputs=[...document.querySelectorAll('[data-col]')];
@@ -767,6 +785,12 @@ function percent(list){return list.length?Math.round(list.filter(complete).lengt
 function renderProgress(){return page==='external'?renderExternalProgress():renderInternalProgress()}
 function matchesInternalProgressScope(r){return r.type==='內校'&&!inactiveEquipment(r)}
 function internalProgressHeader(key,label){return `<th><div class="registry-column-head"><button type="button" class="registry-column-sort" onclick="internalSortDir=internalSortKey==='${key}'?-internalSortDir:1;internalSortKey='${key}';render()">${label} ${internalSortKey===key?(internalSortDir===1?'↑':'↓'):'↕'}</button><button type="button" class="registry-filter-trigger ${internalProgressFilters[key]?'is-filtered':''}" aria-label="篩選${label}" aria-haspopup="dialog" onclick="openRegistryFilter(event,'${key}','internal')"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h14l-5.5 6v5l-3-1.5V10z"/></svg></button></div></th>`}
+function internalProgressList(){
+ return rows().filter(r=>matchesInternalProgressScope(r)&&equipmentMatchesQuery(r)&&internalProgressMatches(r)).sort((a,b)=>Number(complete(a))-Number(complete(b))||(internalSortKey==='date'?String(a.date||a.due||'9999-12-31').localeCompare(String(b.date||b.due||'9999-12-31')):String(equipmentValue(a,internalSortKey)||'').localeCompare(String(equipmentValue(b,internalSortKey)||''),'zh-Hant'))*internalSortDir||a.id.localeCompare(b.id,'zh-Hant'));
+}
+function internalProgressTableRows(list){
+ return list.map(r=>`<tr class="${complete(r)?'finished':''}"><td>${esc(r.id)}</td><td class="progress-equipment-name">${esc(r.name)}</td><td>${esc(r.asset)||'—'}</td><td>${esc(r.unit)||'—'}</td><td>${esc(r.owner)||'—'}</td><td>${esc(r.due)||'—'}</td><td><button onclick="schedule('${r.key}',0)">${esc(r.date)||'設定日期'}</button></td>${[1,2].map(i=>`<td><label class="step"><input type="checkbox" aria-label="${esc(r.id)} ${stages(r)[i]}" ${r.p[i]?'checked':''} ${!r.p[i-1]?'disabled':''} onchange="window.step('${r.key}',${i},this.checked)"></label></td>`).join('')}</tr>`).join('')||'<tr><td colspan="9" class="empty">沒有符合條件的設備</td></tr>';
+}
 function renderInternalProgress(){
  let initialized=false;
  for(const r of rows())if(matchesInternalProgressScope(r)&&!r.internalDateInitialized&&(!window.Cloud||Cloud.canWrite('internal'))){
@@ -774,8 +798,8 @@ function renderInternalProgress(){
   r.internalDateInitialized=true;initialized=true;
  }
  if(initialized)persist();
- const list=rows().filter(r=>matchesInternalProgressScope(r)&&equipmentMatchesQuery(r)&&internalProgressMatches(r)).sort((a,b)=>Number(complete(a))-Number(complete(b))||(internalSortKey==='date'?String(a.date||a.due||'9999-12-31').localeCompare(String(b.date||b.due||'9999-12-31')):String(equipmentValue(a,internalSortKey)||'').localeCompare(String(equipmentValue(b,internalSortKey)||''),'zh-Hant'))*internalSortDir||a.id.localeCompare(b.id,'zh-Hant')),pct=percent(list);
- $('content').innerHTML=`<div class="internal-progress-workspace"><div class="toolbar">${registrySearch('內校進度')}<span class="spacer"></span><button onclick="tab='內校';go('registry')">查看清冊 →</button></div><section class="panel internal-total"><div class="rowtitle"><h2>校驗總進度</h2><span>${pct}%</span></div><div class="progress"><i class="${pct===100?'complete':''}" style="width:${pct}%"></i></div></section><div class="tablewrap"><table class="internal-equipment-table"><colgroup><col style="width:9%"><col style="width:17%"><col style="width:12%"><col style="width:13%"><col style="width:12%"><col style="width:12%"><col style="width:13%"><col style="width:6%"><col style="width:6%"></colgroup><thead><tr><th>設備編號</th><th>設備名稱</th><th>資產編號</th>${internalProgressHeader('unit','保管單位')}${internalProgressHeader('owner','保管人')}<th>有效日期</th><th>預計校驗日</th><th>收件確認</th><th>已完成</th></tr></thead><tbody>${list.map(r=>`<tr class="${complete(r)?'finished':''}"><td>${esc(r.id)}</td><td class="progress-equipment-name">${esc(r.name)}</td><td>${esc(r.asset)||'—'}</td><td>${esc(r.unit)||'—'}</td><td>${esc(r.owner)||'—'}</td><td>${esc(r.due)||'—'}</td><td><button onclick="schedule('${r.key}',0)">${esc(r.date)||'設定日期'}</button></td>${[1,2].map(i=>`<td><label class="step"><input type="checkbox" aria-label="${esc(r.id)} ${stages(r)[i]}" ${r.p[i]?'checked':''} ${!r.p[i-1]?'disabled':''} onchange="window.step('${r.key}',${i},this.checked)"></label></td>`).join('')}</tr>`).join('')||'<tr><td colspan="9" class="empty">沒有符合條件的設備</td></tr>'}</tbody></table></div></div>`;
+ const list=internalProgressList(),pct=percent(list);
+ $('content').innerHTML=`<div class="internal-progress-workspace"><div class="toolbar">${registrySearch('內校進度')}<span class="spacer"></span><button onclick="tab='內校';go('registry')">查看清冊 →</button></div><section class="panel internal-total"><div class="rowtitle"><h2>校驗總進度</h2><span>${pct}%</span></div><div class="progress"><i class="${pct===100?'complete':''}" style="width:${pct}%"></i></div></section><div class="tablewrap"><table class="internal-equipment-table"><colgroup><col style="width:9%"><col style="width:17%"><col style="width:12%"><col style="width:13%"><col style="width:12%"><col style="width:12%"><col style="width:13%"><col style="width:6%"><col style="width:6%"></colgroup><thead><tr><th>設備編號</th><th>設備名稱</th><th>資產編號</th>${internalProgressHeader('unit','保管單位')}${internalProgressHeader('owner','保管人')}<th>有效日期</th><th>預計校驗日</th><th>收件確認</th><th>已完成</th></tr></thead><tbody>${internalProgressTableRows(list)}</tbody></table></div></div>`;
 }
 const externalProgressOpen=new Set();
 const externalDateViews=new Map();
