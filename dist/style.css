@@ -15,7 +15,7 @@
 .todo{gap:12px;align-items:flex-start}
 .todo-name{flex:1;min-width:0;text-align:left;border:0;background:transparent;padding:5px 0;white-space:normal;overflow-wrap:anywhere;font:inherit;border-radius:3px;line-height:1.6}
 .todo-name:hover{background:var(--color-soft)}
-.todo-name:focus-visible{outline:2px solid var(--color-frame);outline-offset:3px}
+
 .todo-name.done{text-decoration:line-through;text-decoration-thickness:1.5px}
 .todo small{flex:none;padding-top:5px}
 .todo-add{display:inline-flex;align-items:center;gap:3px;padding:6px 10px;background:var(--color-primary);color:var(--color-surface);border-color:var(--color-primary);font-size:15px;font-weight:600}
@@ -34,7 +34,7 @@
 .todo{border-left:2px solid transparent;border-radius:3px;padding:3px 9px;margin:7px 0}
 .todo .todo-name,.todo small{color:inherit}
 .todo-name:hover{background:transparent;text-decoration:underline}
-.todo-name:focus-visible{outline-color:currentColor}
+
 .event.done,.event.late.done,.todo.done{background:var(--schedule-complete);color:var(--color-complete-text);border-left-color:var(--color-complete-border);opacity:1;text-decoration:line-through;text-decoration-thickness:1.5px}
 .todo.done{ text-decoration:none }
 .todo.done .todo-name{text-decoration:line-through;text-decoration-thickness:1.5px;opacity:1}
@@ -74,7 +74,7 @@ body:has(.calendar-workspace) .brand{color:var(--color-primary)}
 body:has(.calendar-workspace) .navgroup button{border-radius:9px}
 body:has(.calendar-workspace) .navgroup button.active{background:var(--color-accent-soft);color:var(--color-accent);box-shadow:inset 3px 0 var(--color-accent)}
 body:has(.calendar-workspace) :is(button,input,select,textarea){border-width:1px;border-radius:8px}
-body:has(.calendar-workspace) :is(button,input,select,textarea):focus-visible{outline:2px solid var(--color-focus);outline-offset:3px}
+
 .calendar-toolbar>button,.calendar-toolbar>input{box-shadow:0 2px 4px var(--color-shadow)}
 .calendar-toolbar>button:hover{background:var(--color-accent-soft);border-color:var(--color-border);transform:translateY(-1px)}
 .calendar-toolbar>button.primary,.calendar-workspace .todo-add{background:var(--color-primary);border-color:var(--color-primary);box-shadow:0 3px 8px var(--color-shadow)}
@@ -182,7 +182,7 @@ body:has(.registry-workspace) #content{flex:1;min-height:0}
 .registry-search .search{width:100%;min-width:0;flex:1}
 .registry-edit{display:grid;place-items:center;width:40px;height:40px;padding:8px;border:0;background:transparent;color:var(--color-muted);border-radius:8px}
 .registry-edit:hover{background:var(--color-accent-soft);color:var(--color-primary)}
-.registry-edit:focus-visible{outline:2px solid var(--color-focus);outline-offset:2px}
+
 .registry-workspace tr.inactive-equipment td{color:var(--color-danger);background:var(--color-danger-soft)}
 .registry-workspace tr.inactive-equipment:hover td{background:var(--color-danger-tint)}
 .registry-workspace tr.inactive-equipment .registry-edit{color:var(--color-danger)}
@@ -204,7 +204,7 @@ body:has(.registry-workspace) #content{flex:1;min-height:0}
 .registry-actions{display:flex;align-items:center;gap:4px}
 .registry-delete{display:grid;place-items:center;flex:none;width:40px;height:40px;padding:8px;border:0;border-radius:8px;background:transparent;color:var(--color-danger)}
 .registry-delete:hover{background:var(--color-danger-soft);color:var(--color-danger-hover)}
-.registry-delete:focus-visible{outline:2px solid var(--color-danger);outline-offset:2px}
+
 .registry-workspace td{max-width:440px}
 .registry-workspace td:not(:first-child){white-space:normal;min-width:130px;overflow-wrap:anywhere}
 .registry-workspace td:last-child{min-width:108px}
@@ -254,7 +254,7 @@ body:has(.registry-workspace) #content{flex:1;min-height:0}
 .registry-workspace>.tabs{align-items:center;gap:25px}
 .registry-workspace .tabs .registry-export{margin-left:auto;flex:none;width:44px;height:40px;padding:5px;display:grid;place-items:center;border:1px solid var(--color-success);border-radius:7px;background:var(--color-surface);color:var(--color-success)}
 .registry-workspace .tabs .registry-export:hover{background:var(--color-success-soft);border-color:var(--color-success-hover);color:var(--color-success-hover)}
-.registry-workspace .tabs .registry-export:focus-visible{outline:2px solid var(--color-success);outline-offset:3px}
+
 
 #calibrationUsersTable .calibration-user-actions{width:1%}
 #calibrationUsersTable .registry-actions{display:grid;grid-template-columns:repeat(2,40px);justify-content:end}

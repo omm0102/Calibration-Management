@@ -26,7 +26,7 @@ body.app-shell .navgroup button.active{background:var(--color-accent-soft);color
 body.app-shell :is(button,input,select,textarea){font-family:var(--font-ui);border-radius:var(--radius-control)}
 body.app-shell :is(input,select,textarea){border-color:var(--color-border);background:var(--color-surface)}
 body.app-shell :is(input,textarea)::placeholder{color:var(--color-subtle)}
-body.app-shell :is(button,input,select,textarea):focus-visible{outline:2px solid var(--color-focus);outline-offset:3px}
+
 body.app-shell button.primary,body.app-shell .calendar-toolbar>button.primary,body.app-shell .todo-add{background:var(--color-primary);border-color:var(--color-primary);color:var(--color-surface)}
 body.app-shell button.primary:hover,body.app-shell .calendar-toolbar>button.primary:hover,body.app-shell .todo-add:hover{background:var(--color-primary-hover);border-color:var(--color-primary-hover)}
 body.app-shell button.danger{color:var(--color-danger)}
@@ -112,7 +112,7 @@ body.report-shell .preview-panel{height:100%;min-height:0}
 
 body.report-shell .controls .report-delete-icon{display:grid;place-items:center;flex:none;width:40px;height:40px;padding:8px;border:0;border-radius:var(--radius-control);background:transparent;color:var(--color-danger)}
 body.report-shell .controls .report-delete-icon:hover{background:var(--color-danger-soft);color:var(--color-danger-hover)}
-body.report-shell .controls .report-delete-icon:focus-visible{outline:2px solid var(--color-danger);outline-offset:2px}
+
 
 .external-progress-workspace .external-total{margin-bottom:20px}
 .external-progress-workspace .external-total h2{margin-bottom:12px}
@@ -342,7 +342,7 @@ body.app-shell .yearly-cost-workspace .annual-cost-table :is(th,td){padding:1px 
 .yearly-cost-workspace .annual-cost-table th{height:30px;font-size:inherit}
 .yearly-cost-workspace .annual-cost-table .current-month-tag{font-size:inherit}
 .annual-cost-table tr[data-cost-month]{cursor:pointer}
-.annual-cost-table tr[data-cost-month]:focus-visible{outline:2px solid var(--color-focus);outline-offset:-2px}
+
 body.app-shell .annual-cost-table .selected-cost-month td{background:var(--color-accent-soft)}
 body.app-shell .annual-cost-table .selected-cost-month td:first-child{box-shadow:inset 3px 0 var(--color-accent)}
 @media(max-width:650px){body.app-shell[data-page="cost"] aside{height:110px;overflow:hidden}body.app-shell[data-page="cost"] main{height:calc(100dvh - 110px)}body.app-shell[data-page="cost"] main>header{margin-bottom:8px}.yearly-cost-workspace .annual-cost-summary{padding-bottom:8px}.yearly-cost-workspace .annual-cost-summary>label{font-size:15px;margin-bottom:2px}.yearly-cost-workspace .annual-cost-summary>strong{font-size:30px}.yearly-cost-workspace .annual-cost-controls{flex-wrap:nowrap;align-items:flex-end;gap:12px;margin-bottom:10px}.yearly-cost-workspace .cost-year-control select{min-width:90px;width:90px}.yearly-cost-workspace .monthly-total-control{flex:1;flex-direction:column;align-items:flex-end;flex-wrap:nowrap;gap:5px;font-size:14px}.yearly-cost-workspace .monthly-total-control input{width:145px!important;font-size:20px}.yearly-cost-workspace .annual-cost-table table{font-size:clamp(10px,calc((100dvh - 340px)/25),15px)}body.app-shell .yearly-cost-workspace .annual-cost-table :is(th,td){padding-inline:9px}.yearly-cost-workspace .annual-cost-table th{height:25px}}
@@ -654,7 +654,7 @@ body.app-shell .internal-equipment-table td:nth-child(5){white-space:normal;over
 .todo-edit-actions{display:flex;flex-shrink:0;gap:3px;margin-left:auto}
 body.app-shell .todo-edit-actions button{display:grid;place-items:center;padding:5px;width:30px;height:30px;background:transparent;border:1px solid transparent;color:inherit}
 body.app-shell .todo-edit-actions button:hover{border-color:currentColor;background:transparent}
-body.app-shell .todo-edit-actions button:focus-visible{outline:2px solid currentColor;outline-offset:1px}
+
 
 body.app-shell .internal-equipment-table :is(th,td):nth-child(2){text-align:left}
 
@@ -855,7 +855,7 @@ body.app-shell:is([data-page="calendar"],[data-page="registry"]) :is(#dialog .de
  background:var(--color-surface);pointer-events:none
 }
 .dashboard-task-check input:checked+span{background:var(--color-accent);border-color:var(--color-accent)}
-.dashboard-task-check input:focus-visible+span{outline:2px solid var(--color-focus);outline-offset:2px}
+
 .dashboard-task-check input:disabled+span{opacity:.65}
 .dashboard-task-check svg{width:14px;height:14px;fill:none;stroke:white;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .dashboard-task-check path{stroke-dasharray:1;stroke-dashoffset:1}
@@ -883,3 +883,5 @@ body.app-shell:is([data-page="calendar"],[data-page="registry"]) :is(#dialog .de
  from{color:var(--task-initial-color,var(--color-text));text-decoration-color:transparent;background-size:0 1px}
  to{color:var(--color-muted);text-decoration-color:transparent;background-size:100% 1px}
 }
+
+:focus{outline:none}
