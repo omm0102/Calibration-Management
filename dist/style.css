@@ -199,7 +199,6 @@ body:has(.registry-workspace) #content{flex:1;min-height:0}
  .registry-search{flex-basis:100%;min-width:0}
 }
 
-.registry-search-submit{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:9px}
 
 .registry-actions{display:flex;align-items:center;gap:4px}
 .registry-delete{display:grid;place-items:center;flex:none;width:40px;height:40px;padding:8px;border:0;border-radius:8px;background:transparent;color:var(--color-danger)}

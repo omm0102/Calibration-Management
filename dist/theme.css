@@ -114,8 +114,6 @@ body.report-shell .controls .report-delete-icon{display:grid;place-items:center;
 body.report-shell .controls .report-delete-icon:hover{background:var(--color-danger-soft);color:var(--color-danger-hover)}
 
 
-.external-progress-workspace .external-total{margin-bottom:20px}
-.external-progress-workspace .external-total h2{margin-bottom:12px}
 .external-progress-workspace .vendor-progress{margin-bottom:20px;padding:18px}
 .external-progress-workspace .vendor-progress>h2{margin:0 0 14px;font-size:19px}
 .external-progress-workspace .vendor-progress>.group{margin-bottom:14px;box-shadow:none}

@@ -648,7 +648,18 @@ function registryDefaultKeys(type=tab){return type==='內校'?['id','name','asse
 function columnVisible(key,type=tab){return (db.settings.registryColumnsV3?.[type]||registryDefaultKeys(type)).includes(key)}
 function equipmentValue(r,key){if(key==='vendorCycleDays'){const vendor=(db.externalVendors||[]).find(v=>v.id===r.vendorInfoId)||(db.externalVendors||[]).find(v=>v.name.trim().toLocaleLowerCase()===String(r.vendor||'').trim().toLocaleLowerCase());const days=vendor?vendorCycleStats(vendor).days:null;return days==null?'':days+' 天'}return key.startsWith('extra:')?r.extra?.[extraColumnLabel(key)]??'':key==='instrumentStatus'?instrumentStatus(r):r[key]}
 function inactiveEquipment(r){return ['停用','報廢'].includes(instrumentStatus(r))}
-function registrySearch(scope='清冊'){return `<div class="registry-lookup"><select class="registry-month" aria-label="${esc(scope)}年月" onchange="month=this.value;render()">${months().map(m=>`<option ${m===month?'selected':''}>${m}</option>`).join('')}</select><form class="registry-search" onsubmit="event.preventDefault();query=this.elements.search.value.trim();render()"><input class="search" name="search" aria-label="搜尋${esc(scope)}" placeholder="搜尋" value="${esc(query)}"><button type="submit" class="registry-search-submit" aria-label="搜尋" title="搜尋"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg></button></form></div>`}
+function registrySearch(scope='清冊'){return `<div class="registry-lookup"><select class="registry-month" aria-label="${esc(scope)}年月" onchange="month=this.value;render()">${months().map(m=>`<option ${m===month?'selected':''}>${m}</option>`).join('')}</select><div class="registry-search"><input class="search" name="search" aria-label="搜尋${esc(scope)}" placeholder="搜尋" value="${esc(query)}" oninput="if(!event.isComposing)searchEquipment(this)" oncompositionend="searchEquipment(this)"></div></div>`}
+function searchEquipment(input){
+ const {value,selectionStart,selectionEnd,selectionDirection}=input;
+ const next=value.trim();
+ if(query===next)return;
+ query=next;
+ render();
+ const search=$('content').querySelector('.registry-search input');
+ search.value=value;
+ search.focus({preventScroll:true});
+ search.setSelectionRange(selectionStart,selectionEnd,selectionDirection);
+}
 const REGISTRY_FILTER_FIELDS=new Set(['name','vendor','unit','owner']);
 let registryFilters=monthlyFilterMemory().registryFilters,registryFilterMenu;
 function registryMatches(r,exceptKey,type=tab){return Object.entries((r.month===filterMemoryMonth?registryFilters:monthlyFilterMemory(r.month).registryFilters)[type]||{}).every(([key,values])=>key===exceptKey||values.includes(String(equipmentValue(r,key)??'')))}
@@ -700,7 +711,6 @@ function clearRegistryFilter(){const key=registryFilterMenu?.key;if(!key)return;
 function sortRegistryFilter(direction){const key=registryFilterMenu?.key;if(!key)return;if(registryFilterMenu.scope==='internal'){internalSortKey=key;internalSortDir=direction}else{sortKey=key;sortDir=direction}closeRegistryFilter();render()}
 function equipmentMatchesQuery(r,search=query){return !search||[...Object.values(r),...Object.values(r.extra||{}),instrumentStatus(r)].some(v=>typeof v==='string'&&v.toLowerCase().includes(search.toLowerCase()))}
 function filtered(type){return rows().filter(r=>(type==='內校'?r.type==='內校':r.type!=='內校')&&equipmentMatchesQuery(r)&&(page==='registry'?registryMatches(r):(page==='external'||status==='all'||(status==='done'?complete(r):!complete(r))))).sort((a,b)=>(page==='registry'?Number(inactiveEquipment(a))-Number(inactiveEquipment(b)):0)||String(equipmentValue(a,sortKey)||'\uffff').localeCompare(String(equipmentValue(b,sortKey)||'\uffff'),'zh-Hant')*sortDir)}
-function searchBar(){return `<input class="search" placeholder="搜尋設備編號、名稱、保管人…" value="${esc(query)}" onchange="query=this.value;render()"><select onchange="status=this.value;render()"><option value="all">全部狀態</option><option value="open" ${status==='open'?'selected':''}>未完成</option><option value="done" ${status==='done'?'selected':''}>已完成</option></select>`}
 function visibleCols(){return registryColumns().filter(([k])=>columnVisible(k))}
 function showAcceptanceStandard(key){
  const r=db.rows.find(r=>r.key===key);if(!r)return;
@@ -844,10 +854,10 @@ function vendorProgressBar(equipment){
  return `<div class="vendor-stage-progress ${completed===nodes.length?'is-complete':''}" role="group" aria-label="廠商進度：已完成 ${completed}／${nodes.length} 階段"><div class="vendor-stage-track"><i style="width:${progress}%"></i></div>${nodes.map((node,index)=>`<div class="vendor-stage-node ${node.done?'is-done':index===current?'is-current':''}" ${index===current?'aria-current="step"':''}><span class="vendor-stage-dot" aria-hidden="true"></span><span class="vendor-stage-label">${node.label}</span></div>`).join('')}</div>`;
 }
 function renderExternalProgress(){
- const list=filtered('外校／遊校').filter(r=>!inactiveEquipment(r)),total=rows().filter(r=>!inactiveEquipment(r)&&(r.type==='外校'||r.type==='遊校')),pct=percent(total),vendors=new Map();
+ const list=filtered('外校／遊校').filter(r=>!inactiveEquipment(r)),vendors=new Map();
  for(const row of list){const vendor=String(row.vendor??'').trim();if(!vendor)continue;if(!vendors.has(vendor))vendors.set(vendor,[]);vendors.get(vendor).push(row)}
  const groups=[...vendors].sort(([a],[b])=>a.localeCompare(b,'zh-Hant'));
- $('content').innerHTML=`<div class="external-progress-workspace"><div class="toolbar">${registrySearch('外校進度')}<span class="spacer"></span><button onclick="tab='外校／遊校';go('registry')">查看清冊 →</button></div><section class="panel external-total"><div class="rowtitle"><h2>校驗總進度</h2><span>${pct}%</span></div><div class="progress"><i class="${pct===100?'complete':''}" style="width:${pct}%"></i></div></section>${groups.map(([vendor,equipment])=>`<details class="panel vendor-progress" data-progress-group="${esc(vendor)}" ontoggle="this.open?externalProgressOpen.add(this.dataset.progressGroup):externalProgressOpen.delete(this.dataset.progressGroup)" ${externalProgressOpen.has(vendor)?'open':''}><summary class="vendor-progress-title" onscroll="syncVendorHorizontal(this)" onclick="toggleVendorProgress(event,this)"><span class="vendor-name">${esc(vendor)}</span>${vendorProgressBar(equipment)}</summary><div class="vendor-progress-body">${['外校','遊校'].map(type=>{
+ $('content').innerHTML=`<div class="external-progress-workspace"><div class="toolbar">${registrySearch('外校進度')}</div>${groups.map(([vendor,equipment])=>`<details class="panel vendor-progress" data-progress-group="${esc(vendor)}" ontoggle="this.open?externalProgressOpen.add(this.dataset.progressGroup):externalProgressOpen.delete(this.dataset.progressGroup)" ${externalProgressOpen.has(vendor)?'open':''}><summary class="vendor-progress-title" onscroll="syncVendorHorizontal(this)" onclick="toggleVendorProgress(event,this)"><span class="vendor-name">${esc(vendor)}</span>${vendorProgressBar(equipment)}</summary><div class="vendor-progress-body">${['外校','遊校'].map(type=>{
   const items=equipment.filter(r=>r.type===type);if(!items.length)return '';
   return `<section class="group progress-type-${type==='外校'?'external':'tour'}">${externalProgressTable(items)}</section>`;
  }).join('')}</div></details>`).join('')||'<div class="empty">沒有符合條件的設備</div>'}</div>`;
