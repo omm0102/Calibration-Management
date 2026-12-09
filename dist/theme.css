@@ -816,7 +816,12 @@ body.app-shell[data-page="calendar"] :is(.calendar-workspace,#dialog) button:ena
 body.app-shell[data-page="calendar"] :is(.calendar-workspace,#dialog) button.primary:enabled:hover{
  background:var(--color-primary);border-color:var(--color-primary)
 }
-body.app-shell[data-page="calendar"] #dialog button.link:enabled:hover{background:transparent}
+body.app-shell[data-page="calendar"] #dialog :is(.modal-head button.link,.detail-icon){cursor:pointer}
+body.app-shell[data-page="calendar"] #dialog :is(.modal-head button.link,.detail-icon):enabled:hover{
+ background:transparent;box-shadow:none;transform:none
+}
+body.app-shell[data-page="calendar"] #dialog .detail-icon[title="編輯"]:enabled:hover{color:var(--color-success)}
+body.app-shell[data-page="calendar"] #dialog .detail-icon[title="刪除"]:enabled:hover{color:var(--color-danger)}
 @media(prefers-reduced-motion:no-preference){
  body.app-shell[data-page="calendar"] :is(.calendar-workspace,#dialog) button{
   transition:transform .2s ease,box-shadow .2s ease
