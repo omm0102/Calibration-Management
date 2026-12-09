@@ -2,7 +2,7 @@ name: Deploy Calibration Supabase backend
 
 on:
   push:
-    branches: [deploy/calibration-user-management]
+    branches: [deploy/calibration-user-management, deploy/calibration-calendar]
 
 permissions:
   contents: read
@@ -47,6 +47,15 @@ jobs:
           request "Project access" "$api"
           migration="$api/database/migrations"
           request "Migration access" "$migration"
+          if [[ "$GITHUB_REF_NAME" == "deploy/calibration-calendar" ]]; then
+            jq -n --rawfile query supabase/migrations/202612090001_calendar_schedules.sql \
+              '{query: $query, name: "calibration_calendar_schedules_202612090001"}' > "$RUNNER_TEMP/calibration-migration.json"
+            request "Apply calendar migration" \
+              -H 'Content-Type: application/json' \
+              -H 'Idempotency-Key: calibration-calendar-schedules-202612090001' \
+              --data-binary "@$RUNNER_TEMP/calibration-migration.json" "$migration"
+            exit 0
+          fi
           jq -n --rawfile query supabase/migrations/202612070001_sync_login_account.sql \
             '{query: $query, name: "calibration_sync_login_account_202612070001"}' > "$RUNNER_TEMP/calibration-migration.json"
           request "Apply login account migration" \

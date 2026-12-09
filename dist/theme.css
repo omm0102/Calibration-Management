@@ -830,3 +830,5 @@ body.app-shell[data-page="calendar"] #dialog .detail-icon[title="刪除"]:enable
 @media(prefers-reduced-motion:reduce){
  body.app-shell[data-page="calendar"] :is(.calendar-workspace,#dialog) button:enabled:hover{transform:none}
 }
+
+.calendar .event.managed-schedule.manual{background:#59636e;color:#fff;border-left-color:#59636e}

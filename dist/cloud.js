@@ -57,7 +57,7 @@ window.Cloud=(()=>{
  function storePreferences(d){const prefs={};for(const key of localSettingKeys)if(d.settings[key]!==undefined)prefs[key]=d.settings[key];localStorage.setItem(prefsKey(),JSON.stringify(prefs))}
  function status(text,error=false){const n=$('cloudStatus');n.textContent=text;n.classList.toggle('is-error',error);$('cloudRetry').hidden=mode!=='error';$('cloudReload').hidden=mode!=='conflict';$('cloudAccount').textContent=session?.user?.email||'';$('cloudAccountToggle').dataset.tooltip=session?.user?.email||'登入帳號';$('cloudAccountAlert').hidden=!error;}
  function gate(title,body){toggleAccount(false);if($('dialog').open)$('dialog').close();const n=$('cloudGate');n.hidden=false;n.innerHTML=`<section class="cloud-card"><h1>${esc(title)}</h1>${body}</section>`;document.querySelector('main').inert=true;document.querySelector('aside').inert=true;$('cloudBar').inert=true;requestAnimationFrame(()=>n.querySelector('input,button')?.focus())}
- function openApp(){ $('cloudGate').hidden=true;document.querySelector('main').inert=false;document.querySelector('aside').inert=false;$('cloudBar').inert=false;}
+ function openApp(){ $('cloudGate').hidden=true;document.querySelector('main').inert=false;document.querySelector('aside').inert=false;$('cloudBar').inert=false;refreshSchedules();}
  function loginGate(message=''){
   mode='login';status('尚未登入');
   gate('登入儀校管理',`<form id="cloudLoginForm"><label>帳號<input id="cloudEmail" type="text" autocapitalize="none" autocomplete="username" required></label><label>密碼<input id="cloudPassword" type="password" autocomplete="current-password" required></label><p id="cloudLoginError" class="cloud-message" role="alert">${esc(message)}</p><button class="primary" type="submit">登入</button></form>`);
@@ -82,6 +82,23 @@ window.Cloud=(()=>{
   refreshing=(async()=>{if(!session?.refresh_token)throw Error('LOGIN_REQUIRED');const next=await request('/auth/v1/token?grant_type=refresh_token',{refresh_token:session.refresh_token},false);session=next;saveSession()})();
   try{await refreshing}finally{refreshing=null}
  }
+ let schedules=[],scheduleUser='',scheduleRead=0;
+ const calendarSchedules=()=>identity()&&identity()===scheduleUser?schedules:[];
+ async function loadSchedules(){
+  const user=identity(),read=++scheduleRead;
+  if(!user||!role)return;
+  const entries=await request('/rest/v1/rpc/calibration_list_schedules',{p_slug:config.workspace});
+  if(identity()!==user||read!==scheduleRead)return;
+  if(!Array.isArray(entries))throw Error('INVALID_SCHEDULE_DATA');
+  const changed=scheduleUser!==user||JSON.stringify(schedules)!==JSON.stringify(entries);
+  schedules=entries;scheduleUser=user;
+  if(changed&&['calendar','dashboard'].includes(page))render();
+ }
+ async function changeSchedule(action,id,fields={}){
+  await request('/rest/v1/rpc/calibration_change_schedule',{p_slug:config.workspace,p_action:action,p_id:id,p_fields:fields});
+  await loadSchedules();
+ }
+ function refreshSchedules(){loadSchedules().catch(()=>toast('暫時無法讀取行程，請稍後再試'))}
  const load=async()=>{
   cloudReads++;document.body.classList.add('cloud-reading');$('cloudStatus')?.setAttribute('aria-busy','true');
   try{const data=await request('/rest/v1/rpc/calibration_load',{p_slug:config.workspace});if(!Array.isArray(data)||!data[0])throw Error('WORKSPACE_ACCESS_DENIED');return data[0]}
@@ -169,7 +186,7 @@ window.Cloud=(()=>{
   if(inflight)await inflight;
   if(!force&&session&&role!=='viewer'&&cacheRecord?.pending){gate('仍有尚未同步的修改',`<p>修改會保留於此瀏覽器，重新登入同一帳號後可繼續處理。請先下載備份。</p><button onclick="Cloud.exportPending()">下載未同步備份</button><button onclick="Cloud.signOut(true)">仍要登出</button><button onclick="Cloud.cancelReload()">返回</button>`);return}
   clearTimeout(timer);if(session?.access_token){try{await request('/auth/v1/logout',{},true,false)}catch{}}
-  session=null;sessionStorage.removeItem(SESSION);role='';permissions=[];dataActive=false;if(page==='users')go('dashboard');loginGate();
+  session=null;schedules=[];scheduleUser='';scheduleRead++;sessionStorage.removeItem(SESSION);role='';permissions=[];dataActive=false;if(page==='users')go('dashboard');loginGate();
  }
  function reportKey(key){return key+':cloud:'+config.workspace+':'+identity()}
  function persistData(data){if(workingKey===KEY)localStorage.setItem(KEY,JSON.stringify(data));changed(data)}
@@ -178,7 +195,7 @@ window.Cloud=(()=>{
   const element=event.target.closest('button,input,select,textarea');if(!element)return;
   const handler=(element.getAttribute('onclick')||'')+' '+(element.getAttribute('onchange')||'');
   const edit=/editEquipment|deleteEquipment|editVendorInfo|deleteVendorInfo|setExternalCalibrationDate|setBulkExternalCalibrationDate|scheduleExternalDate|importExcel|appendEquipment|editManual|deleteManual|toggleEvent|bulkProgress|window.step|schedule\(|changeMode|mode\(|saveMonthly|editVendorCosts|restore\(|deleteImport|addEquipmentExcel/.test(handler);
-  if(edit&&!canWrite(page)){event.preventDefault();event.stopImmediatePropagation();toast('此功能僅供檢視')}
+  if(edit&&!canWrite(page)&&!element.matches('.dashboard-task-row input[data-managed-schedule]')){event.preventDefault();event.stopImmediatePropagation();toast('此功能僅供檢視')}
  }
  const users=()=>request('/rest/v1/rpc/calibration_users',{p_slug:config.workspace});
  const saveUserProfile=(id,name,selected)=>request('/rest/v1/rpc/calibration_edit_user',{p_slug:config.workspace,p_user:id,p_display_name:name,p_permissions:selected});
@@ -201,10 +218,10 @@ window.Cloud=(()=>{
   session=parse(SESSION,sessionStorage);if(session?.access_token)await connect();else loginGate();
  }
  window.addEventListener('online',()=>{dailyRetryAt=0;if(mode==='error'&&role)flush();checkDaily()});
- window.addEventListener('focus',()=>checkDaily());
+ window.addEventListener('focus',()=>{checkDaily();if(['calendar','dashboard'].includes(page))refreshSchedules()});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkDaily()});
  setInterval(()=>checkDaily(),60000);
  window.addEventListener('beforeunload',e=>{if(session&&role!=='viewer'&&cacheRecord?.pending){e.preventDefault();e.returnValue=''}});
- return{start,toggleAccount,changed,persistData,reportKey,checkDaily,connect,flush,reload,signOut,migrateLocal,migrateBackup,exportPending,exportOriginal,discardPending,confirmReload,cancelReload,restoreBackup,isConnected:()=>!!session&&!!role,isAdmin:()=>!!session&&role==='admin',canWrite,features,users,saveUserProfile,manageAccount,userManagementError};
+ return{start,calendarSchedules,changeSchedule,refreshSchedules,toggleAccount,changed,persistData,reportKey,checkDaily,connect,flush,reload,signOut,migrateLocal,migrateBackup,exportPending,exportOriginal,discardPending,confirmReload,cancelReload,restoreBackup,isConnected:()=>!!session&&!!role,isAdmin:()=>!!session&&role==='admin',canWrite,features,users,saveUserProfile,manageAccount,userManagementError};
 })();
 Cloud.start();
