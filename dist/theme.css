@@ -183,8 +183,6 @@ body.app-shell .external-progress-workspace .vendor-progress-body tbody tr:hover
 .cost-workspace :is(th,td):last-child{width:35%;text-align:right}
 @media(max-width:650px){.cost-summary{gap:16px;padding:16px 0 76px}.cost-workspace :is(th,td):first-child{width:55%}.cost-workspace :is(th,td):last-child{width:45%}}
 
-.internal-progress-workspace .internal-total{margin-bottom:22px}
-.internal-progress-workspace .internal-total h2{margin:0 0 12px}
 .internal-equipment-table{table-layout:fixed;min-width:900px}
 body.app-shell .internal-equipment-table :is(th,td):not(:first-child){text-align:center;vertical-align:middle}
 .internal-equipment-table td:first-child{white-space:normal;overflow-wrap:anywhere}
@@ -657,7 +655,7 @@ body.app-shell[data-page="internal"] main{height:100dvh;display:flex;flex-direct
 body.app-shell[data-page="internal"] main>header{flex:none}
 body.app-shell[data-page="internal"] #content{flex:1;min-height:0;overflow:hidden}
 .internal-progress-workspace{height:100%;min-height:0;display:flex;flex-direction:column}
-.internal-progress-workspace>.toolbar,.internal-progress-workspace>.internal-total{flex:none}
+.internal-progress-workspace>.toolbar{flex:none}
 .internal-progress-workspace>.tablewrap{flex:1;min-height:0;max-height:none;overflow:auto;overscroll-behavior:contain}
 .internal-progress-workspace .internal-equipment-table thead th{position:sticky;top:0;z-index:2;background:var(--color-soft)}
 
