@@ -175,8 +175,8 @@ function dashboardAgenda(events,overdue=false){
   const canComplete=event.schedule?event.schedule.editable:isAdmin;
   return `<li class="dashboard-task-row ${type}">
    <div class="dashboard-task-label">${event.start
-    ?`<button type="button" class="dashboard-task-link" data-date="${esc(event.start)}" onclick="dashboardDate(this.dataset.date)">${esc(event.name)}</button>`
-    :`<strong>${esc(event.name)}</strong>`}</div>
+    ?`<button type="button" class="dashboard-task-link" data-date="${esc(event.start)}" onclick="dashboardDate(this.dataset.date)"><span>${esc(event.name)}</span></button>`
+    :`<strong><span>${esc(event.name)}</span></strong>`}</div>
    ${canComplete?undatedTaskActions(event):''}
    <input type="checkbox" aria-label="${esc(event.name)} 已完成" data-event-id="${esc(event.id)}" ${event.schedule?'data-managed-schedule':''} ${event.done?'checked':''} ${canComplete?'':'disabled'} onchange="toggleEvent(this.dataset.eventId,'${overdue?'overdue':'today'}')">
   </li>`;
@@ -216,7 +216,7 @@ function renderDashboard(){
   <section class="dashboard-card dashboard-today-calibration">
    <div class="dashboard-card-heading"><h2>今日校驗項目</h2></div>
    ${todayInternal.length?`<ul class="dashboard-list dashboard-task-list dashboard-calibration-items">${todayInternal.map(row=>`<li class="dashboard-task-row internal">
-    <div class="dashboard-task-label"><strong>${esc(row.id)}</strong><span>${esc(row.name)}</span></div>
+    <div class="dashboard-task-label"><strong><span>${esc(row.id)}</span></strong><span><span>${esc(row.name)}</span></span></div>
     <input type="checkbox" aria-label="${esc(row.id)} 已完成" data-key="${esc(row.key)}" ${complete(row)?'checked':''} ${canComplete?'':'disabled'} onchange="setTodayCalibrationComplete(this)">
    </li>`).join('')}</ul>`:'<p class="dashboard-empty">今日沒有安排內校</p>'}
   </section>
