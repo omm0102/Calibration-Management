@@ -808,3 +808,20 @@ body.app-shell .dashboard-follow-up .todo-edit-actions button[title="刪除"]:ho
 @media(prefers-reduced-motion:no-preference){
  body.app-shell .dashboard-follow-up .todo-add{transition:transform .2s ease,box-shadow .2s ease}
 }
+
+body.app-shell[data-page="calendar"] :is(.calendar-workspace,#dialog) button:enabled:hover{
+ background:var(--color-surface);border-color:var(--color-border);
+ box-shadow:3px 3px 0 var(--color-primary);transform:translate(-2px,-2px)
+}
+body.app-shell[data-page="calendar"] :is(.calendar-workspace,#dialog) button.primary:enabled:hover{
+ background:var(--color-primary);border-color:var(--color-primary)
+}
+body.app-shell[data-page="calendar"] #dialog button.link:enabled:hover{background:transparent}
+@media(prefers-reduced-motion:no-preference){
+ body.app-shell[data-page="calendar"] :is(.calendar-workspace,#dialog) button{
+  transition:transform .2s ease,box-shadow .2s ease
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ body.app-shell[data-page="calendar"] :is(.calendar-workspace,#dialog) button:enabled:hover{transform:none}
+}
