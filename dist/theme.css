@@ -111,7 +111,6 @@ body.report-shell .preview-panel{height:100%;min-height:0}
 }
 
 body.report-shell .controls .report-delete-icon{display:grid;place-items:center;flex:none;width:40px;height:40px;padding:8px;border:0;border-radius:var(--radius-control);background:transparent;color:var(--color-danger)}
-body.report-shell .controls .report-delete-icon:hover{background:var(--color-danger-soft);color:var(--color-danger-hover)}
 
 
 .external-progress-workspace .vendor-progress{margin-bottom:20px;padding:18px}
@@ -626,7 +625,6 @@ body.app-shell .internal-equipment-table td:nth-child(5){white-space:normal;over
 
 .todo-edit-actions{display:flex;flex-shrink:0;gap:3px;margin-left:auto}
 body.app-shell .todo-edit-actions button{display:grid;place-items:center;padding:5px;width:30px;height:30px;background:transparent;border:1px solid transparent;color:inherit}
-body.app-shell .todo-edit-actions button:hover{border-color:currentColor;background:transparent}
 
 
 body.app-shell .internal-equipment-table :is(th,td):nth-child(2){text-align:left}
@@ -785,13 +783,9 @@ body.app-shell .dashboard-task-link:hover{
 }
 .dashboard-task-row input{flex:none;width:18px;height:18px;accent-color:var(--color-accent)}
 .dashboard-task-row input:enabled{cursor:pointer}
-body.app-shell .dashboard-task-row .todo-edit-actions button{color:var(--color-muted)}
 @media(prefers-reduced-motion:reduce){.dashboard-task-row{transition:none}}
 
 
-body.app-shell .dashboard-follow-up .todo-edit-actions button:hover{border-color:transparent}
-body.app-shell .dashboard-follow-up .todo-edit-actions button[title="編輯"]:hover{color:var(--color-success)}
-body.app-shell .dashboard-follow-up .todo-edit-actions button[title="刪除"]:hover{color:var(--color-danger)}
 @media(prefers-reduced-motion:no-preference){
  body.app-shell .dashboard-follow-up .todo-add{transition:transform .2s ease,box-shadow .2s ease}
 }
@@ -805,12 +799,10 @@ body.app-shell:is([data-page="calendar"],[data-page="registry"]) :is(.calendar-w
 body.app-shell .vendor-info-workspace .toolbar>button.primary:enabled:hover{
  background:var(--color-primary);border-color:var(--color-primary)
 }
-body.app-shell:is([data-page="calendar"],[data-page="registry"]) :is(#dialog .modal-head button.link,#dialog .detail-icon,.registry-workspace .registry-edit,.registry-workspace .registry-delete){cursor:pointer}
-body.app-shell:is([data-page="calendar"],[data-page="registry"]) :is(#dialog .modal-head button.link,#dialog .detail-icon,.registry-workspace .registry-edit,.registry-workspace .registry-delete):enabled:hover{
+body.app-shell:is([data-page="calendar"],[data-page="registry"]) #dialog .modal-head button.link{cursor:pointer}
+body.app-shell:is([data-page="calendar"],[data-page="registry"]) #dialog .modal-head button.link:enabled:hover{
  background:transparent;box-shadow:none;transform:none
 }
-body.app-shell:is([data-page="calendar"],[data-page="registry"]) :is(#dialog .detail-icon[title="編輯"],.registry-workspace .registry-edit):enabled:hover{color:var(--color-success)}
-body.app-shell:is([data-page="calendar"],[data-page="registry"]) :is(#dialog .detail-icon[title="刪除"],.registry-workspace .registry-delete):enabled:hover{color:var(--color-danger)}
 @media(prefers-reduced-motion:no-preference){
  body.app-shell:is([data-page="calendar"],[data-page="registry"]) :is(.calendar-workspace,.registry-workspace,#dialog) button:not(:where(.registry-workspace thead button)),
  body.app-shell .vendor-info-workspace .toolbar>button.primary{
@@ -879,3 +871,13 @@ body.app-shell:is([data-page="calendar"],[data-page="registry"]) :is(#dialog .de
 .registry-workspace .registry-pinned-name thead th:nth-child(2){z-index:3;background:var(--color-soft)}
 .registry-workspace .registry-pinned-name tr.inactive-equipment td:nth-child(2){background:var(--color-danger-soft)}
 .registry-workspace .registry-pinned-name tr.inactive-equipment:hover td:nth-child(2){background:var(--color-danger-tint)}
+
+/* Keep pencil and trash icons consistent across the app and the report editor. */
+body:is(.app-shell,.report-shell) :is(#content,#dialog,.controls) button:is(.registry-edit,.registry-delete,.detail-icon,.report-delete-icon,.todo-edit-actions>button){
+ color:var(--color-muted)
+}
+body:is(.app-shell,.report-shell) :is(#content,#dialog,.controls) button:is(.registry-edit,.registry-delete,.detail-icon,.report-delete-icon,.todo-edit-actions>button):enabled:hover{
+ background:transparent;border-color:transparent;box-shadow:none;transform:none;cursor:pointer
+}
+body:is(.app-shell,.report-shell) :is(#content,#dialog,.controls) button:is(.registry-edit,.detail-icon[title="編輯"],.todo-edit-actions>button[title="編輯"]):enabled:hover{color:var(--color-success)}
+body:is(.app-shell,.report-shell) :is(#content,#dialog,.controls) button:is(.registry-delete,.report-delete-icon,.detail-icon[title="刪除"],.todo-edit-actions>button[title="刪除"]):enabled:hover{color:var(--color-danger)}
