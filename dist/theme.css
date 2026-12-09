@@ -762,8 +762,10 @@ body.app-shell .dashboard-progress-summary .dashboard-month-navigation>button{wi
  .dashboard-grid.dashboard-rebuilt{grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content}
 }
 
-/* Square corners across the web interface, including component-specific styles. */
-*,*::before,*::after{border-radius:0!important}
+/* The report preview uses its own corner radii. */
+:not(.report-shell .preview-panel *),
+:not(.report-shell .preview-panel *)::before,
+:not(.report-shell .preview-panel *)::after{border-radius:0!important}
 
 @media(prefers-reduced-motion:reduce){
  .dashboard-rebuilt :is(.dashboard-card,.dashboard-follow-up .todo-add){transition:none}
