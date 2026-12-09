@@ -391,14 +391,15 @@ function managedScheduleEvents(through){
   return events;
  });
 }
-async function changeManagedSchedule(action,id,fields,dialog){
+async function changeManagedSchedule(action,id,fields,dialog,legacyId){
  const button=$('modalSave');
  if(button&&dialog)button.disabled=true;
  try{
-  await Cloud.changeSchedule(action,id,fields);
+  if(legacyId)await Cloud.convertSchedule(legacyId,id,fields);
+  else await Cloud.changeSchedule(action,id,fields);
   if(dialog&&$('modal').firstElementChild===dialog)closeModal();
- }catch{
-  toast('行程更新失敗，請稍後再試');
+ }catch(error){
+  toast(error.message==='REVISION_CONFLICT'?'共用資料已變更，請重新載入後再編輯':'行程更新失敗，請稍後再試');
   if(button&&dialog)button.disabled=false;
   render();
  }
@@ -413,19 +414,20 @@ function syncScheduleVisibility(){
 }
 function editCalendarSchedule(id,date){
  const entry=Cloud.calendarSchedules().find(item=>item.id===id);
- if(id&&!entry?.editable)return;
- const scheduleId=id||uid();
- const type=entry?.category||'manual',visibility=entry?.visibility||'private';
- const start=entry?.start_date||date,end=entry?.end_date||date;
+ const legacy=id&&!entry&&Cloud.isAdmin()?db.manual.find(item=>item.id===id&&item.start):null;
+ if(id&&!entry?.editable&&!legacy)return;
+ const scheduleId=entry?.id||uid();
+ const type=entry?.category||'manual',visibility=entry?.visibility||(legacy?'shared':'private');
+ const start=entry?.start_date||legacy?.start||date,end=entry?.end_date||legacy?.end||start;
  const options=(items,value)=>items.map(([key,label])=>`<option value="${key}" ${key===value?'selected':''}>${label}</option>`).join('');
  modal(id?'編輯行程':'新增行程',`<div class="formgrid">
-  <label class="field full">行程名稱<input id="en" required maxlength="300" value="${esc(entry?.name||'')}"></label>
+  <label class="field full">行程名稱<input id="en" required maxlength="300" value="${esc(entry?.name||legacy?.name||'')}"></label>
   <label class="field">類別<select id="scheduleCategory" onchange="syncScheduleVisibility()">${options([['manual','其他'],['internal','內校'],['external','外校']],type)}</select></label>
   <label class="field">可見對象<select id="scheduleVisibility" ${type==='manual'?'':'disabled'}>${options([['private','自己'],['shared','所有人']],visibility)}</select></label>
   <label class="field">開始日期（必填）<input id="es" type="date" required value="${esc(start)}" onchange="syncEventDates()"></label>
   <label class="field">結束日期（必填）<input id="ee" type="date" required value="${esc(end)}"></label>
   <label class="field full">固定行程<select id="scheduleRecurrence">${options([['none','不重複'],['weekly','每週'],['monthly','每月']],entry?.recurrence||'none')}</select></label>
-  <label class="field full">備註<textarea id="note" maxlength="10000">${esc(entry?.note||'')}</textarea></label>
+  <label class="field full">備註<textarea id="note" maxlength="10000">${esc(entry?.note||legacy?.note||'')}</textarea></label>
  </div>`,()=>{
   const name=$('en').value.trim(),start_date=$('es').value,end_date=$('ee').value;
   if(!name){$('en').focus();return toast('請填寫行程名稱')}
@@ -433,7 +435,7 @@ function editCalendarSchedule(id,date){
   const category=$('scheduleCategory').value;
   changeManagedSchedule(id?'update':'create',scheduleId,{name,start_date,end_date,category,
    visibility:category==='manual'?$('scheduleVisibility').value:'shared',recurrence:$('scheduleRecurrence').value,
-   note:$('note').value},$('modal').firstElementChild);
+   note:$('note').value},$('modal').firstElementChild,legacy?.id);
  });
  syncScheduleVisibility();
 }
@@ -556,7 +558,7 @@ function modal(title,body,onsave,label='儲存',showFooter=true){ $('dialog').cl
 function closeModal(){$('dialog').close()}
 function showDay(date){
  const ev=date?eventsForDay(allEvents(date>today()?date:today()),date):allEvents().filter(e=>!e.start&&(!e.done||e.actionDate===today()));
- modal(date?date.replaceAll('-','/'):'其他事項',`<div class="day-detail-list">${[['external','外校'],['internal','內校'],['manual','其他']].filter(([type])=>ev.some(e=>e.type===type)).map(([type,label])=>`<section class="day-detail-group"><h3>${label}</h3>${ev.filter(e=>e.type===type).map(e=>`<details class="event-detail"><summary tabindex="0" onclick="toggleDetail(event)" onkeydown="if(event.target===this&amp;&amp;['Enter',' '].includes(event.key))toggleDetail(event)"><span class="${e.done?'done':''}">${esc(e.name)}</span>${e.auto||e.schedule&&!e.schedule.editable?'':`<div class="detail-actions"><button class="detail-icon" aria-label="編輯行程" title="編輯" onclick="event.preventDefault();event.stopPropagation();${e.schedule?`editCalendarSchedule('${e.schedule.id}','${date}')`:`editManual('${e.id}','${date}')`}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 5 5M3 21l5-1 13-13a2.1 2.1 0 0 0-5-5L3 15z"/><path d="m3 15 5 5"/></svg></button><button class="detail-icon danger" aria-label="刪除行程" title="刪除" onclick="event.preventDefault();event.stopPropagation();${e.schedule?`deleteCalendarSchedule('${e.schedule.id}')`:`deleteManual('${e.id}')`}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button></div>`}</summary><div class="equipment-list">${(e.rows||[]).map(r=>`<div class="${r.calendarDone?'done':''}">${esc(r.id)}${r.name?` · ${esc(r.name)}`:''}</div>`).join('')}${e.note?`<div>${esc(e.note)}</div>`:''}</div></details>`).join('')}</section>`).join('')||'<p>當天沒有行程</p>'}</div>`,null,'',false);
+ modal(date?date.replaceAll('-','/'):'其他事項',`<div class="day-detail-list">${[['external','外校'],['internal','內校'],['manual','其他']].filter(([type])=>ev.some(e=>e.type===type)).map(([type,label])=>`<section class="day-detail-group"><h3>${label}</h3>${ev.filter(e=>e.type===type).map(e=>`<details class="event-detail"><summary tabindex="0" onclick="toggleDetail(event)" onkeydown="if(event.target===this&amp;&amp;['Enter',' '].includes(event.key))toggleDetail(event)"><span class="${e.done?'done':''}">${esc(e.name)}</span>${e.auto||(e.schedule?!e.schedule.editable:!Cloud.isAdmin())?'':`<div class="detail-actions"><button class="detail-icon" aria-label="編輯行程" title="編輯" onclick="event.preventDefault();event.stopPropagation();${e.schedule||e.start?`editCalendarSchedule('${e.schedule?.id||esc(e.id)}','${date}')`:`editManual('${e.id}','${date}')`}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 5 5M3 21l5-1 13-13a2.1 2.1 0 0 0-5-5L3 15z"/><path d="m3 15 5 5"/></svg></button><button class="detail-icon danger" aria-label="刪除行程" title="刪除" onclick="event.preventDefault();event.stopPropagation();${e.schedule?`deleteCalendarSchedule('${e.schedule.id}')`:`deleteManual('${e.id}')`}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button></div>`}</summary><div class="equipment-list">${(e.rows||[]).map(r=>`<div class="${r.calendarDone?'done':''}">${esc(r.id)}${r.name?` · ${esc(r.name)}`:''}</div>`).join('')}${e.note?`<div>${esc(e.note)}</div>`:''}</div></details>`).join('')}</section>`).join('')||'<p>當天沒有行程</p>'}</div>`,null,'',false);
 }
 const detailAnimations=new WeakMap();
 function toggleDetail(event){

@@ -98,6 +98,28 @@ window.Cloud=(()=>{
   await request('/rest/v1/rpc/calibration_change_schedule',{p_slug:config.workspace,p_action:action,p_id:id,p_fields:fields});
   await loadSchedules();
  }
+ async function convertSchedule(legacyId,id,fields){
+  const user=identity();
+  await flush();
+  if(identity()!==user||mode!=='ready'||snapshot()!==baseline)throw Error('REVISION_CONFLICT');
+  const document=JSON.parse(baseline);
+  try{
+   const next=await request('/rest/v1/rpc/calibration_convert_schedule',{
+    p_slug:config.workspace,p_legacy_id:legacyId,p_id:id,p_expected_revision:revision,p_fields:fields
+   });
+   if(identity()!==user)return;
+   revision=Number(next);
+   document.manual=document.manual.filter(item=>item.id!==legacyId);
+   baseline=JSON.stringify(document);
+   db.manual=db.manual.filter(item=>item.id!==legacyId);
+   await writeCache({data:db,revision,pending:snapshot()!==baseline}).catch(cacheFailure);
+  }catch(error){
+   if(identity()===user&&error.code==='40001'){mode='conflict';status(friendly(error),true)}
+   throw error;
+  }
+  await loadSchedules().catch(()=>toast('行程已儲存，請重新整理以載入'));
+  if(identity()===user)render();
+ }
  function refreshSchedules(){loadSchedules().catch(()=>toast('暫時無法讀取行程，請稍後再試'))}
  const load=async()=>{
   cloudReads++;document.body.classList.add('cloud-reading');$('cloudStatus')?.setAttribute('aria-busy','true');
@@ -222,6 +244,6 @@ window.Cloud=(()=>{
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkDaily()});
  setInterval(()=>checkDaily(),60000);
  window.addEventListener('beforeunload',e=>{if(session&&role!=='viewer'&&cacheRecord?.pending){e.preventDefault();e.returnValue=''}});
- return{start,calendarSchedules,changeSchedule,refreshSchedules,toggleAccount,changed,persistData,reportKey,checkDaily,connect,flush,reload,signOut,migrateLocal,migrateBackup,exportPending,exportOriginal,discardPending,confirmReload,cancelReload,restoreBackup,isConnected:()=>!!session&&!!role,isAdmin:()=>!!session&&role==='admin',canWrite,features,users,saveUserProfile,manageAccount,userManagementError};
+ return{start,calendarSchedules,changeSchedule,convertSchedule,refreshSchedules,toggleAccount,changed,persistData,reportKey,checkDaily,connect,flush,reload,signOut,migrateLocal,migrateBackup,exportPending,exportOriginal,discardPending,confirmReload,cancelReload,restoreBackup,isConnected:()=>!!session&&!!role,isAdmin:()=>!!session&&role==='admin',canWrite,features,users,saveUserProfile,manageAccount,userManagementError};
 })();
 Cloud.start();
