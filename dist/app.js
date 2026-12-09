@@ -68,15 +68,13 @@ function loadMonthlyFilters(){
  const state=monthlyFilterMemory();filterMemoryMonth=month;
  registryFilters=state.registryFilters;internalProgressFilters=state.internalProgressFilters;
  internalSortKey=state.internalSortKey;internalSortDir=state.internalSortDir;sortKey=state.registrySortKey;sortDir=state.registrySortDir;
- internalRegistryQuery=state.registrySearches['內校']||'';
  query=page==='registry'?(state.registrySearches[tab]||''):page==='internal'?(state.internalSearch||''):'';
 }
 function persist(){if(window.Cloud)Cloud.persistData(db);else localStorage.setItem(KEY,JSON.stringify(db))}function save(){persist();render()}function toast(t){$('toast').textContent=t;$('toast').classList.add('visible');setTimeout(()=>$('toast').classList.remove('visible'),2500)}
 const rows=()=>db.rows.filter(r=>r.month===month);const months=()=>[...new Set(db.rows.map(r=>r.month))].sort();const complete=r=>r.type==='內校'?!!r.p[2]:!!r.calibrationDate;const stages=r=>r.type==='內校'?['預計校驗日','收件確認','已完成']:r.type==='外校'?['報價單','請購單','外送單','設備確認','寄出／收件時間','校驗日期']:['報價單','請購單','遊校日期','校驗日期'];
 tab=db.settings.registryTab||tab;
-let internalRegistryQuery=monthlyFilterMemory().registrySearches['內校']||'';
 function canManageUsers(){return window.Cloud?.isAdmin()===true}
-function go(p){if(p==='users'&&!canManageUsers())return;if(['calendar','dashboard'].includes(p))window.Cloud?.refreshSchedules?.();if(page==='registry'&&tab==='內校')internalRegistryQuery=query;page=p;hideNavigationTooltip();query=p==='registry'?(monthlyFilterMemory().registrySearches[tab]||''):p==='internal'?(monthlyFilterMemory().internalSearch||''):'';status='all';render()}window.go=go;
+function go(p){if(p==='users'&&!canManageUsers())return;if(['calendar','dashboard'].includes(p))window.Cloud?.refreshSchedules?.();page=p;hideNavigationTooltip();query=p==='registry'?(monthlyFilterMemory().registrySearches[tab]||''):p==='internal'?(monthlyFilterMemory().internalSearch||''):'';status='all';render()}window.go=go;
 function missingExternalVendorMonths(){return [...new Set(db.rows.filter(r=>['外校','遊校'].includes(r.type)&&!String(r.vendor??'').trim()).map(r=>String(r.month||'')))].sort()}
 function hasMissingExternalVendor(){return missingExternalVendorMonths().length>0}
 function missingExternalVendorNotice(){return missingExternalVendorMonths().map(m=>/^\d{4}-(0[1-9]|1[0-2])$/.test(m)?m.slice(0,4)+' / '+m.slice(5):m||'未指定月份').join('、')+' 外校設備未填寫廠商'}
@@ -119,7 +117,7 @@ function render(){
  normalizeExternalStages();
  if(filterMemoryMonth!==month){saveMonthlyFilters();loadMonthlyFilters()}
  const memory=monthlyFilterMemory();
- if(page==='registry'){memory.registrySearches[tab]=query;db.settings.registryTab=tab;internalRegistryQuery=memory.registrySearches['內校']||''}
+ if(page==='registry'){memory.registrySearches[tab]=query;db.settings.registryTab=tab}
  if(page==='internal')memory.internalSearch=query;
  saveMonthlyFilters();persist();
  const previousPage=document.body.dataset.page;
@@ -486,14 +484,11 @@ function allEvents(through=today()){
  }
  const scheduled=[];
  for(const event of groups.values()){
-  // Completion uses the shared equipment group. Personal filters affect display only.
   const signature=event.rows.map(row=>row.key).sort().join(',');
-  const rows=event.type==='internal'?event.rows.filter(matchesInternalProgressScope):event.rows;
-  if(!rows.length)continue;
   const saved=db.events[event.id];
   const state=saved?.signature===signature?saved:{};
   const sent=event.name.startsWith('外校寄出_')&&event.start<=today();
-  scheduled.push({...event,rows,signature,done:state.done||(sent?event.start:''),actionDate:state.actionDate||'',note:''});
+  scheduled.push({...event,signature,done:state.done||(sent?event.start:''),actionDate:state.actionDate||'',note:''});
  }
  return [...scheduled,...db.manual.map(e=>({...e,type:'manual',auto:false})),...fixedMonthlyEvents(),...managedScheduleEvents(through)];
 }
@@ -770,7 +765,7 @@ function deleteEquipment(key){
 }
 function percent(list){return list.length?Math.round(list.filter(complete).length/list.length*100):0}
 function renderProgress(){return page==='external'?renderExternalProgress():renderInternalProgress()}
-function matchesInternalProgressScope(r){return !inactiveEquipment(r)&&r.type==='內校'&&registryMatches(r,null,'內校')&&equipmentMatchesQuery(r,r.month===filterMemoryMonth?internalRegistryQuery:monthlyFilterMemory(r.month).registrySearches['內校']||'')}
+function matchesInternalProgressScope(r){return r.type==='內校'&&!inactiveEquipment(r)}
 function internalProgressHeader(key,label){return `<th><div class="registry-column-head"><button type="button" class="registry-column-sort" onclick="internalSortDir=internalSortKey==='${key}'?-internalSortDir:1;internalSortKey='${key}';render()">${label} ${internalSortKey===key?(internalSortDir===1?'↑':'↓'):'↕'}</button><button type="button" class="registry-filter-trigger ${internalProgressFilters[key]?'is-filtered':''}" aria-label="篩選${label}" aria-haspopup="dialog" onclick="openRegistryFilter(event,'${key}','internal')"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h14l-5.5 6v5l-3-1.5V10z"/></svg></button></div></th>`}
 function renderInternalProgress(){
  let initialized=false;
