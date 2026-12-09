@@ -75,7 +75,7 @@ window.Cloud=(()=>{
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
   let response;try{response=await fetch(config.url+path,{method:body===undefined?'GET':'POST',headers:{apikey:config.key,'Content-Type':'application/json',...(authenticated?{Authorization:'Bearer '+session.access_token}:{})},body:body===undefined?undefined:JSON.stringify(body),signal:controller.signal})}finally{clearTimeout(timeout)}
   let result;try{result=await response.json()}catch{result={}}
-  if(!response.ok){if(authenticated&&response.status===401&&retry){await refresh();return request(path,body,true,false)}const error=Error(result.message||result.msg||result.error_description||result.error||'HTTP_'+response.status);error.code=result.code;throw error}
+  if(!response.ok){if(authenticated&&response.status===401&&retry){await refresh();return request(path,body,true,false)}const error=Error(result.message||result.msg||result.error_description||result.error||'HTTP_'+response.status);error.code=result.code;error.httpStatus=response.status;throw error}
   return result;
  }
  async function refresh(){
@@ -136,10 +136,23 @@ window.Cloud=(()=>{
   finally{cloudReads--;if(!cloudReads){document.body.classList.remove('cloud-reading');$('cloudStatus')?.removeAttribute('aria-busy')}}
  };
  function friendly(error){const text=error?.message||'';if(/REVISION_CONFLICT|40001/.test(text)||error.code==='40001')return '其他人已更新雲端資料。你的修改已保留，請先下載備份，再載入最新資料。';if(/WORKSPACE_ACCESS_DENIED|WRITE_ACCESS_DENIED/.test(text))return '這個帳號尚未取得工作區權限，請聯絡管理員。';if(/Email not confirmed/.test(text))return '這個帳號尚未驗證，請在 Supabase Authentication 確認帳號已啟用。';if(/Invalid login credentials|invalid_credentials/.test(text))return '帳號或密碼不正確。';if(/LOGIN_REQUIRED|refresh_token|JWT|token.*expired/i.test(text))return '登入已過期，請重新登入；未同步修改仍保留在本機。';if(/PGRST202|Could not find the function/.test(text))return '找不到雲端資料表 API，請確認已執行資料庫建立腳本。';if(/INVALID_CALIBRATION_DATA/.test(text))return '資料格式不完整，尚未上傳。';if(/Abort|fetch|Network|HTTP_5/i.test(text)||error.name==='AbortError')return '無法連線雲端，修改已保留在本機。請檢查網路後重試。';return '連線失敗，請稍後重試。'+(text?'（'+text.slice(0,150)+'）':'')}
+ async function loadWithReconnect(){
+  let delay=1000;
+  for(;;){
+   try{return await load()}
+   catch(error){
+    const transient=error.name==='AbortError'||(error instanceof TypeError&&/fetch|network|load failed/i.test(error.message))
+     ||error.httpStatus===408||error.httpStatus>=500;
+    if(!transient)throw error;
+    await new Promise(resolve=>setTimeout(resolve,delay));
+    delay=Math.min(delay*2,30000);
+   }
+  }
+ }
  async function connect(){
   mode='loading';status('');gate('', '<div class="cloud-loading" role="status" aria-label="雲端資料載入中"><span aria-hidden="true"></span></div>');
   try{
-   const record=await load();setAccess(record);revision=Number(record.revision);cloudData=record.data;
+   const record=await loadWithReconnect();setAccess(record);revision=Number(record.revision);cloudData=record.data;
    const cached=await readCache();
    if(cached?.pending&&validData(cached.data)){
     if(revision===cached.revision){applyData(cached.data);baseline=JSON.stringify(shared(record.data||cached.data));mode='ready';openApp();markDailyRead();baseline='';changed(db);return}
