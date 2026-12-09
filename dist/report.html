@@ -41,8 +41,13 @@
 .report-editor-group[open]>summary::before{content:'▾'}
 .report-editor-group>summary h2{margin:0;font-size:18px}
 .report-editor-group>summary>span{margin-left:auto;font-size:14px;color:var(--color-muted)}
-.editor-group-body{overflow:hidden}
+.editor-group-body{overflow:hidden;overflow:clip;overflow-clip-margin:3px}
 .editor-group-body>button{background:var(--color-accent-soft);border-color:transparent;color:var(--color-primary)}
+.editor-group-body>button:enabled:hover{box-shadow:3px 3px 0 var(--color-primary)}
+@media(prefers-reduced-motion:no-preference){
+ .report-shell .editor-group-body>button{transition:transform .2s ease,box-shadow .2s ease}
+ .editor-group-body>button:enabled:hover{transform:translate(-2px,-2px)}
+}
 
 
 /* Dashboard composition follows the reference; all colors use the existing palette. */
