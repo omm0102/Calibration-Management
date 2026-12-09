@@ -8,7 +8,8 @@ window.Cloud=(()=>{
  const features={registry:'設備管理清冊',report:'設備管理月報',external:'外校進度',vendors:'外校廠商資訊',internal:'內校進度'};
  let permissions=[];
  const canWrite=(feature)=>role==='admin'||(role==='editor'&&(feature?permissions.includes(feature):permissions.length>0));
- const setAccess=record=>{role=record.member_role;permissions=Array.isArray(record.permissions)?record.permissions:[]};
+ let displayName='';
+ const setAccess=record=>{displayName=typeof record.display_name==='string'?record.display_name.trim():'';role=record.member_role;permissions=Array.isArray(record.permissions)?record.permissions:[]};
  let session=null,role='',revision=0,mode='login',baseline='',timer=null,inflight=null,refreshing=null,applying=false,cloudData=null,localSource=structuredClone(db),backupCandidate=null,workingKey=KEY,dataActive=false,cacheRecord=null;
  const object=v=>v&&typeof v==='object'&&!Array.isArray(v);
  const identity=()=>session?.user?.id||'';
@@ -46,7 +47,7 @@ window.Cloud=(()=>{
    if(identity()!==user||!safeDailyRead()||revision!==expectedRevision)return;
    if(!validData(record.data))throw Error('INVALID_CALIBRATION_DATA');
    setAccess(record);revision=Number(record.revision);applyData(record.data);baseline=snapshot();
-   markDailyRead();status(role==='viewer'?'僅供檢視 · 今日雲端資料已更新':'今日雲端資料已更新');
+   markDailyRead();status('今日雲端資料已更新');
   }catch(error){
    if(identity()===user&&dataActive){dailyRetryAt=Date.now()+5*60*1000;status('每日更新暫時失敗，稍後會重試；目前資料仍保留。'+friendly(error),true)}
   }finally{dailyReading=false;if(mode==='ready'&&$('cloudStatus').textContent==='')status('每日更新已延後，待操作結束後重試')}
@@ -55,7 +56,7 @@ window.Cloud=(()=>{
  function shared(d){const copy=structuredClone(d);for(const key of localSettingKeys)delete copy.settings[key];return copy}
  const snapshot=()=>JSON.stringify(shared(db));
  function storePreferences(d){const prefs={};for(const key of localSettingKeys)if(d.settings[key]!==undefined)prefs[key]=d.settings[key];localStorage.setItem(prefsKey(),JSON.stringify(prefs))}
- function status(text,error=false){const n=$('cloudStatus');n.textContent=text;n.classList.toggle('is-error',error);$('cloudRetry').hidden=mode!=='error';$('cloudReload').hidden=mode!=='conflict';$('cloudAccount').textContent=session?.user?.email||'';$('cloudAccountToggle').dataset.tooltip=session?.user?.email||'登入帳號';$('cloudAccountAlert').hidden=!error;}
+ function status(text,error=false){const n=$('cloudStatus');n.textContent=text;n.classList.toggle('is-error',error);$('cloudRetry').hidden=mode!=='error';$('cloudReload').hidden=mode!=='conflict';$('cloudAccount').textContent=displayName||'使用者';$('cloudAccountToggle').dataset.tooltip=displayName||'帳號與雲端操作';$('cloudAccountAlert').hidden=!error;}
  function gate(title,body){toggleAccount(false);if($('dialog').open)$('dialog').close();const n=$('cloudGate');n.hidden=false;n.innerHTML=`<section class="cloud-card">${title?`<h1>${esc(title)}</h1>`:''}${body}</section>`;document.querySelector('main').inert=true;document.querySelector('aside').inert=true;$('cloudBar').inert=true;requestAnimationFrame(()=>n.querySelector('input,button')?.focus())}
  function openApp(){ $('cloudGate').hidden=true;document.querySelector('main').inert=false;document.querySelector('aside').inert=false;$('cloudBar').inert=false;refreshSchedules();}
  function loginGate(message=''){
@@ -123,7 +124,15 @@ window.Cloud=(()=>{
  function refreshSchedules(){loadSchedules().catch(()=>toast('暫時無法讀取行程，請稍後再試'))}
  const load=async()=>{
   cloudReads++;document.body.classList.add('cloud-reading');$('cloudStatus')?.setAttribute('aria-busy','true');
-  try{const data=await request('/rest/v1/rpc/calibration_load',{p_slug:config.workspace});if(!Array.isArray(data)||!data[0])throw Error('WORKSPACE_ACCESS_DENIED');return data[0]}
+  try{
+   const args={p_slug:config.workspace};
+   const [data,name]=await Promise.all([
+    request('/rest/v1/rpc/calibration_load',args),
+    request('/rest/v1/rpc/calibration_my_display_name',args).catch(()=>null)
+   ]);
+   if(!Array.isArray(data)||!data[0])throw Error('WORKSPACE_ACCESS_DENIED');
+   return {...data[0],display_name:name};
+  }
   finally{cloudReads--;if(!cloudReads){document.body.classList.remove('cloud-reading');$('cloudStatus')?.removeAttribute('aria-busy')}}
  };
  function friendly(error){const text=error?.message||'';if(/REVISION_CONFLICT|40001/.test(text)||error.code==='40001')return '其他人已更新雲端資料。你的修改已保留，請先下載備份，再載入最新資料。';if(/WORKSPACE_ACCESS_DENIED|WRITE_ACCESS_DENIED/.test(text))return '這個帳號尚未取得工作區權限，請聯絡管理員。';if(/Email not confirmed/.test(text))return '這個帳號尚未驗證，請在 Supabase Authentication 確認帳號已啟用。';if(/Invalid login credentials|invalid_credentials/.test(text))return '帳號或密碼不正確。';if(/LOGIN_REQUIRED|refresh_token|JWT|token.*expired/i.test(text))return '登入已過期，請重新登入；未同步修改仍保留在本機。';if(/PGRST202|Could not find the function/.test(text))return '找不到雲端資料表 API，請確認已執行資料庫建立腳本。';if(/INVALID_CALIBRATION_DATA/.test(text))return '資料格式不完整，尚未上傳。';if(/Abort|fetch|Network|HTTP_5/i.test(text)||error.name==='AbortError')return '無法連線雲端，修改已保留在本機。請檢查網路後重試。';return '連線失敗，請稍後重試。'+(text?'（'+text.slice(0,150)+'）':'')}
@@ -142,7 +151,7 @@ window.Cloud=(()=>{
     return;
    }
    if(!validData(record.data))throw Error('INVALID_CALIBRATION_DATA');
-   applyData(record.data);mode='ready';baseline=snapshot();openApp();markDailyRead();status(role==='viewer'?'僅供檢視':'');
+   applyData(record.data);mode='ready';baseline=snapshot();openApp();markDailyRead();status('');
   }catch(error){mode='error';status(friendly(error),true);gate('無法讀取雲端資料',`<p class="cloud-message">${esc(friendly(error))}</p><button class="primary" onclick="Cloud.connect()">重新連線</button><button onclick="Cloud.signOut()">重新登入</button>`)}
  }
  function applyData(data){
@@ -177,7 +186,7 @@ window.Cloud=(()=>{
   if(!dataActive||applying||!['ready','saving','error','conflict'].includes(mode)||!session||!role)return;
   storePreferences(data);
   const text=snapshot();if(text===baseline)return;
-  if(!canWrite()){status('僅供檢視：修改不會上傳',true);return}
+  if(!canWrite()){status('修改不會上傳',true);return}
   writeCache({data,revision,pending:true}).catch(cacheFailure);
   if(mode==='conflict')return;
   status('有修改待儲存');clearTimeout(timer);timer=setTimeout(flush,650);
@@ -200,14 +209,14 @@ window.Cloud=(()=>{
   // Explicit, custom confirmation protects unsynced data from accidental loss.
   gate('載入最新雲端資料？',`<p>本機尚未同步的修改會從工作畫面移除，請先下載備份。雲端資料不會被覆蓋。</p><button onclick="Cloud.exportPending()">下載本機未同步備份</button><button class="primary" onclick="Cloud.confirmReload()">確認載入最新資料</button><button onclick="Cloud.cancelReload()">取消</button>`);
  }
- async function confirmReload(){try{const record=await load();if(!validData(record.data))throw Error('INVALID_CALIBRATION_DATA');setAccess(record);revision=Number(record.revision);applyData(record.data);baseline=snapshot();mode='ready';openApp();markDailyRead();status(role==='viewer'?'僅供檢視':'已載入最新雲端資料')}catch(error){status(friendly(error),true);gate('載入失敗',`<p>${esc(friendly(error))}</p><button onclick="Cloud.confirmReload()">重試</button><button onclick="Cloud.cancelReload()">返回</button>`)}}
+ async function confirmReload(){try{const record=await load();if(!validData(record.data))throw Error('INVALID_CALIBRATION_DATA');setAccess(record);revision=Number(record.revision);applyData(record.data);baseline=snapshot();mode='ready';openApp();markDailyRead();status('已載入最新雲端資料')}catch(error){status(friendly(error),true);gate('載入失敗',`<p>${esc(friendly(error))}</p><button onclick="Cloud.confirmReload()">重試</button><button onclick="Cloud.cancelReload()">返回</button>`)}}
  function cancelReload(){if(mode==='conflict'&&$('cloudGate').innerText.includes('工作畫面')){openApp();status('雲端版本衝突，修改仍保留於本機',true)}else connect()}
- async function reload(){if(inflight)await inflight;if(snapshot()!==baseline){await discardPending();return}try{const record=await load();if(snapshot()!==baseline||inflight){status('有新的本機修改，請完成儲存後再載入雲端');return}if(!validData(record.data))throw Error('INVALID_CALIBRATION_DATA');setAccess(record);revision=Number(record.revision);applyData(record.data);baseline=snapshot();markDailyRead();status(role==='viewer'?'僅供檢視':'已載入最新雲端資料')}catch(error){mode='error';status(friendly(error),true)}}
+ async function reload(){if(inflight)await inflight;if(snapshot()!==baseline){await discardPending();return}try{const record=await load();if(snapshot()!==baseline||inflight){status('有新的本機修改，請完成儲存後再載入雲端');return}if(!validData(record.data))throw Error('INVALID_CALIBRATION_DATA');setAccess(record);revision=Number(record.revision);applyData(record.data);baseline=snapshot();markDailyRead();status('已載入最新雲端資料')}catch(error){mode='error';status(friendly(error),true)}}
  async function signOut(force=false){
   if(inflight)await inflight;
   if(!force&&session&&role!=='viewer'&&cacheRecord?.pending){gate('仍有尚未同步的修改',`<p>修改會保留於此瀏覽器，重新登入同一帳號後可繼續處理。請先下載備份。</p><button onclick="Cloud.exportPending()">下載未同步備份</button><button onclick="Cloud.signOut(true)">仍要登出</button><button onclick="Cloud.cancelReload()">返回</button>`);return}
   clearTimeout(timer);if(session?.access_token){try{await request('/auth/v1/logout',{},true,false)}catch{}}
-  session=null;schedules=[];scheduleUser='';scheduleRead++;sessionStorage.removeItem(SESSION);role='';permissions=[];dataActive=false;if(page==='users')go('dashboard');loginGate();
+  session=null;displayName='';schedules=[];scheduleUser='';scheduleRead++;sessionStorage.removeItem(SESSION);role='';permissions=[];dataActive=false;if(page==='users')go('dashboard');loginGate();
  }
  function reportKey(key){return key+':cloud:'+config.workspace+':'+identity()}
  function persistData(data){if(workingKey===KEY)localStorage.setItem(KEY,JSON.stringify(data));changed(data)}

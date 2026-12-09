@@ -2,7 +2,7 @@ name: Deploy Calibration Supabase backend
 
 on:
   push:
-    branches: [deploy/calibration-user-management, deploy/calibration-calendar, deploy/calibration-calendar-edit]
+    branches: [deploy/calibration-user-management, deploy/calibration-calendar, deploy/calibration-calendar-edit, deploy/calibration-account-name]
 
 permissions:
   contents: read
@@ -62,6 +62,15 @@ jobs:
             request "Apply calendar editing migration" \
               -H 'Content-Type: application/json' \
               -H 'Idempotency-Key: calibration-convert-legacy-schedule-202612090002' \
+              --data-binary "@$RUNNER_TEMP/calibration-migration.json" "$migration"
+            exit 0
+          fi
+          if [[ "$GITHUB_REF_NAME" == "deploy/calibration-account-name" ]]; then
+            jq -n --rawfile query supabase/migrations/202612090003_account_display_name.sql \
+              '{query: $query, name: "calibration_account_display_name_202612090003"}' > "$RUNNER_TEMP/calibration-migration.json"
+            request "Apply account display name migration" \
+              -H 'Content-Type: application/json' \
+              -H 'Idempotency-Key: calibration-account-display-name-202612090003' \
               --data-binary "@$RUNNER_TEMP/calibration-migration.json" "$migration"
             exit 0
           fi
