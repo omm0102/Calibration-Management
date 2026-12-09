@@ -690,11 +690,6 @@ body.app-shell dialog.vendor-cost-dialog{height:min(760px,90dvh);max-height:90dv
 @media(min-width:801px){.dashboard-grid{grid-template-columns:1fr 1.25fr}.dashboard-overview{grid-area:1 / 1 / 8 / 2}.dashboard-agenda{grid-area:8 / 1 / 21 / 2}.dashboard-calibration{grid-area:1 / 2 / 11 / 3}.dashboard-calendar{grid-area:11 / 2 / 21 / 3;align-self:stretch}}
 @media(max-width:800px){.dashboard-grid{grid-template-areas:"overview" "progress" "calendar" "agenda"}}
 
-.dashboard-rebuilt .dashboard-overview{display:flex;flex-direction:column}
-.dashboard-rebuilt .dashboard-overview .dashboard-total{margin-block:auto}
-.dashboard-device-breakdown{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0;padding-top:12px;border-top:1px solid var(--color-border)}
-.dashboard-device-breakdown dt{color:var(--color-muted)}
-.dashboard-device-breakdown dd{margin:4px 0 0;font-size:18px;font-weight:600}
 
 body.app-shell[data-page="dashboard"]{overflow:hidden}
 body.app-shell[data-page="dashboard"] main{overflow:clip}
@@ -705,12 +700,13 @@ body.app-shell[data-page="dashboard"] #content{flex:1 1 0;display:grid;grid-temp
 .dashboard-list{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:260px;overflow:auto}
 .dashboard-rebuilt .dashboard-progress-summary{display:flex;flex-direction:column}
 .dashboard-progress-summary .dashboard-card-heading{flex:none}
-.dashboard-progress-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.dashboard-progress-charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .dashboard-progress-chart{display:grid;place-items:center}
 .dashboard-progress-chart.is-internal{--ring-color:var(--color-accent)}
 .dashboard-progress-chart.is-external{--ring-color:var(--schedule-yellow)}
+.dashboard-progress-chart.is-total{--ring-color:#68717d}
 .dashboard-progress-ring{
- display:grid;place-items:center;width:min(70%,154px);aspect-ratio:1;
+ display:grid;place-items:center;width:min(94%,154px);aspect-ratio:1;
  container-type:inline-size;font-variant-numeric:tabular-nums
 }
 .dashboard-progress-ring>*{grid-area:1/1}
@@ -722,10 +718,9 @@ body.app-shell[data-page="dashboard"] #content{flex:1 1 0;display:grid;grid-temp
 .dashboard-progress-value strong{font-size:clamp(10px,22cqi,24px)}
 @media(min-width:651px){
  .dashboard-progress-charts{flex:1;min-height:0;container-type:size}
- .dashboard-progress-ring{width:min(70%,70cqh)}
+ .dashboard-progress-ring{width:min(94%,70cqh)}
 }
 @media(min-width:651px){
- .dashboard-rebuilt .dashboard-overview{grid-area:overview}
  .dashboard-rebuilt .dashboard-notices{grid-area:notices}
  .dashboard-rebuilt .dashboard-progress-summary{grid-area:progress}
  .dashboard-rebuilt .dashboard-today{grid-area:today;display:flex;flex-direction:column}
@@ -739,7 +734,7 @@ body.app-shell[data-page="dashboard"] #content{flex:1 1 0;display:grid;grid-temp
   grid-template-columns:repeat(4,minmax(0,1fr));
   grid-template-rows:repeat(4,minmax(0,1fr));
   grid-template-areas:
-   "overview today progress progress"
+   "today-calibration today progress progress"
    "today-calibration today progress progress"
    "today-calibration follow-up late notices"
    "today-calibration follow-up late notices";
@@ -749,7 +744,7 @@ body.app-shell[data-page="dashboard"] #content{flex:1 1 0;display:grid;grid-temp
  .dashboard-grid.dashboard-rebuilt{
   grid-template-columns:repeat(2,minmax(0,1fr));
   grid-template-rows:repeat(4,minmax(0,1fr));
-  grid-template-areas:"overview today" "progress progress" "today-calibration follow-up" "late notices";
+  grid-template-areas:"today-calibration today" "today-calibration follow-up" "progress progress" "late notices";
  }
 }
 @media(max-width:650px){
@@ -757,26 +752,12 @@ body.app-shell[data-page="dashboard"] #content{flex:1 1 0;display:grid;grid-temp
  .dashboard-grid.dashboard-rebuilt{grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content}
 }
 
-.dashboard-rebuilt .dashboard-overview .dashboard-total strong{font-size:clamp(30px,3vw,44px)}
 /* Square corners across the web interface, including component-specific styles. */
 *,*::before,*::after{border-radius:0!important}
 
 @media(prefers-reduced-motion:reduce){
  .dashboard-rebuilt :is(.dashboard-card,.dashboard-follow-up .todo-add){transition:none}
  body.app-shell[data-page="dashboard"] .dashboard-grid :is(.dashboard-card,.dashboard-follow-up .todo-add):hover{transform:none}
-}
-
-@media(min-width:651px){
- .dashboard-grid.dashboard-rebuilt .dashboard-overview{padding:10px 14px}
- .dashboard-rebuilt .dashboard-overview .dashboard-card-heading{margin-bottom:4px}
- .dashboard-rebuilt .dashboard-overview .dashboard-total{padding-bottom:4px}
- .dashboard-rebuilt .dashboard-overview .dashboard-total strong{font-size:clamp(21px,2.1vw,30px);line-height:1}
- .dashboard-rebuilt .dashboard-overview .dashboard-device-breakdown{padding-top:4px}
- .dashboard-rebuilt .dashboard-overview .dashboard-device-breakdown dd{margin-top:0;font-size:15px}
-}
-@media(min-width:651px) and (max-width:1100px){
- .dashboard-grid.dashboard-rebuilt .dashboard-overview{padding-block:6px}
- .dashboard-rebuilt .dashboard-overview h2{font-size:17px;line-height:1.2}
 }
 
 .dashboard-rebuilt :is(.dashboard-today-calibration,.dashboard-late){display:flex;flex-direction:column}

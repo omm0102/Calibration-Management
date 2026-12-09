@@ -194,14 +194,12 @@ function setTodayCalibrationComplete(control){
  save();
 }
 function renderDashboard(){
- const types=['內校','外校','遊校'];
- const active=rows().filter(row=>!inactiveEquipment(row)&&types.includes(row.type));
- const counts=types.map(type=>{
-  const list=active.filter(row=>row.type===type);
-  return {type,total:list.length,done:list.filter(complete).length};
- });
- const [internal,external,tour]=counts;
- const progressCounts=[internal,{type:external.type,total:external.total+tour.total,done:external.done+tour.done}];
+ const active=rows().filter(row=>!inactiveEquipment(row)&&['內校','外校','遊校'].includes(row.type));
+ const progressCounts=[
+  {type:'內校',color:'is-internal',devices:active.filter(row=>row.type==='內校')},
+  {type:'外校',color:'is-external',devices:active.filter(row=>row.type!=='內校')},
+  {type:'全部設備',color:'is-total',devices:active}
+ ];
  const currentDay=today(),events=allEvents();
  const canComplete=window.Cloud?.canWrite('internal')===true;
  const todayInternal=db.rows.filter(row=>row.type==='內校'&&row.date===currentDay&&!inactiveEquipment(row))
@@ -210,10 +208,12 @@ function renderDashboard(){
  const overdue=events.filter(event=>!event.done&&event.end&&event.end<currentDay).sort((a,b)=>a.end.localeCompare(b.end));
 
  $('content').innerHTML=`<div class="dashboard-grid dashboard-rebuilt">
-  <section class="dashboard-card dashboard-overview" aria-labelledby="dashboardOverviewTitle">
-   <div class="dashboard-card-heading"><h2 id="dashboardOverviewTitle">本月設備概況</h2></div>
-   <div class="dashboard-total"><span>應校驗設備總數</span><strong>${active.length}<small>台</small></strong></div>
-   <dl class="dashboard-device-breakdown">${counts.map(({type,total})=>`<div><dt>${type}</dt><dd>${total} 台</dd></div>`).join('')}</dl>
+  <section class="dashboard-card dashboard-today-calibration">
+   <div class="dashboard-card-heading"><h2>今日校驗項目</h2></div>
+   ${todayInternal.length?`<ul class="dashboard-list dashboard-task-list dashboard-calibration-items">${todayInternal.map(row=>`<li class="dashboard-task-row internal">
+    <div class="dashboard-task-label"><strong>${esc(row.id)}</strong><span>${esc(row.name)}</span></div>
+    <input type="checkbox" aria-label="${esc(row.id)} 已完成" data-key="${esc(row.key)}" ${complete(row)?'checked':''} ${canComplete?'':'disabled'} onchange="setTodayCalibrationComplete(this)">
+   </li>`).join('')}</ul>`:'<p class="dashboard-empty">今日沒有安排內校</p>'}
   </section>
   <section class="dashboard-card dashboard-today">
    <div class="dashboard-card-heading"><h2>今日待辦事項</h2></div>
@@ -226,10 +226,11 @@ function renderDashboard(){
    ${dashboardAgenda(events.filter(event=>!event.start&&(!event.done||(event.actionDate||event.done)===currentDay)))}
   </section>
   <section class="dashboard-card dashboard-progress-summary">
-   <div class="dashboard-card-heading"><h2>校驗進度</h2></div>
-   <div class="dashboard-progress-charts">${progressCounts.map(({type,total,done})=>{
+   <div class="dashboard-card-heading"><h2>校驗概況</h2></div>
+   <div class="dashboard-progress-charts">${progressCounts.map(({type,color,devices})=>{
+    const total=devices.length,done=devices.filter(complete).length;
     const progress=total?100*done/total:0;
-    return `<div class="dashboard-progress-chart ${type==='內校'?'is-internal':'is-external'}">
+    return `<div class="dashboard-progress-chart ${color}">
      <div class="dashboard-progress-ring" role="img" aria-label="${type}完成 ${done}，共 ${total}">
       <svg viewBox="0 0 100 100" aria-hidden="true">
        <circle class="dashboard-progress-track" cx="50" cy="50" r="46"/>
@@ -239,13 +240,6 @@ function renderDashboard(){
      </div>
     </div>`;
    }).join('')}</div>
-  </section>
-  <section class="dashboard-card dashboard-today-calibration">
-   <div class="dashboard-card-heading"><h2>今日校驗項目</h2></div>
-   ${todayInternal.length?`<ul class="dashboard-list dashboard-task-list dashboard-calibration-items">${todayInternal.map(row=>`<li class="dashboard-task-row internal">
-    <div class="dashboard-task-label"><strong>${esc(row.id)}</strong><span>${esc(row.name)}</span></div>
-    <input type="checkbox" aria-label="${esc(row.id)} 已完成" data-key="${esc(row.key)}" ${complete(row)?'checked':''} ${canComplete?'':'disabled'} onchange="setTodayCalibrationComplete(this)">
-   </li>`).join('')}</ul>`:'<p class="dashboard-empty">今日沒有安排內校</p>'}
   </section>
   <section class="dashboard-card dashboard-late"><div class="dashboard-card-heading"><h2>逾期事項</h2></div>${dashboardAgenda(overdue,true)}</section>
   <section class="dashboard-card dashboard-notices">
