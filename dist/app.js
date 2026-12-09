@@ -405,8 +405,11 @@ async function changeManagedSchedule(action,id,fields,dialog){
 }
 function syncScheduleVisibility(){
  const visibility=$('scheduleVisibility');
- visibility.disabled=$('scheduleCategory').value!=='manual';
- if(visibility.disabled)visibility.value='shared';
+ const requiresSharing=$('scheduleCategory').value!=='manual';
+ if(requiresSharing&&!visibility.disabled)visibility.dataset.manualChoice=visibility.value;
+ if(!requiresSharing&&visibility.disabled)visibility.value=visibility.dataset.manualChoice||'private';
+ visibility.disabled=requiresSharing;
+ if(requiresSharing)visibility.value='shared';
 }
 function editCalendarSchedule(id,date){
  const entry=Cloud.calendarSchedules().find(item=>item.id===id);
@@ -418,7 +421,7 @@ function editCalendarSchedule(id,date){
  modal(id?'編輯行程':'新增行程',`<div class="formgrid">
   <label class="field full">行程名稱<input id="en" required maxlength="300" value="${esc(entry?.name||'')}"></label>
   <label class="field">類別<select id="scheduleCategory" onchange="syncScheduleVisibility()">${options([['manual','其他'],['internal','內校'],['external','外校']],type)}</select></label>
-  <label class="field">可見對象<select id="scheduleVisibility">${options([['private','自己'],['shared','所有人']],visibility)}</select></label>
+  <label class="field">可見對象<select id="scheduleVisibility" ${type==='manual'?'':'disabled'}>${options([['private','自己'],['shared','所有人']],visibility)}</select></label>
   <label class="field">開始日期（必填）<input id="es" type="date" required value="${esc(start)}" onchange="syncEventDates()"></label>
   <label class="field">結束日期（必填）<input id="ee" type="date" required value="${esc(end)}"></label>
   <label class="field full">固定行程<select id="scheduleRecurrence">${options([['none','不重複'],['weekly','每週'],['monthly','每月']],entry?.recurrence||'none')}</select></label>
