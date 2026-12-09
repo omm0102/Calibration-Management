@@ -207,30 +207,13 @@ body.app-shell .internal-equipment-table input[type=checkbox]{width:22px;height:
 body.app-shell .import-delete-confirm{background:var(--color-danger);border-color:var(--color-danger);color:var(--color-surface)}
 body.app-shell .import-delete-confirm:hover{background:var(--color-danger-hover)}
 
-.backup-workspace{width:100%;min-width:0}
-.backup-workspace .cards{align-items:stretch}
-.backup-workspace .panel{min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px;gap:18px;text-align:center}
-.backup-workspace .panel h2,.backup-workspace .panel p{margin:0}
-.backup-workspace .panel>button{margin-top:0}
-.backup-transfer-icon{display:flex;align-items:center;justify-content:center;color:var(--color-primary)}
 
-body.app-shell[data-page="backup"]{height:100dvh;overflow:hidden}
-body.app-shell[data-page="backup"] main{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
-body.app-shell[data-page="backup"] main>header{flex:none}
-body.app-shell[data-page="backup"] #content{flex:1;min-height:0}
-.backup-workspace,.backup-workspace .cards{height:100%}
-.backup-workspace .cards{overflow:auto}
-@media(max-width:650px){body.app-shell[data-page="backup"] aside{height:110px;overflow:hidden}body.app-shell[data-page="backup"] main{height:calc(100dvh - 110px)}.backup-workspace .cards{grid-template-rows:1fr 1fr}.backup-workspace .panel{min-height:240px;padding:20px;gap:12px}.backup-transfer-icon svg{width:48px;height:48px}}
 
 body.app-shell .navgroup button{display:flex;align-items:center;gap:9px}
 body.app-shell .navgroup button.registry-nav-button{gap:9px}
 .sidebar-icon{display:block;flex:0 0 25px;width:25px;height:25px}
 .sidebar-label{min-width:0}
 
-/* Give backup cards more breathing room while retaining centered contents. */
-.backup-workspace{padding:24px}
-.backup-workspace .cards{height:92%;min-height:320px}
-@media(max-width:650px){.backup-workspace{padding:8px}.backup-workspace .cards{height:100%;min-height:0}}
 
 .calendar-workspace .day{padding:12px;scroll-padding:12px}
 @media(max-width:650px){.calendar-workspace .day{padding:8px 6px;scroll-padding:8px 6px}}
@@ -376,7 +359,6 @@ body.app-shell aside{position:fixed!important;inset:0 auto 0 0;width:240px;heigh
 body.app-shell.navigation-open aside{transform:translateX(0)}
 body.app-shell main{margin-left:0;padding-left:28px}
 body.app-shell main>header{padding-left:54px;min-height:54px}
-body.app-shell[data-page="report"] main,body.app-shell[data-page="cost"] main,body.app-shell[data-page="backup"] main{height:100dvh}
 .navigation-toggle{position:fixed;top:31px;left:28px;z-index:52;width:40px;height:40px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;padding:8px;background:white}
 .navigation-toggle span{display:block;width:20px;height:2px;background:var(--color-primary);border-radius:2px}
 .navigation-backdrop{display:none;position:fixed;inset:0;width:100%;height:100%;border:0;border-radius:0;background:rgb(40 59 84 / 30%);z-index:50}

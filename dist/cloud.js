@@ -203,7 +203,6 @@ window.Cloud=(()=>{
  async function confirmReload(){try{const record=await load();if(!validData(record.data))throw Error('INVALID_CALIBRATION_DATA');setAccess(record);revision=Number(record.revision);applyData(record.data);baseline=snapshot();mode='ready';openApp();markDailyRead();status(role==='viewer'?'僅供檢視':'已載入最新雲端資料')}catch(error){status(friendly(error),true);gate('載入失敗',`<p>${esc(friendly(error))}</p><button onclick="Cloud.confirmReload()">重試</button><button onclick="Cloud.cancelReload()">返回</button>`)}}
  function cancelReload(){if(mode==='conflict'&&$('cloudGate').innerText.includes('工作畫面')){openApp();status('雲端版本衝突，修改仍保留於本機',true)}else connect()}
  async function reload(){if(inflight)await inflight;if(snapshot()!==baseline){await discardPending();return}try{const record=await load();if(snapshot()!==baseline||inflight){status('有新的本機修改，請完成儲存後再載入雲端');return}if(!validData(record.data))throw Error('INVALID_CALIBRATION_DATA');setAccess(record);revision=Number(record.revision);applyData(record.data);baseline=snapshot();markDailyRead();status(role==='viewer'?'僅供檢視':'已載入最新雲端資料')}catch(error){mode='error';status(friendly(error),true)}}
- async function restoreBackup(file){if(role!=='admin')return;try{const data=await parseBackup(file);modal('確認還原到雲端',`<p>這份備份有 ${data.rows.length} 筆設備。還原會取代共用工作區的資料，其他使用者也會看到變更。建議先匯出現有完整備份。</p>`,async()=>{closeModal();applyData(data);mode='ready';baseline='';changed(db);await flush()},'確認還原')}catch(error){toast(error.message)}}
  async function signOut(force=false){
   if(inflight)await inflight;
   if(!force&&session&&role!=='viewer'&&cacheRecord?.pending){gate('仍有尚未同步的修改',`<p>修改會保留於此瀏覽器，重新登入同一帳號後可繼續處理。請先下載備份。</p><button onclick="Cloud.exportPending()">下載未同步備份</button><button onclick="Cloud.signOut(true)">仍要登出</button><button onclick="Cloud.cancelReload()">返回</button>`);return}
@@ -244,6 +243,6 @@ window.Cloud=(()=>{
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkDaily()});
  setInterval(()=>checkDaily(),60000);
  window.addEventListener('beforeunload',e=>{if(session&&role!=='viewer'&&cacheRecord?.pending){e.preventDefault();e.returnValue=''}});
- return{start,calendarSchedules,changeSchedule,convertSchedule,refreshSchedules,toggleAccount,changed,persistData,reportKey,checkDaily,connect,flush,reload,signOut,migrateLocal,migrateBackup,exportPending,exportOriginal,discardPending,confirmReload,cancelReload,restoreBackup,isConnected:()=>!!session&&!!role,isAdmin:()=>!!session&&role==='admin',canWrite,features,users,saveUserProfile,manageAccount,userManagementError};
+ return{start,calendarSchedules,changeSchedule,convertSchedule,refreshSchedules,toggleAccount,changed,persistData,reportKey,checkDaily,connect,flush,reload,signOut,migrateLocal,migrateBackup,exportPending,exportOriginal,discardPending,confirmReload,cancelReload,isConnected:()=>!!session&&!!role,isAdmin:()=>!!session&&role==='admin',canWrite,features,users,saveUserProfile,manageAccount,userManagementError};
 })();
 Cloud.start();
