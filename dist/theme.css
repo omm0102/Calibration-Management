@@ -835,6 +835,26 @@ body.app-shell:is([data-page="calendar"],[data-page="registry"]) :is(#dialog .de
 
 .calendar .event.managed-schedule.manual{background:#59636e;color:#fff;border-left-color:#59636e}
 
+.dashboard-task-check{display:grid;flex:none;position:relative}
+.dashboard-task-check>*{grid-area:1/1}
+.dashboard-task-check input{position:absolute;inset:0;margin:0;opacity:0;z-index:1}
+.dashboard-task-check>span{
+ display:grid;place-items:center;width:18px;height:18px;border:1px solid var(--color-muted);
+ background:var(--color-surface);pointer-events:none
+}
+.dashboard-task-check input:checked+span{background:var(--color-accent);border-color:var(--color-accent)}
+.dashboard-task-check input:focus-visible+span{outline:2px solid var(--color-focus);outline-offset:2px}
+.dashboard-task-check input:disabled+span{opacity:.65}
+.dashboard-task-check svg{width:14px;height:14px;fill:none;stroke:white;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dashboard-task-check path{stroke-dasharray:1;stroke-dashoffset:1}
+.dashboard-task-check input:checked+span path{stroke-dashoffset:0}
+@media(prefers-reduced-motion:no-preference){
+ .dashboard-task-row.just-completed .dashboard-task-check>span{animation:dashboard-check-pop .2s ease-out}
+ .dashboard-task-row.just-completed .dashboard-task-check path{animation:dashboard-check-stroke .2s ease-out}
+}
+@keyframes dashboard-check-pop{from{transform:scale(.85)}60%{transform:scale(1.12)}to{transform:scale(1)}}
+@keyframes dashboard-check-stroke{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+
 .dashboard-rebuilt .dashboard-task-row:has(input[checked]) .dashboard-task-label > * > span{
  color:var(--color-muted);text-decoration:line-through
 }
@@ -843,7 +863,7 @@ body.app-shell:is([data-page="calendar"],[data-page="registry"]) :is(#dialog .de
   background:linear-gradient(currentColor,currentColor) left 52% / 0 1px no-repeat;
   -webkit-box-decoration-break:clone;
   box-decoration-break:clone;
-  animation:dashboard-task-completed .2s ease-out
+  animation:dashboard-task-completed .2s ease-out .04s backwards
  }
  .dashboard-task-row.just-completed .dashboard-task-label > span{--task-initial-color:var(--color-muted)}
 }

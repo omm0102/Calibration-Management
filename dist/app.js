@@ -168,6 +168,11 @@ function dashboardDate(date){
  calendarMonth=date.slice(0,7);offset=0;selectedWeek=false;
  go('calendar');showDay(date);
 }
+function dashboardTaskCheckbox(input){
+ return `<label class="dashboard-task-check">${input}<span aria-hidden="true">
+  <svg viewBox="0 0 16 16"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" pathLength="1"/></svg>
+ </span></label>`;
+}
 function dashboardAgenda(events,overdue=false){
  const isAdmin=!window.Cloud||Cloud.isAdmin();
  return events.length?`<ul class="dashboard-list dashboard-task-list">${events.map(event=>{
@@ -178,7 +183,7 @@ function dashboardAgenda(events,overdue=false){
     ?`<button type="button" class="dashboard-task-link" data-date="${esc(event.start)}" onclick="dashboardDate(this.dataset.date)"><span>${esc(event.name)}</span></button>`
     :`<strong><span>${esc(event.name)}</span></strong>`}</div>
    ${canComplete?undatedTaskActions(event):''}
-   <input type="checkbox" aria-label="${esc(event.name)} 已完成" data-event-id="${esc(event.id)}" ${event.schedule?'data-managed-schedule':''} ${event.done?'checked':''} ${canComplete?'':'disabled'} onchange="toggleEvent(this.dataset.eventId,'${overdue?'overdue':'today'}')">
+   ${dashboardTaskCheckbox(`<input type="checkbox" aria-label="${esc(event.name)} 已完成" data-event-id="${esc(event.id)}" ${event.schedule?'data-managed-schedule':''} ${event.done?'checked':''} ${canComplete?'':'disabled'} onchange="toggleEvent(this.dataset.eventId,'${overdue?'overdue':'today'}')">`)}
   </li>`;
  }).join('')}</ul>`:'';
 }
@@ -217,7 +222,7 @@ function renderDashboard(){
    <div class="dashboard-card-heading"><h2>今日校驗項目</h2></div>
    ${todayInternal.length?`<ul class="dashboard-list dashboard-task-list dashboard-calibration-items">${todayInternal.map(row=>`<li class="dashboard-task-row internal">
     <div class="dashboard-task-label"><strong><span>${esc(row.id)}</span></strong><span><span>${esc(row.name)}</span></span></div>
-    <input type="checkbox" aria-label="${esc(row.id)} 已完成" data-key="${esc(row.key)}" ${complete(row)?'checked':''} ${canComplete?'':'disabled'} onchange="setTodayCalibrationComplete(this)">
+    ${dashboardTaskCheckbox(`<input type="checkbox" aria-label="${esc(row.id)} 已完成" data-key="${esc(row.key)}" ${complete(row)?'checked':''} ${canComplete?'':'disabled'} onchange="setTodayCalibrationComplete(this)">`)}
    </li>`).join('')}</ul>`:'<p class="dashboard-empty">今日沒有安排內校</p>'}
   </section>
   <section class="dashboard-card dashboard-today">
