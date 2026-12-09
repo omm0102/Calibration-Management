@@ -251,8 +251,8 @@ body:has(.registry-workspace) #content{flex:1;min-height:0}
 @media(prefers-reduced-motion:reduce){#registry-filter-menu:popover-open{animation:none}}
 
 .registry-workspace>.tabs{align-items:center;gap:25px}
-.registry-workspace .tabs .registry-export{margin-left:auto;flex:none;width:44px;height:40px;padding:5px;display:grid;place-items:center;border:1px solid var(--color-success);border-radius:7px;background:var(--color-surface);color:var(--color-success)}
-.registry-workspace .tabs .registry-export:hover{background:var(--color-success-soft);border-color:var(--color-success-hover);color:var(--color-success-hover)}
+.registry-workspace .registry-lookup .registry-export{flex:none;width:44px;height:40px;padding:5px;display:grid;place-items:center;border:1px solid var(--color-success);border-radius:7px;background:var(--color-surface);color:var(--color-success)}
+.registry-workspace .registry-lookup .registry-export:hover{background:var(--color-success-soft);border-color:var(--color-success-hover);color:var(--color-success-hover)}
 
 
 #calibrationUsersTable .calibration-user-actions{width:1%}
