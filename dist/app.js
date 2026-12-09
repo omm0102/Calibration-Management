@@ -174,8 +174,11 @@ function dashboardTaskCheckbox(input){
  </span></label>`;
 }
 function dashboardAgenda(events,overdue=false){
+ return events.length?`<ul class="dashboard-list dashboard-task-list">${dashboardAgendaRows(events,overdue)}</ul>`:'';
+}
+function dashboardAgendaRows(events,overdue=false){
  const isAdmin=!window.Cloud||Cloud.isAdmin();
- return events.length?`<ul class="dashboard-list dashboard-task-list">${events.map(event=>{
+ return events.map(event=>{
   const type=overdue?'late':eventVisualType(event);
   const canComplete=event.schedule?event.schedule.editable:isAdmin;
   return `<li class="dashboard-task-row ${type}">
@@ -185,7 +188,7 @@ function dashboardAgenda(events,overdue=false){
    ${canComplete?undatedTaskActions(event):''}
    ${dashboardTaskCheckbox(`<input type="checkbox" aria-label="${esc(event.name)} 已完成" data-event-id="${esc(event.id)}" ${event.schedule?'data-managed-schedule':''} ${event.done?'checked':''} ${canComplete?'':'disabled'} onchange="toggleEvent(this.dataset.eventId,'${overdue?'overdue':'today'}')">`)}
   </li>`;
- }).join('')}</ul>`:'';
+ }).join('');
 }
 function setTodayCalibrationComplete(control){
  const row=db.rows.find(item=>item.key===control.dataset.key);
@@ -216,20 +219,21 @@ function renderDashboard(){
  const todayInternal=db.rows.filter(row=>row.type==='內校'&&row.date===currentDay&&!inactiveEquipment(row))
   .sort((a,b)=>String(a.id).localeCompare(String(b.id),'zh-Hant',{numeric:true}));
  const todayEvents=events.filter(event=>(event.type!=='internal'||event.schedule)&&(!event.done||event.actionDate===currentDay)&&event.start&&event.start<=currentDay&&event.end>=currentDay);
+ const todayCalibrationEvents=todayEvents.filter(event=>event.type==='internal');
  const overdue=events.filter(event=>!event.done&&event.end&&event.end<currentDay).sort((a,b)=>a.end.localeCompare(b.end));
 
  const template=document.createElement('template');
  template.innerHTML=`<div class="dashboard-grid dashboard-rebuilt">
   <section class="dashboard-card dashboard-today-calibration">
    <div class="dashboard-card-heading"><h2>今日校驗項目</h2></div>
-   ${todayInternal.length?`<ul class="dashboard-list dashboard-task-list dashboard-calibration-items">${todayInternal.map(row=>`<li class="dashboard-task-row internal">
+   ${todayInternal.length||todayCalibrationEvents.length?`<ul class="dashboard-list dashboard-task-list dashboard-calibration-items">${todayInternal.map(row=>`<li class="dashboard-task-row internal">
     <div class="dashboard-task-label"><strong><span>${esc(row.id)}</span></strong><span><span>${esc(row.name)}</span></span></div>
     ${dashboardTaskCheckbox(`<input type="checkbox" aria-label="${esc(row.id)} 已完成" data-key="${esc(row.key)}" ${complete(row)?'checked':''} ${canComplete?'':'disabled'} onchange="setTodayCalibrationComplete(this)">`)}
-   </li>`).join('')}</ul>`:'<p class="dashboard-empty">今日沒有安排內校</p>'}
+   </li>`).join('')}${dashboardAgendaRows(todayCalibrationEvents)}</ul>`:'<p class="dashboard-empty">今日沒有安排內校</p>'}
   </section>
   <section class="dashboard-card dashboard-today">
    <div class="dashboard-card-heading"><h2>今日待辦事項</h2></div>
-   ${dashboardAgenda(todayEvents)}
+   ${dashboardAgenda(todayEvents.filter(event=>event.type!=='internal'))}
   </section>
   <section class="dashboard-card dashboard-follow-up">
    <div class="dashboard-card-heading"><h2>待追蹤事項</h2>
