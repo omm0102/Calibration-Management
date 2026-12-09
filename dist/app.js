@@ -200,9 +200,10 @@ function setTodayCalibrationComplete(control){
  save();
 }
 function renderDashboard(){
+ const content=$('content');
  const taskKey=control=>control.dataset.key?'equipment:'+control.dataset.key:'event:'+control.dataset.eventId;
  const taskCheckboxes='.dashboard-task-row input[type="checkbox"]';
- const previouslyUnchecked=new Set([...$('content').querySelectorAll(taskCheckboxes)]
+ const previouslyUnchecked=new Set([...content.querySelectorAll(taskCheckboxes)]
   .filter(control=>!control.defaultChecked).map(taskKey));
  const active=rows().filter(row=>!inactiveEquipment(row)&&['內校','外校','遊校'].includes(row.type));
  const progressCounts=[
@@ -217,7 +218,8 @@ function renderDashboard(){
  const todayEvents=events.filter(event=>(event.type!=='internal'||event.schedule)&&(!event.done||event.actionDate===currentDay)&&event.start&&event.start<=currentDay&&event.end>=currentDay);
  const overdue=events.filter(event=>!event.done&&event.end&&event.end<currentDay).sort((a,b)=>a.end.localeCompare(b.end));
 
- $('content').innerHTML=`<div class="dashboard-grid dashboard-rebuilt">
+ const template=document.createElement('template');
+ template.innerHTML=`<div class="dashboard-grid dashboard-rebuilt">
   <section class="dashboard-card dashboard-today-calibration">
    <div class="dashboard-card-heading"><h2>今日校驗項目</h2></div>
    ${todayInternal.length?`<ul class="dashboard-list dashboard-task-list dashboard-calibration-items">${todayInternal.map(row=>`<li class="dashboard-task-row internal">
@@ -257,7 +259,18 @@ function renderDashboard(){
    ${hasMissingExternalVendor()?`<ul class="dashboard-list"><li>${esc(missingExternalVendorNotice())}</li></ul>`:''}
   </section>
  </div>`;
- for(const control of $('content').querySelectorAll(taskCheckboxes)){
+ const currentGrid=content.querySelector(':scope > .dashboard-rebuilt');
+ const nextGrid=template.content.firstElementChild;
+ // Keep the hovered card mounted while updating its contents.
+ if(currentGrid){
+  for(const [index,card] of [...currentGrid.children].entries()){
+   const nextCard=nextGrid.children[index];
+   if(card.innerHTML!==nextCard.innerHTML)card.replaceChildren(...nextCard.childNodes);
+  }
+ }else{
+  content.replaceChildren(nextGrid);
+ }
+ for(const control of content.querySelectorAll(taskCheckboxes)){
   if(control.checked&&previouslyUnchecked.has(taskKey(control)))control.closest('.dashboard-task-row').classList.add('just-completed');
  }
 }
