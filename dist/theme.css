@@ -837,6 +837,16 @@ body.app-shell:is([data-page="calendar"],[data-page="registry"]) :is(#dialog .de
 }
 
 .calendar .event.managed-schedule.manual{background:#59636e;color:#fff;border-left-color:#59636e}
+.calendar-workspace .calendar .event.done{
+ background:color-mix(in srgb,var(--completed-event-color,var(--schedule-charcoal)) 22%,var(--color-surface));
+ border-left-color:color-mix(in srgb,var(--completed-event-color,var(--schedule-charcoal)) 42%,var(--color-surface));
+ color:var(--color-text);text-decoration:line-through
+}
+.calendar .event.done.internal{--completed-event-color:var(--schedule-blue)}
+.calendar .event.done.external{--completed-event-color:var(--schedule-yellow)}
+.calendar .event.done.tour{--completed-event-color:var(--color-tour)}
+.calendar .event.done.managed-schedule.manual{--completed-event-color:#59636e}
+
 
 .dashboard-task-check{display:grid;flex:none;position:relative}
 .dashboard-task-check>*{grid-area:1/1}
