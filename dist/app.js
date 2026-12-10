@@ -793,7 +793,10 @@ function searchEquipment(input){
   workspace.querySelector('tbody').innerHTML=registryTableRows();
  }else{
   monthlyFilterMemory().internalSearch=query;
-  workspace.querySelector('tbody').innerHTML=internalProgressTableRows(internalProgressList());
+  const list=internalProgressList();
+  for(const body of workspace.querySelectorAll('tbody[data-internal-site]')){
+   body.innerHTML=internalProgressTableRows(list.filter(row=>internalProgressSite(row)===body.dataset.internalSite));
+  }
  }
  persist();
 }
@@ -936,8 +939,11 @@ function internalProgressHeader(key,label){return `<th><div class="registry-colu
 function internalProgressList(){
  return rows().filter(r=>matchesInternalProgressScope(r)&&equipmentMatchesQuery(r)&&internalProgressMatches(r)).sort((a,b)=>Number(complete(a))-Number(complete(b))||(internalSortKey==='date'?String(a.date||a.due||'9999-12-31').localeCompare(String(b.date||b.due||'9999-12-31')):String(equipmentValue(a,internalSortKey)||'').localeCompare(String(equipmentValue(b,internalSortKey)||''),'zh-Hant'))*internalSortDir||a.id.localeCompare(b.id,'zh-Hant'));
 }
+function internalProgressSite(row){
+ return equipmentSite(row)==='jingke-cleanroom'?'jingke-cleanroom':'main';
+}
 function internalProgressTableRows(list){
- return list.map(r=>`<tr class="${complete(r)?'finished':''}"><td>${esc(r.id)}</td><td class="progress-equipment-name">${esc(r.name)}</td><td>${esc(r.asset)||'—'}</td><td>${esc(r.unit)||'—'}</td><td>${esc(r.owner)||'—'}</td><td>${esc(r.due)||'—'}</td><td><button onclick="schedule('${r.key}',0)">${esc(r.date)||'設定日期'}</button></td></tr>`).join('')||'<tr><td colspan="7" class="empty">沒有符合條件的設備</td></tr>';
+ return list.map(r=>`<tr class="${complete(r)?'finished':''}"><td>${esc(r.id)}${equipmentSite(r)==='unassigned'?'<small class="internal-site-unassigned">尚未設定廠區</small>':''}</td><td class="progress-equipment-name">${esc(r.name)}</td><td>${esc(r.asset)||'—'}</td><td>${esc(r.unit)||'—'}</td><td>${esc(r.owner)||'—'}</td><td>${esc(r.due)||'—'}</td><td><button onclick="schedule('${r.key}',0)">${esc(r.date)||'設定日期'}</button></td></tr>`).join('')||'<tr><td colspan="7" class="empty">沒有符合條件的設備</td></tr>';
 }
 function renderInternalProgress(){
  let initialized=false;
@@ -947,7 +953,9 @@ function renderInternalProgress(){
  }
  if(initialized)persist();
  const list=internalProgressList();
- $('content').innerHTML=`<div class="internal-progress-workspace"><div class="toolbar">${registrySearch('內校進度')}</div><div class="tablewrap"><table class="internal-equipment-table"><colgroup><col style="width:11%"><col style="width:21%"><col style="width:13%"><col style="width:15%"><col style="width:12%"><col style="width:13%"><col style="width:15%"></colgroup><thead><tr><th>設備編號</th><th>設備名稱</th><th>資產編號</th>${internalProgressHeader('unit','保管單位')}${internalProgressHeader('owner','保管人')}<th>有效日期</th><th>預計校驗日</th></tr></thead><tbody>${internalProgressTableRows(list)}</tbody></table></div></div>`;
+ const sections=[['main','本廠設備'],['jingke-cleanroom','精科無塵室']].map(([site,title])=>`
+  <section class="internal-site-section"><h2 id="internal-site-${site}">${title}</h2><div class="tablewrap"><table class="internal-equipment-table" aria-labelledby="internal-site-${site}"><colgroup><col style="width:11%"><col style="width:21%"><col style="width:13%"><col style="width:15%"><col style="width:12%"><col style="width:13%"><col style="width:15%"></colgroup><thead><tr><th>設備編號</th><th>設備名稱</th><th>資產編號</th>${internalProgressHeader('unit','保管單位')}${internalProgressHeader('owner','保管人')}<th>有效日期</th><th>預計校驗日</th></tr></thead><tbody data-internal-site="${site}">${internalProgressTableRows(list.filter(row=>internalProgressSite(row)===site))}</tbody></table></div></section>`).join('');
+ $('content').innerHTML=`<div class="internal-progress-workspace"><div class="toolbar">${registrySearch('內校進度')}</div><div class="internal-site-sections">${sections}</div></div>`;
 }
 const externalProgressOpen=new Set();
 const externalDateViews=new Map();
