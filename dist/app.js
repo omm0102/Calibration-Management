@@ -319,7 +319,7 @@ const equipmentSiteCategories=[
 ];
 const equipmentSiteKey=row=>row.id?'id:'+row.id:'row:'+row.key;
 const equipmentSite=row=>db.settings.equipmentSites?.[equipmentSiteKey(row)]||'unassigned';
-let equipmentSiteSearch='',equipmentSiteFilter='';
+let equipmentSiteSearch='',equipmentSiteView='unassigned';
 function equipmentTypeCode(row){
  return String(row.id??'').trim().toUpperCase().match(/^([A-Z]+-\d{2})/)?.[1]||'';
 }
@@ -337,55 +337,79 @@ function equipmentManagementGroups(){
  }
  return groups;
 }
-function equipmentManagementRows(){
+function equipmentSiteOptions(category){
+ return equipmentSiteCategories.map(([value,label])=>`<option value="${value}" ${category===value?'selected':''}>${label}</option>`).join('');
+}
+function equipmentManagementTables(){
  const needle=equipmentSiteSearch.trim().toLocaleLowerCase(),canEdit=!window.Cloud||Cloud.isAdmin();
- const siteOptions=category=>equipmentSiteCategories.map(([value,label])=>`<option value="${value}" ${category===value?'selected':''}>${label}</option>`).join('');
  const groups=[...equipmentManagementGroups()].sort(([a],[b])=>a&&b?a.localeCompare(b,'en',{numeric:true}):Number(!a)-Number(!b));
- return groups.map(([code,records])=>{
-  const visible=records.filter(row=>
-   (!equipmentSiteFilter||equipmentSite(row)===equipmentSiteFilter)&&
-   [row.id,row.name,row.unit].some(value=>String(value??'').toLocaleLowerCase().includes(needle))
-  );
-  if(!visible.length)return '';
-  const count=visible.length===records.length?`${records.length} 台`:`顯示 ${visible.length} 台，共 ${records.length} 台`;
-  const groupControl=canEdit&&code?`<select aria-label="整組設定 ${esc(code)}（${records.length} 台）" data-equipment-type="${esc(code)}"><option value="">整組設定（${records.length} 台）</option>${siteOptions('')}</select>`:'';
-  const heading=`<tr class="equipment-type-heading"><th colspan="3">${esc(code)||'未識別設備種類'} <small>${count}</small></th><td>${groupControl}</td></tr>`;
-  return heading+visible.map(row=>{
-   const category=equipmentSite(row);
-   const control=canEdit
-    ?`<select aria-label="分類 ${esc([row.id,row.name].filter(Boolean).join(' '))}" data-equipment-key="${esc(equipmentSiteKey(row))}">${siteOptions(category)}</select>`
-    :esc(equipmentSiteCategories.find(([value])=>value===category)?.[1]);
-   return `<tr><td>${esc(row.id)||'—'}</td><td>${esc(row.name)||'—'}</td><td>${esc(row.unit)||'—'}</td><td>${control}</td></tr>`;
+ const assigned=equipmentSiteView==='assigned';
+ const categories=assigned?equipmentSiteCategories.filter(([value])=>value!=='unassigned'):[['unassigned','']];
+ return categories.map(([site,title])=>{
+  const rows=groups.map(([code,records])=>{
+   const inSite=records.filter(row=>equipmentSite(row)===site);
+   const visible=inSite.filter(row=>[row.id,row.name].some(value=>String(value??'').toLocaleLowerCase().includes(needle)));
+   if(!visible.length)return '';
+   const groupControl=canEdit&&!assigned&&code?`<select aria-label="整組設定 ${esc(code)}（${inSite.length} 台）" data-equipment-type="${esc(code)}"><option value="">整組設定（${inSite.length} 台）</option>${equipmentSiteOptions('')}</select>`:'';
+   const heading=`<tr class="equipment-type-heading"><th colspan="2"><div class="equipment-site-cell">${esc(code)||'未識別設備種類'}${groupControl}</div></th></tr>`;
+   return heading+visible.map(row=>{
+    const key=esc(equipmentSiteKey(row)),label=esc([row.id,row.name].filter(Boolean).join(' '));
+    let control='';
+    if(canEdit){
+     control=assigned
+      ?`<button type="button" class="registry-edit equipment-site-edit" aria-label="編輯分類 ${label}" title="編輯分類" data-edit-equipment-site="${key}">${registryActionIcons.edit}</button>`
+      :`<select aria-label="分類 ${label}" data-equipment-key="${key}">${equipmentSiteOptions(site)}</select>`;
+    }
+    return `<tr><td>${esc(row.id)||'—'}</td><td><div class="equipment-site-cell"><span>${esc(row.name)||'—'}</span>${control}</div></td></tr>`;
+   }).join('');
   }).join('');
- }).join('')||'<tr><td colspan="4" class="registry-empty">沒有符合條件的設備</td></tr>';
+  return `<section class="equipment-site-panel">${title?`<h2>${title}</h2>`:''}<div class="tablewrap"><table class="equipment-site-table" ${title?`aria-label="${title}"`:''}><thead><tr><th>設備編號</th><th>設備名稱</th></tr></thead><tbody>${rows||'<tr><td colspan="2" class="registry-empty">沒有符合條件的設備</td></tr>'}</tbody></table></div></section>`;
+ }).join('');
+}
+function updateEquipmentSites(keys,category){
+ if((window.Cloud&&!Cloud.isAdmin())||!equipmentSiteCategories.some(([value])=>value===category))return;
+ const settings=db.settings.equipmentSites??={};
+ for(const key of keys){
+  if(category==='unassigned')delete settings[key];
+  else settings[key]=category;
+ }
+ persist();
+ $('equipmentSiteRows').innerHTML=equipmentManagementTables();
 }
 function renderEquipmentManagement(){
- $('content').innerHTML=`<div class="vendor-info-workspace"><div class="toolbar">
-  <input id="equipmentSiteSearch" class="search vendor-info-search" aria-label="搜尋設備" placeholder="搜尋設備編號、名稱或保管單位" value="${esc(equipmentSiteSearch)}">
-  <select id="equipmentSiteFilter" aria-label="篩選廠區分類"><option value="">所有分類</option>${equipmentSiteCategories.map(([value,label])=>`<option value="${value}" ${value===equipmentSiteFilter?'selected':''}>${label}</option>`).join('')}</select>
- </div><div class="tablewrap"><table class="equipment-site-table"><thead><tr><th>設備編號</th><th>設備名稱</th><th>保管單位</th><th>廠區分類</th></tr></thead><tbody id="equipmentSiteRows">${equipmentManagementRows()}</tbody></table></div></div>`;
- const search=$('equipmentSiteSearch'),filter=$('equipmentSiteFilter'),body=$('equipmentSiteRows');
+ $('content').innerHTML=`<div class="equipment-site-workspace"><div class="toolbar">
+  <div class="tabs" role="group" aria-label="設備設定狀態">${[['unassigned','尚未設定'],['assigned','已設定']].map(([value,label])=>`<button type="button" class="${equipmentSiteView===value?'active':''}" aria-pressed="${equipmentSiteView===value}" data-site-view="${value}">${label}</button>`).join('')}</div>
+  <input id="equipmentSiteSearch" class="search vendor-info-search" aria-label="搜尋設備" placeholder="搜尋設備編號或名稱" value="${esc(equipmentSiteSearch)}">
+ </div><div id="equipmentSiteRows" class="${equipmentSiteView==='assigned'?'equipment-site-columns':''}">${equipmentManagementTables()}</div></div>`;
+ const search=$('equipmentSiteSearch'),body=$('equipmentSiteRows');
+ for(const button of $('content').querySelectorAll('[data-site-view]'))button.onclick=()=>{
+  equipmentSiteView=button.dataset.siteView;
+  renderEquipmentManagement();
+  $('content').querySelector('[aria-pressed="true"]').focus();
+ };
  search.oninput=event=>{
   if(event.isComposing)return;
   equipmentSiteSearch=search.value;
-  body.innerHTML=equipmentManagementRows();
+  body.innerHTML=equipmentManagementTables();
  };
  search.oncompositionend=search.oninput;
- filter.onchange=()=>{
-  equipmentSiteFilter=filter.value;
-  body.innerHTML=equipmentManagementRows();
- };
  body.onchange=event=>{
-  const {equipmentKey,equipmentType}=event.target.dataset,category=event.target.value;
-  if((!equipmentKey&&!equipmentType)||(window.Cloud&&!Cloud.isAdmin())||!equipmentSiteCategories.some(([value])=>value===category))return;
-  const keys=equipmentType?(equipmentManagementGroups().get(equipmentType)||[]).map(equipmentSiteKey):[equipmentKey];
-  const settings=db.settings.equipmentSites??={};
-  for(const key of keys){
-   if(category==='unassigned')delete settings[key];
-   else settings[key]=category;
-  }
-  persist();
-  if(equipmentType||equipmentSiteFilter)body.innerHTML=equipmentManagementRows();
+  const {equipmentKey,equipmentType}=event.target.dataset;
+  if(!equipmentKey&&!equipmentType)return;
+  const keys=equipmentType?(equipmentManagementGroups().get(equipmentType)||[])
+   .filter(row=>equipmentSite(row)==='unassigned').map(equipmentSiteKey):[equipmentKey];
+  updateEquipmentSites(keys,event.target.value);
+ };
+ body.onclick=event=>{
+  const button=event.target.closest('[data-edit-equipment-site]');
+  if(!button||(window.Cloud&&!Cloud.isAdmin()))return;
+  const key=button.dataset.editEquipmentSite;
+  const row=db.rows.find(row=>equipmentSiteKey(row)===key);
+  if(!row)return;
+  modal('編輯廠區分類',`<label class="field">${esc([row.id,row.name].filter(Boolean).join(' '))}<select id="editEquipmentSite">${equipmentSiteOptions(equipmentSite(row))}</select></label>`,()=>{
+   updateEquipmentSites([key],$('editEquipmentSite').value);
+   closeModal();
+  });
  };
 }
 function renderUserManagement(){
