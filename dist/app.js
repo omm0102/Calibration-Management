@@ -388,6 +388,43 @@ const cleanroomPlans=[
   [0,440,0,1160],[440,880,0,2960],[880,2160,0,3840]
  ]}
 ];
+// Column footprints measured on the original floor-plan PNGs.
+const cleanroomPillars={
+ '2F':[
+  [80,179,113,207],[198,179,231,207],[351,179,384,207],[505,179,538,207],[658,179,691,207],[806,182,825,197],
+  [80,333,113,360],[198,333,231,360],[351,337,384,357],[505,337,538,357],[658,333,691,360],[810,328,849,355],[908,328,946,355],[1033,328,1070,355],
+  [80,481,113,508],[198,481,231,508],[351,481,384,508],[505,481,538,508],[658,481,691,508],[811,481,849,508],[908,488,928,506],[1033,488,1052,524],
+  [80,640,113,663],[198,640,231,663],[351,640,384,663],[505,640,538,663],[658,644,679,665],[789,644,830,663],[908,644,928,664],[1033,644,1051,677],
+  [79,782,95,801],[198,782,212,801],[351,782,366,802],[505,782,520,802],[658,782,673,802],[812,785,829,802],[908,784,927,802],[1032,786,1051,802]
+ ],
+ '4F':[
+  [72,166,104,193],[185,166,217,193],[334,172,347,189],[475,172,494,188],[625,172,641,188],[768,171,786,189],
+  [72,314,104,341],[185,314,217,341],[331,318,365,338],[478,318,512,338],[631,314,662,340],[774,313,792,332],[866,318,886,333],[986,318,1003,334],
+  [72,457,104,484],[185,457,217,484],[332,457,364,484],[479,457,511,484],[630,457,662,483],[777,456,809,483],[866,465,885,480],[981,461,1003,476],
+  [72,610,104,633],[185,610,217,633],[332,610,364,633],[479,610,511,633],[624,614,648,634],[754,613,791,629],[866,613,887,628],[985,613,1003,629],
+  [70,748,84,767],[184,748,199,767],[332,748,347,767],[479,748,494,767],[626,748,642,767],[772,748,787,767],[866,748,886,767],[985,748,1003,767]
+ ]
+};
+function cleanroomGridRows(plan){
+ const rows=new Map(),[originX,originY]=plan.origin;
+ const scaleX=plan.span[0]/plan.width,scaleY=plan.span[1]/plan.height;
+ for(const [top,bottom,left,right] of plan.bands){
+  for(let y=top;y<bottom;y+=cleanroomCellSize){
+   const runs=rows.get(y)||[],minY=originY+y*scaleY,maxY=minY+cleanroomCellSize*scaleY;
+   const pillars=cleanroomPillars[plan.title].filter(([,t,,b])=>minY<b+1&&t-1<maxY);
+   for(let x=left;x<right;x+=cleanroomCellSize){
+    const minX=originX+x*scaleX,maxX=minX+cleanroomCellSize*scaleX;
+    if(pillars.some(([l,,r])=>minX<r+1&&l-1<maxX))continue;
+    const previous=runs.at(-1);
+    if(previous?.[1]===x)previous[1]+=cleanroomCellSize;
+    else runs.push([x,x+cleanroomCellSize]);
+   }
+   rows.set(y,runs);
+  }
+ }
+ return rows;
+}
+for(const plan of cleanroomPlans)plan.gridRows=cleanroomGridRows(plan);
 const cleanroomItemTypes=[['all','全部'],['machine','機台'],['workbench','工作桌'],['rack','料架']];
 const legacyCleanroomStructureTypes=new Set(['column','elevator']);
 let selectedCleanroomPlan=0,selectedCleanroomItemType='all',cleanroomDraft=null;
@@ -399,8 +436,8 @@ function cleanroomItemKey(item){
 function cleanroomCellLayers(plan,items,canPlace,deleting){
  const cells=[];
  if(canPlace){
-  for(const [top,bottom,left,right] of plan.bands){
-   for(let y=top;y<bottom;y+=cleanroomCellSize){
+  for(const [y,runs] of plan.gridRows){
+   for(const [left,right] of runs){
     for(let x=left;x<right;x+=cleanroomCellSize){
      cells.push(`<rect class="cleanroom-cell" data-x="${x}" data-y="${y}" x="${x}" y="${y}" width="${cleanroomCellSize}" height="${cleanroomCellSize}" tabindex="${cells.length?-1:0}" role="button" aria-label="第 ${y/cleanroomCellSize+1} 列，第 ${x/cleanroomCellSize+1} 欄"></rect>`);
     }
@@ -417,11 +454,12 @@ function cleanroomCellLayers(plan,items,canPlace,deleting){
  });
  return markers.join('')+cells.join('');
 }
-const cleanroomViews=new Map();
+let cleanroomView={x:0,y:0,zoom:1};
 function cleanroomViewBox(plan,view){
  return `${view.x} ${view.y} ${plan.imageWidth/view.zoom} ${plan.imageHeight/view.zoom}`;
 }
 function bindCleanroomViewport(map,plan,view){
+ const surface=map.closest('.cleanroom-plan');
  let pan=null;
  function update(x,y,zoom){
   const width=plan.imageWidth/zoom,height=plan.imageHeight/zoom;
@@ -430,8 +468,8 @@ function bindCleanroomViewport(map,plan,view){
   view.zoom=zoom;
   map.setAttribute('viewBox',cleanroomViewBox(plan,view));
  }
- map.addEventListener('wheel',event=>{
-  if(!event.altKey||!event.deltaY)return;
+ surface.addEventListener('wheel',event=>{
+  if(pan||!event.altKey||!event.deltaY)return;
   event.preventDefault();
   const step=event.deltaMode===1?16:event.deltaMode===2?map.clientHeight:1;
   const delta=Math.max(-240,Math.min(240,event.deltaY*step));
@@ -441,30 +479,29 @@ function bindCleanroomViewport(map,plan,view){
   const ratio=view.zoom/zoom;
   update(cursor.x+(view.x-cursor.x)*ratio,cursor.y+(view.y-cursor.y)*ratio,zoom);
  },{passive:false});
- map.addEventListener('contextmenu',event=>event.preventDefault());
- map.addEventListener('pointerdown',event=>{
+ surface.addEventListener('contextmenu',event=>event.preventDefault());
+ surface.addEventListener('pointerdown',event=>{
   if(event.button!==2||!event.isPrimary)return;
   event.preventDefault();
   const inverse=map.getScreenCTM().inverse();
   pan={id:event.pointerId,inverse,start:new DOMPoint(event.clientX,event.clientY).matrixTransform(inverse),x:view.x,y:view.y};
-  map.setPointerCapture(event.pointerId);
-  map.classList.add('is-panning');
+  surface.setPointerCapture(event.pointerId);
+  surface.classList.add('is-panning');
  });
- map.addEventListener('pointermove',event=>{
+ surface.addEventListener('pointermove',event=>{
   if(pan?.id!==event.pointerId)return;
   const cursor=new DOMPoint(event.clientX,event.clientY).matrixTransform(pan.inverse);
   update(pan.x+pan.start.x-cursor.x,pan.y+pan.start.y-cursor.y,view.zoom);
  });
- map.addEventListener('lostpointercapture',event=>{
+ surface.addEventListener('lostpointercapture',event=>{
   if(pan?.id!==event.pointerId)return;
   pan=null;
-  map.classList.remove('is-panning');
+  surface.classList.remove('is-panning');
  });
 }
 function renderCleanroomPlans(){
  const plan=cleanroomPlans[selectedCleanroomPlan];
- if(!cleanroomViews.has(plan.title))cleanroomViews.set(plan.title,{x:0,y:0,zoom:1});
- const view=cleanroomViews.get(plan.title),viewBox=cleanroomViewBox(plan,view);
+ const view=cleanroomView,viewBox=cleanroomViewBox(plan,view);
  const transform=`translate(${plan.origin.join(' ')}) scale(${plan.span[0]/plan.width} ${plan.span[1]/plan.height})`;
  const specificType=selectedCleanroomItemType!=='all';
  const editing=canEditCleanroom()&&cleanroomDraft!==null;
@@ -487,7 +524,7 @@ function renderCleanroomPlans(){
    <image href="${plan.src}" width="${plan.imageWidth}" height="${plan.imageHeight}"/>
    <g id="cleanroomGridLayer" transform="${transform}">
     <defs><pattern id="cleanroomPlacementGrid" width="${cleanroomCellSize}" height="${cleanroomCellSize}" patternUnits="userSpaceOnUse"><path d="M0 0 H${cleanroomCellSize} M0 0 V${cleanroomCellSize}" class="cleanroom-grid-line"/></pattern></defs>
-    ${plan.bands.map(([top,bottom,left,right])=>`<rect x="${left}" y="${top}" width="${right-left}" height="${bottom-top}" fill="url(#cleanroomPlacementGrid)" pointer-events="none"/>`).join('')}
+    ${[...plan.gridRows].flatMap(([y,runs])=>runs.map(([left,right])=>`<rect class="cleanroom-grid-run" x="${left}" y="${y}" width="${right-left}" height="${cleanroomCellSize}" fill="url(#cleanroomPlacementGrid)" pointer-events="none"/>`)).join('')}
     ${cleanroomCellLayers(plan,items,canPlace,deleting)}
     ${canPlace?'<rect id="cleanroomSelection" class="cleanroom-selection" visibility="hidden"/>':''}
    </g>
@@ -502,7 +539,9 @@ function renderCleanroomPlans(){
   $('cleanroomItemType').focus();
  };
  for(const button of $('content').querySelectorAll('[data-cleanroom-plan]'))button.onclick=()=>{
-  selectedCleanroomPlan=Number(button.dataset.cleanroomPlan);
+  const nextPlan=Number(button.dataset.cleanroomPlan);
+  if(nextPlan!==selectedCleanroomPlan)cleanroomView={x:0,y:0,zoom:1};
+  selectedCleanroomPlan=nextPlan;
   if(cleanroomDraft)cleanroomDraft.deleting=false;
   renderCleanroomPlans();
   $('content').querySelector('[data-cleanroom-plan][aria-pressed="true"]').focus();
@@ -572,7 +611,7 @@ function renderCleanroomPlans(){
  }
  function isInside(area){
   for(let y=area.y;y<area.y+area.height;y+=cleanroomCellSize){
-   if(!plan.bands.some(([top,bottom,left,right])=>y>=top&&y<bottom&&area.x>=left&&area.x+area.width<=right))return false;
+   if(!plan.gridRows.get(y)?.some(([left,right])=>area.x>=left&&area.x+area.width<=right))return false;
   }
   return true;
  }
