@@ -1,3 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 3935.020 2184.200">
-<path d="M0 0 H687.941 V87.067 H1207.801 V157.067 H1236.785 V419.067 H3271.160 V945.333 H3875.020 V1388.733 H3364.102 V1677.067 H2450.438 V1809.200 H952.848 V2124.200 H0 Z" fill="#eef3f8" stroke="#26313b" stroke-width="7" stroke-linejoin="miter"/>
+<defs>
+  <pattern id="floor-grid" width="110" height="110" patternUnits="userSpaceOnUse">
+    <rect width="110" height="110" fill="#eef3f8"/>
+    <path d="M0 0 H110 M0 0 V110" fill="none" stroke="#a8b8cb" stroke-width="4"/>
+  </pattern>
+</defs>
+<path d="M0 0 H687.941 V87.067 H1207.801 V157.067 H1236.785 V419.067 H3271.160 V945.333 H3875.020 V1388.733 H3364.102 V1677.067 H2450.438 V1809.200 H952.848 V2124.200 H0 Z" fill="url(#floor-grid)" stroke="#26313b" stroke-width="7" stroke-linejoin="miter"/>
 </svg>
