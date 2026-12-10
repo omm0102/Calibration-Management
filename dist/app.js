@@ -379,8 +379,8 @@ function updateEquipmentSites(keys,category){
  $('equipmentSiteRows').innerHTML=equipmentManagementPanels();
 }
 const cleanroomPlans=[
- ['精科OB-P2_202607','cleanroom-p2.svg?v=5'],
- ['精科OB-P4_202607','cleanroom-p4-closed.svg?v=6']
+ ['2F','cleanroom-p2.svg?v=5'],
+ ['4F','cleanroom-p4-closed.svg?v=6']
 ];
 let selectedCleanroomPlan=0;
 function renderCleanroomPlans(){
