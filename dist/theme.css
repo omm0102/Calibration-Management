@@ -884,14 +884,13 @@ body:is(.app-shell,.report-shell) :is(#content,#dialog,.controls) button:is(.reg
 
 .dashboard-rebuilt .dashboard-notice-list{max-height:none;grid-auto-rows:max-content}
 .dashboard-notice-row{
- --notice-color:var(--color-muted);
+ --notice-color:var(--schedule-red);
+ color:var(--notice-color);font-weight:700;
  padding:10px 12px;border-bottom:1px solid var(--color-border);
  border-inline-start:4px solid var(--notice-color);
  background:color-mix(in srgb,var(--notice-color) 13%,var(--color-surface));
  overflow-wrap:anywhere
 }
-.dashboard-notice-row.is-medium{--notice-color:var(--schedule-yellow)}
-.dashboard-notice-row.is-urgent{--notice-color:var(--schedule-red)}
 
 .calibration-reminders-table{table-layout:auto;min-width:900px}
 .calibration-reminders-table th:nth-child(n){width:auto}
