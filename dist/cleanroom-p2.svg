@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 3660 1820">
 <defs>
-  <pattern id="floor-grid" width="80" height="80" patternUnits="userSpaceOnUse">
-    <rect width="80" height="80" fill="#eef3f8"/>
-    <path d="M0 0 H80 M0 0 V80" fill="none" stroke="#a8b8cb" stroke-width="5"/>
+  <pattern id="floor-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+    <rect width="40" height="40" fill="#eef3f8"/>
+    <path d="M0 0 H40 M0 0 V40" fill="none" stroke="#a8b8cb" stroke-width="4"/>
   </pattern>
 </defs>
 <path d="M0 0 H560 V80 H1120 V0 H1280 V160 H2720 V560 H3600 V1760 H3120 V1360 H2080 V1520 H800 V1760 H0 Z" fill="url(#floor-grid)"/>

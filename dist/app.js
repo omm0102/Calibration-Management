@@ -378,13 +378,14 @@ function updateEquipmentSites(keys,category){
  persist();
  $('equipmentSiteRows').innerHTML=equipmentManagementPanels();
 }
-const cleanroomCellSize=80;
+const cleanroomCellSize=40;
+const legacyCleanroomItemSize=80;
 const cleanroomPlans=[
- {title:'2F',src:'cleanroom-p2.svg?v=5',width:3600,height:1760,bands:[
+ {title:'2F',src:'cleanroom-p2.svg?v=6',width:3600,height:1760,bands:[
   [0,80,0,560],[0,80,1120,1280],[80,160,0,1280],[160,560,0,2720],[560,1360,0,3600],
   [1360,1520,0,2080],[1360,1760,3120,3600],[1520,1760,0,800]
  ]},
- {title:'4F',src:'cleanroom-p4-closed.svg?v=6',width:3840,height:2160,bands:[
+ {title:'4F',src:'cleanroom-p4-closed.svg?v=7',width:3840,height:2160,bands:[
   [0,80,0,720],[80,160,0,1200],[160,400,0,1280],[400,960,0,3280],[960,1360,0,3840],
   [1360,1680,0,3360],[1680,1840,0,2480],[1840,2160,0,960]
  ]}
@@ -395,7 +396,7 @@ let selectedCleanroomPlan=0,selectedCleanroomItemType='all',cleanroomDraft=null;
 function canEditCleanroom(){return !window.Cloud||Cloud.isAdmin()}
 function cleanroomItems(){return db.settings.cleanroomItems||[]}
 function cleanroomItemKey(item){
- return JSON.stringify([item.floor,item.type,item.equipmentId,item.x,item.y,item.width??cleanroomCellSize,item.height??cleanroomCellSize]);
+ return JSON.stringify([item.floor,item.type,item.equipmentId,item.x,item.y,item.width??legacyCleanroomItemSize,item.height??legacyCleanroomItemSize]);
 }
 function cleanroomCellLayers(plan,items,canPlace,deleting){
  const cells=[];
@@ -411,7 +412,7 @@ function cleanroomCellLayers(plan,items,canPlace,deleting){
  const markers=items.map((item,index)=>{
   if(selectedCleanroomItemType!=='all'&&item.type!==selectedCleanroomItemType)return '';
   const type=cleanroomItemTypes.find(([value])=>value===item.type)?.[1];
-  const width=item.width??cleanroomCellSize,height=item.height??cleanroomCellSize;
+  const width=item.width??legacyCleanroomItemSize,height=item.height??legacyCleanroomItemSize;
   const squeeze=item.equipmentId.length*10>width-10?`textLength="${width-10}" lengthAdjust="spacingAndGlyphs"`:'';
   const deleteControl=deleting?` data-delete-item="${index}" role="button" tabindex="0" aria-label="刪除 ${esc(item.equipmentId)}"`:'';
   return `<g class="cleanroom-marker" data-kind="${esc(item.type)}"${deleteControl}><title>${esc(type)} · ${esc(item.equipmentId)}</title><rect x="${item.x+3}" y="${item.y+3}" width="${width-6}" height="${height-6}" rx="5"/><text x="${item.x+width/2}" y="${item.y+height/2}" ${squeeze}>${esc(item.equipmentId)}</text></g>`;
@@ -422,7 +423,7 @@ function renderCleanroomPlans(){
  const plan=cleanroomPlans[selectedCleanroomPlan],viewBox=`-30 -30 ${plan.width+60} ${plan.height+60}`;
  const specificType=selectedCleanroomItemType!=='all',fixed=fixedCleanroomTypes.has(selectedCleanroomItemType);
  const editing=canEditCleanroom()&&cleanroomDraft!==null;
- const canDelete=editing&&specificType&&!fixed,deleting=canDelete&&cleanroomDraft.deleting;
+ const canDelete=editing&&specificType,deleting=canDelete&&cleanroomDraft.deleting;
  const canPlace=editing&&specificType&&!deleting;
  const saved=cleanroomItems().filter(item=>!editing||!cleanroomDraft.removed.has(cleanroomItemKey(item)));
  const items=[...saved,...(editing?cleanroomDraft.added:[])].filter(item=>item.floor===plan.title);
@@ -458,8 +459,8 @@ function renderCleanroomPlans(){
  };
  function collides(item,existing){
   return existing.floor===item.floor&&
-   item.x<existing.x+(existing.width??cleanroomCellSize)&&existing.x<item.x+(item.width??cleanroomCellSize)&&
-   item.y<existing.y+(existing.height??cleanroomCellSize)&&existing.y<item.y+(item.height??cleanroomCellSize);
+   item.x<existing.x+(existing.width??legacyCleanroomItemSize)&&existing.x<item.x+(item.width??legacyCleanroomItemSize)&&
+   item.y<existing.y+(existing.height??legacyCleanroomItemSize)&&existing.y<item.y+(item.height??legacyCleanroomItemSize);
  }
  const edit=$('cleanroomEdit'),input=$('cleanroomEquipmentId');
  if(edit)edit.onclick=()=>{
@@ -495,7 +496,7 @@ function renderCleanroomPlans(){
    const marker=target.closest('[data-delete-item]');
    if(!marker||!canEditCleanroom())return;
    const item=items[Number(marker.dataset.deleteItem)];
-   if(!item||fixedCleanroomTypes.has(item.type))return;
+   if(!item)return;
    const draftIndex=cleanroomDraft.added.indexOf(item);
    if(draftIndex>=0)cleanroomDraft.added.splice(draftIndex,1);
    else cleanroomDraft.removed.add(cleanroomItemKey(item));
