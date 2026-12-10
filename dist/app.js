@@ -92,7 +92,9 @@ function dashboardNoticeRows(currentDay){
   if(!['overdue','active'].includes(status))continue;
   notices.push({
    priority:status==='overdue'?'urgent':'medium',
-   label:`${row.id} ${row.name}｜${status==='overdue'?'外校已逾期':'請安排外校'}${row.due?'（有效日期 '+row.due+'）':''}${reminder.notes?' · '+reminder.notes:''}`
+   label:status==='overdue'
+    ?`${row.id} ${row.name}｜外校已逾期${row.due?'（有效日期 '+row.due+'）':''}${reminder.notes?' · '+reminder.notes:''}`
+    :`${row.id} ${row.name} 需提早安排外校`
   });
  }
  const priorityOrder={urgent:0,medium:1,low:2};
