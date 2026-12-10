@@ -791,7 +791,8 @@ body.app-shell .dashboard-task-link:hover{
 }
 
 body.app-shell:is([data-page="calendar"],[data-page="registry"]) :is(.calendar-workspace,.registry-workspace,#dialog) button:enabled:not(:where(.registry-workspace thead button)):hover,
-body.app-shell .vendor-info-workspace .toolbar>button.primary:enabled:hover{
+body.app-shell .vendor-info-workspace .toolbar>button.primary:enabled:hover,
+body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-notice-list button:hover{
  background:var(--color-surface);border-color:var(--color-border);
  box-shadow:3px 3px 0 var(--color-primary);transform:translate(-2px,-2px)
 }
@@ -805,13 +806,15 @@ body.app-shell:is([data-page="calendar"],[data-page="registry"]) #dialog .modal-
 }
 @media(prefers-reduced-motion:no-preference){
  body.app-shell:is([data-page="calendar"],[data-page="registry"]) :is(.calendar-workspace,.registry-workspace,#dialog) button:not(:where(.registry-workspace thead button)),
- body.app-shell .vendor-info-workspace .toolbar>button.primary{
+ body.app-shell .vendor-info-workspace .toolbar>button.primary,
+ body.app-shell .dashboard-notice-list button{
   transition:transform .2s ease,box-shadow .2s ease
  }
 }
 @media(prefers-reduced-motion:reduce){
  body.app-shell:is([data-page="calendar"],[data-page="registry"]) :is(.calendar-workspace,.registry-workspace,#dialog) button:enabled:not(:where(.registry-workspace thead button)):hover,
- body.app-shell .vendor-info-workspace .toolbar>button.primary:enabled:hover{transform:none}
+ body.app-shell .vendor-info-workspace .toolbar>button.primary:enabled:hover,
+ body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-notice-list button:hover{transform:none}
 }
 
 .calendar .event.managed-schedule.manual{background:#59636e;color:#fff;border-left-color:#59636e}
@@ -883,10 +886,11 @@ body:is(.app-shell,.report-shell) :is(#content,#dialog,.controls) button:is(.reg
 body:is(.app-shell,.report-shell) :is(#content,#dialog,.controls) button:is(.registry-delete,.report-delete-icon,.detail-icon[title="刪除"],.todo-edit-actions>button[title="刪除"]):enabled:hover{color:var(--color-danger)}
 
 .dashboard-rebuilt .dashboard-notice-list{max-height:none;grid-auto-rows:max-content}
-.dashboard-notice-row{
+body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-notice-list button.dashboard-notice-row{
  --notice-color:var(--schedule-red);
+ width:100%;text-align:left;white-space:normal;cursor:pointer;
  color:var(--notice-color);font-weight:700;
- padding:10px 12px;border-bottom:1px solid var(--color-border);
+ padding:10px 12px;border:1px solid var(--color-border);
  border-inline-start:4px solid var(--notice-color);
  background:color-mix(in srgb,var(--notice-color) 13%,var(--color-surface));
  overflow-wrap:anywhere

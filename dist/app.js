@@ -81,16 +81,22 @@ function formatNoticeMonth(month){
  return /^\d{4}-(0[1-9]|1[0-2])$/.test(month)?month.replace('-',' / '):month||'未指定月份';
 }
 function missingExternalVendorNotice(){return missingExternalVendorMonths().map(formatNoticeMonth).join('、')+' 外校設備未填寫廠商'}
+function openNoticeRegistry(targetMonth){
+ month=targetMonth;
+ tab='外校／遊校';
+ go('registry');
+}
 function dashboardNoticeRows(currentDay){
  const currentMonth=currentDay.slice(0,7);
  const notices=missingExternalVendorMonths().map(month=>{
   const validMonth=/^\d{4}-(0[1-9]|1[0-2])$/.test(month);
   const priority=validMonth&&month<currentMonth?'urgent':month===currentMonth?'medium':'low';
-  return {priority,label:formatNoticeMonth(month)+' 外校設備未填寫廠商'};
+  return {month,priority,label:formatNoticeMonth(month)+' 外校設備未填寫廠商'};
  });
  for(const {reminder,row,status} of calibrationReminderEntries(currentDay)){
   if(!['overdue','active'].includes(status))continue;
   notices.push({
+   month:row.month,
    priority:status==='overdue'?'urgent':'medium',
    label:status==='overdue'
     ?`${row.id} ${row.name}｜外校已逾期${row.due?'（有效日期 '+row.due+'）':''}${reminder.notes?' · '+reminder.notes:''}`
@@ -100,8 +106,8 @@ function dashboardNoticeRows(currentDay){
  const priorityOrder={urgent:0,medium:1,low:2};
  notices.sort((a,b)=>priorityOrder[a.priority]-priorityOrder[b.priority]);
  const priorityLabels={urgent:'緊急，已逾期',medium:'中等優先',low:'不緊急'};
- return notices.length?`<ul class="dashboard-list dashboard-notice-list">${notices.map(({label,priority})=>
-  `<li class="dashboard-notice-row is-${priority}" title="${priorityLabels[priority]}">${esc(label)}</li>`
+ return notices.length?`<ul class="dashboard-list dashboard-notice-list">${notices.map(({month,label,priority})=>
+  `<li><button type="button" class="dashboard-notice-row is-${priority}" title="${priorityLabels[priority]}" data-month="${esc(month)}" onclick="openNoticeRegistry(this.dataset.month)">${esc(label)}</button></li>`
  ).join('')}</ul>`:'';
 }
 function sidebarIcon(id){
