@@ -382,12 +382,10 @@ const cleanroomCellSize=40;
 const legacyCleanroomItemSize=80;
 const cleanroomPlans=[
  {title:'2F',src:'cleanroom-2f-layout.png',imageWidth:1165,imageHeight:861,origin:[42,44],span:[1038,755],width:3600,height:1760,bands:[
-  [0,80,0,560],[0,80,1120,1280],[80,160,0,1280],[160,560,0,2720],[560,1360,0,3600],
-  [1360,1520,0,2080],[1360,1760,3120,3600],[1520,1760,0,800]
+  [0,280,0,1200],[280,640,0,2800],[640,1760,0,3600]
  ]},
  {title:'4F',src:'cleanroom-4f-layout.png?v=2',imageWidth:1059,imageHeight:807,origin:[35,36],span:[966,728],width:3840,height:2160,bands:[
-  [0,80,0,720],[80,160,0,1200],[160,400,0,1280],[400,960,0,3280],[960,1360,0,3840],
-  [1360,1680,0,3360],[1680,1840,0,2480],[1840,2160,0,960]
+  [0,440,0,1160],[440,880,0,2960],[880,2160,0,3840]
  ]}
 ];
 const cleanroomItemTypes=[['all','全部'],['machine','機台'],['workbench','工作桌'],['rack','料架']];
@@ -442,8 +440,8 @@ function renderCleanroomPlans(){
   <figure class="cleanroom-plan"><svg id="cleanroomMap" viewBox="${viewBox}" role="${canPlace||deleting?'group':'img'}" aria-label="${plan.title} 平面外框">
    <image href="${plan.src}" width="${plan.imageWidth}" height="${plan.imageHeight}"/>
    <g id="cleanroomGridLayer" transform="${transform}">
-    ${canPlace?`<defs><pattern id="cleanroomPlacementGrid" width="${cleanroomCellSize}" height="${cleanroomCellSize}" patternUnits="userSpaceOnUse"><path d="M0 0 H${cleanroomCellSize} M0 0 V${cleanroomCellSize}" class="cleanroom-grid-line"/></pattern></defs>
-    ${plan.bands.map(([top,bottom,left,right])=>`<rect x="${left}" y="${top}" width="${right-left}" height="${bottom-top}" fill="url(#cleanroomPlacementGrid)" pointer-events="none"/>`).join('')}`:''}
+    <defs><pattern id="cleanroomPlacementGrid" width="${cleanroomCellSize}" height="${cleanroomCellSize}" patternUnits="userSpaceOnUse"><path d="M0 0 H${cleanroomCellSize} M0 0 V${cleanroomCellSize}" class="cleanroom-grid-line"/></pattern></defs>
+    ${plan.bands.map(([top,bottom,left,right])=>`<rect x="${left}" y="${top}" width="${right-left}" height="${bottom-top}" fill="url(#cleanroomPlacementGrid)" pointer-events="none"/>`).join('')}
     ${cleanroomCellLayers(plan,items,canPlace,deleting)}
     ${canPlace?'<rect id="cleanroomSelection" class="cleanroom-selection" visibility="hidden"/>':''}
    </g>
