@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10), today=()=>iso(new Date()), add=(s,n)=>{let d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return iso(d)}, uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
 const KEY='aming-calibration-demo-v1';let page='dashboard',month=today().slice(0,7),tab='內校',query='',status='all',offset=0,calendarMonth='',selectedWeek=false;
-const nav=[['量測設備校驗管理',[['dashboard','總覽儀表板','▦'],['calendar','行事曆','▦'],['registry','設備管理清冊','▤'],['report','設備管理月報','▧']]],['外校管理',[['external','外校進度','◷'],['vendors','外校廠商資訊','▤'],['reminders','設備校驗通知','']]],['內校管理',[['internal','內校進度','◴']]],['其他功能',[['users','使用者管理',''],['import','資料匯入管理','↥']]]];
+const nav=[['量測設備校驗管理',[['dashboard','總覽儀表板','▦'],['calendar','行事曆','▦'],['registry','設備管理清冊','▤'],['report','設備管理月報','▧']]],['外校管理',[['external','外校進度','◷'],['vendors','外校廠商資訊','▤'],['reminders','設備校驗通知','']]],['內校管理',[['internal','內校進度','◴']]],['其他功能',[['users','使用者管理',''],['equipment','設備管理',''],['import','資料匯入管理','↥']]]];
 const SAMPLE_VERSION='real-20261022';
 function seed(){
  const rows=structuredClone(CALIBRATION_SAMPLE).map(r=>({...r,key:uid()}));
@@ -120,6 +120,7 @@ function sidebarIcon(id){
   vendors:'<path d="M3 30h26M7 30V9h18v21M11 9V3h10v6M11 14h2m6 0h2m-10 5h2m6 0h2M13 30v-6h6v6"/>',
   reminders:'<path d="M16 4v3M6 24h20l-3-4v-6a7 7 0 0 0-14 0v6zm7 4a3 3 0 0 0 6 0M5 14a11 11 0 0 1 4-8m18 8a11 11 0 0 0-4-8"/>',
   users:'<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M22 15h4l.9 3 2.7-.9 2 3.3-2.2 2.1.1 1.8 2.1 1.8-2 3.4-2.7-.8L26 32h-4l-.8-3.3-2.8.8-2-3.4 2.2-1.8v-1.8l-2.2-2.1 2-3.3 2.8.9zM24 19.6a3.9 3.9 0 1 0 0 7.8 3.9 3.9 0 0 0 0-7.8z"/><ellipse fill="currentColor" stroke="none" cx="13" cy="7.5" rx="7.6" ry="7.5"/><path fill="currentColor" stroke="none" d="M.5 26c1.5-6.2 4.6-9.1 10.5-9.1h4c1.8 0 2.1.5 1.3 1.8-1.8 2.9-2.7 5.8-2.1 9 .2 1-.2 1.4-1.6 1.4-4 0-8.1-.4-11.1-1C.4 27.8.1 27 .5 26z"/>',
+  equipment:'<path d="M3 3h6v15l-3 7-3-7zM13 3h6v18l-3 8-3-8zM23 3h6v13l-3 7-3-7zM3 10h6m4 2h6m4-3h6M3 15h6m4 2h6m4-3h6"/>',
   import:'<path d="M16 20V4M9 11l7-7 7 7M4 21v8h24v-8"/>',
  };
  return `<svg class="sidebar-icon" viewBox="0 0 32 32" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shapes[id==='external'?'internal':id]||''}</svg>`;
@@ -313,6 +314,57 @@ const registryActionIcons={
  edit:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 5 5M3 21l5-1 13-13a2.1 2.1 0 0 0-5-5L3 15z"/><path d="m3 15 5 5"/></svg>',
  delete:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>'
 };
+const equipmentSiteCategories=[
+ ['main','本廠設備'],['main-cleanroom','本廠無塵室'],['jingke-cleanroom','精科無塵室'],['unassigned','尚未分類']
+];
+const equipmentSiteKey=row=>row.id?'id:'+row.id:'row:'+row.key;
+const equipmentSite=row=>db.settings.equipmentSites?.[equipmentSiteKey(row)]||'unassigned';
+let equipmentSiteSearch='',equipmentSiteFilter='';
+function equipmentManagementRows(){
+ const equipment=new Map();
+ for(const row of db.rows){
+  const key=equipmentSiteKey(row),previous=equipment.get(key);
+  if(!previous||row.month>=previous.month)equipment.set(key,row);
+ }
+ const needle=equipmentSiteSearch.trim().toLocaleLowerCase(),canEdit=!window.Cloud||Cloud.isAdmin();
+ const records=[...equipment.values()].filter(row=>
+  (!equipmentSiteFilter||equipmentSite(row)===equipmentSiteFilter)&&
+  [row.id,row.name,row.unit].some(value=>String(value??'').toLocaleLowerCase().includes(needle))
+ ).sort((a,b)=>String(a.id??'').localeCompare(String(b.id??''),'zh-Hant',{numeric:true}));
+ return records.map(row=>{
+  const category=equipmentSite(row);
+  const control=canEdit
+   ?`<select aria-label="分類 ${esc([row.id,row.name].filter(Boolean).join(' '))}" data-equipment-key="${esc(equipmentSiteKey(row))}">${equipmentSiteCategories.map(([value,label])=>`<option value="${value}" ${category===value?'selected':''}>${label}</option>`).join('')}</select>`
+   :esc(equipmentSiteCategories.find(([value])=>value===category)?.[1]);
+  return `<tr><td>${esc(row.id)||'—'}</td><td>${esc(row.name)||'—'}</td><td>${esc(row.unit)||'—'}</td><td>${control}</td></tr>`;
+ }).join('')||'<tr><td colspan="4" class="registry-empty">沒有符合條件的設備</td></tr>';
+}
+function renderEquipmentManagement(){
+ $('content').innerHTML=`<div class="vendor-info-workspace"><div class="toolbar">
+  <input id="equipmentSiteSearch" class="search vendor-info-search" aria-label="搜尋設備" placeholder="搜尋設備編號、名稱或保管單位" value="${esc(equipmentSiteSearch)}">
+  <select id="equipmentSiteFilter" aria-label="篩選廠區分類"><option value="">所有分類</option>${equipmentSiteCategories.map(([value,label])=>`<option value="${value}" ${value===equipmentSiteFilter?'selected':''}>${label}</option>`).join('')}</select>
+ </div><div class="tablewrap"><table class="equipment-site-table"><thead><tr><th>設備編號</th><th>設備名稱</th><th>保管單位</th><th>廠區分類</th></tr></thead><tbody id="equipmentSiteRows">${equipmentManagementRows()}</tbody></table></div></div>`;
+ const search=$('equipmentSiteSearch'),filter=$('equipmentSiteFilter'),body=$('equipmentSiteRows');
+ search.oninput=event=>{
+  if(event.isComposing)return;
+  equipmentSiteSearch=search.value;
+  body.innerHTML=equipmentManagementRows();
+ };
+ search.oncompositionend=search.oninput;
+ filter.onchange=()=>{
+  equipmentSiteFilter=filter.value;
+  body.innerHTML=equipmentManagementRows();
+ };
+ body.onchange=event=>{
+  const {equipmentKey}=event.target.dataset,category=event.target.value;
+  if(!equipmentKey||(window.Cloud&&!Cloud.isAdmin())||!equipmentSiteCategories.some(([value])=>value===category))return;
+  const settings=db.settings.equipmentSites??={};
+  if(category==='unassigned')delete settings[equipmentKey];
+  else settings[equipmentKey]=category;
+  persist();
+  if(equipmentSiteFilter)body.innerHTML=equipmentManagementRows();
+ };
+}
 function renderUserManagement(){
  const content=$('content');
  content.innerHTML=`<section class="panel"><div class="toolbar"><h2>帳號與權限</h2><span class="spacer"></span><button id="addCalibrationUser" class="primary" type="button">新增使用者</button></div><p id="calibrationUsersStatus" role="status">載入帳號中…</p><div id="calibrationUsersTable" class="tablewrap"></div></section>`;
@@ -384,7 +436,7 @@ async function submitCalibrationUser(form,action){
  }catch(error){if(form.isConnected)form.querySelector('[data-user-error]').textContent=Cloud.userManagementError(error)}
  finally{button.disabled=false}
 }
-function renderPage(){const showUserManagement=canManageUsers();if(page==='users'&&!showUserManagement)page='dashboard';const previousNavRect=$('nav').querySelector('button.active')?.getBoundingClientRect();document.body.dataset.page=page;closeRegistryFilter();let ms=months();if(!['report','dashboard','vendors','reminders','users'].includes(page)&&!ms.includes(month))month=ms.includes(today().slice(0,7))?today().slice(0,7):ms.at(-1)||'';if(filterMemoryMonth!==month){saveMonthlyFilters();loadMonthlyFilters()}$('nav').innerHTML=nav.map(([g,items])=>`<div class="navgroup"><label>${g}</label>${items.filter(([id])=>id!=='users'||showUserManagement).map(([id,t])=>`<button class="${page===id?'active':''} ${id==='registry'?'registry-nav-button':''}" aria-label="${esc(t)}" data-tooltip="${esc(t)}" ${page===id?'aria-current="page"':''} onclick="go('${id}')">${sidebarIcon(id)}<span class="sidebar-label">${t}</span>${id==='registry'&&hasMissingExternalVendor()?`<span class="registry-warning-badge" role="img" aria-label="${esc(missingExternalVendorNotice())}" title="${esc(missingExternalVendorNotice())}">!!!</span>`:''}</button>`).join('')}</div>`).join('');updateSidebarIndicator(previousNavRect);$('title').textContent=nav.flatMap(n=>n[1]).find(n=>n[0]===page)[1];if(page==='registry'&&hasMissingRegistryData())$('title').insertAdjacentHTML('beforeend',titleWarning('本月外校設備未填寫廠商'));$('monthbox').innerHTML=page==='dashboard'?'':!['calendar','import','registry','report','external','internal','vendors','reminders','users'].includes(page)?`<select onchange="month=this.value;render()" ${ms.length?'':'disabled'}>${[...new Set([...ms,month])].filter(Boolean).sort().map(m=>`<option ${m===month?'selected':''}>${m}</option>`).join('')}</select>`:'';({dashboard:renderDashboard,calendar:renderCalendar,registry:renderRegistry,external:renderProgress,internal:renderProgress,vendors:renderVendorInfo,reminders:renderCalibrationReminders,users:renderUserManagement,report:renderReport,import:renderImport}[page])()}
+function renderPage(){const showUserManagement=canManageUsers();if(page==='users'&&!showUserManagement)page='dashboard';const previousNavRect=$('nav').querySelector('button.active')?.getBoundingClientRect();document.body.dataset.page=page;closeRegistryFilter();let ms=months();if(!['report','dashboard','vendors','reminders','users','equipment'].includes(page)&&!ms.includes(month))month=ms.includes(today().slice(0,7))?today().slice(0,7):ms.at(-1)||'';if(filterMemoryMonth!==month){saveMonthlyFilters();loadMonthlyFilters()}$('nav').innerHTML=nav.map(([g,items])=>`<div class="navgroup"><label>${g}</label>${items.filter(([id])=>id!=='users'||showUserManagement).map(([id,t])=>`<button class="${page===id?'active':''} ${id==='registry'?'registry-nav-button':''}" aria-label="${esc(t)}" data-tooltip="${esc(t)}" ${page===id?'aria-current="page"':''} onclick="go('${id}')">${sidebarIcon(id)}<span class="sidebar-label">${t}</span>${id==='registry'&&hasMissingExternalVendor()?`<span class="registry-warning-badge" role="img" aria-label="${esc(missingExternalVendorNotice())}" title="${esc(missingExternalVendorNotice())}">!!!</span>`:''}</button>`).join('')}</div>`).join('');updateSidebarIndicator(previousNavRect);$('title').textContent=nav.flatMap(n=>n[1]).find(n=>n[0]===page)[1];if(page==='registry'&&hasMissingRegistryData())$('title').insertAdjacentHTML('beforeend',titleWarning('本月外校設備未填寫廠商'));$('monthbox').innerHTML=page==='dashboard'?'':!['calendar','import','registry','report','external','internal','vendors','reminders','users','equipment'].includes(page)?`<select onchange="month=this.value;render()" ${ms.length?'':'disabled'}>${[...new Set([...ms,month])].filter(Boolean).sort().map(m=>`<option ${m===month?'selected':''}>${m}</option>`).join('')}</select>`:'';({dashboard:renderDashboard,calendar:renderCalendar,registry:renderRegistry,external:renderProgress,internal:renderProgress,vendors:renderVendorInfo,reminders:renderCalibrationReminders,users:renderUserManagement,equipment:renderEquipmentManagement,report:renderReport,import:renderImport}[page])()}
 // Fixed monthly tasks start in the month this feature is first enabled.
 function taiwanCalendarDay(date){
  const calendar=window.TAIWAN_OFFICE_CALENDAR,covered=!!calendar?.years.includes(Number(date.slice(0,4))),record=calendar?.days[date],weekday=new Date(date+'T12:00:00').getDay();
