@@ -908,3 +908,6 @@ body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-notice-list but
 .equipment-site-table{min-width:600px;white-space:normal}
 .equipment-site-table td:last-child{width:180px}
 .equipment-site-table select{width:100%}
+
+.equipment-site-table .equipment-type-heading :is(th,td){position:static;background:var(--color-soft);vertical-align:middle}
+.equipment-type-heading small{margin-inline-start:8px;color:var(--color-muted)}

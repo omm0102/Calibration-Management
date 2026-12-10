@@ -320,23 +320,43 @@ const equipmentSiteCategories=[
 const equipmentSiteKey=row=>row.id?'id:'+row.id:'row:'+row.key;
 const equipmentSite=row=>db.settings.equipmentSites?.[equipmentSiteKey(row)]||'unassigned';
 let equipmentSiteSearch='',equipmentSiteFilter='';
-function equipmentManagementRows(){
- const equipment=new Map();
+function equipmentTypeCode(row){
+ return String(row.id??'').trim().toUpperCase().match(/^([A-Z]+-\d{2})/)?.[1]||'';
+}
+function equipmentManagementGroups(){
+ const equipment=new Map(),groups=new Map();
  for(const row of db.rows){
   const key=equipmentSiteKey(row),previous=equipment.get(key);
   if(!previous||row.month>=previous.month)equipment.set(key,row);
  }
+ const records=[...equipment.values()].sort((a,b)=>String(a.id??'').localeCompare(String(b.id??''),'zh-Hant',{numeric:true}));
+ for(const row of records){
+  const code=equipmentTypeCode(row);
+  if(!groups.has(code))groups.set(code,[]);
+  groups.get(code).push(row);
+ }
+ return groups;
+}
+function equipmentManagementRows(){
  const needle=equipmentSiteSearch.trim().toLocaleLowerCase(),canEdit=!window.Cloud||Cloud.isAdmin();
- const records=[...equipment.values()].filter(row=>
-  (!equipmentSiteFilter||equipmentSite(row)===equipmentSiteFilter)&&
-  [row.id,row.name,row.unit].some(value=>String(value??'').toLocaleLowerCase().includes(needle))
- ).sort((a,b)=>String(a.id??'').localeCompare(String(b.id??''),'zh-Hant',{numeric:true}));
- return records.map(row=>{
-  const category=equipmentSite(row);
-  const control=canEdit
-   ?`<select aria-label="分類 ${esc([row.id,row.name].filter(Boolean).join(' '))}" data-equipment-key="${esc(equipmentSiteKey(row))}">${equipmentSiteCategories.map(([value,label])=>`<option value="${value}" ${category===value?'selected':''}>${label}</option>`).join('')}</select>`
-   :esc(equipmentSiteCategories.find(([value])=>value===category)?.[1]);
-  return `<tr><td>${esc(row.id)||'—'}</td><td>${esc(row.name)||'—'}</td><td>${esc(row.unit)||'—'}</td><td>${control}</td></tr>`;
+ const siteOptions=category=>equipmentSiteCategories.map(([value,label])=>`<option value="${value}" ${category===value?'selected':''}>${label}</option>`).join('');
+ const groups=[...equipmentManagementGroups()].sort(([a],[b])=>a&&b?a.localeCompare(b,'en',{numeric:true}):Number(!a)-Number(!b));
+ return groups.map(([code,records])=>{
+  const visible=records.filter(row=>
+   (!equipmentSiteFilter||equipmentSite(row)===equipmentSiteFilter)&&
+   [row.id,row.name,row.unit].some(value=>String(value??'').toLocaleLowerCase().includes(needle))
+  );
+  if(!visible.length)return '';
+  const count=visible.length===records.length?`${records.length} 台`:`顯示 ${visible.length} 台，共 ${records.length} 台`;
+  const groupControl=canEdit&&code?`<select aria-label="整組設定 ${esc(code)}（${records.length} 台）" data-equipment-type="${esc(code)}"><option value="">整組設定（${records.length} 台）</option>${siteOptions('')}</select>`:'';
+  const heading=`<tr class="equipment-type-heading"><th colspan="3">${esc(code)||'未識別設備種類'} <small>${count}</small></th><td>${groupControl}</td></tr>`;
+  return heading+visible.map(row=>{
+   const category=equipmentSite(row);
+   const control=canEdit
+    ?`<select aria-label="分類 ${esc([row.id,row.name].filter(Boolean).join(' '))}" data-equipment-key="${esc(equipmentSiteKey(row))}">${siteOptions(category)}</select>`
+    :esc(equipmentSiteCategories.find(([value])=>value===category)?.[1]);
+   return `<tr><td>${esc(row.id)||'—'}</td><td>${esc(row.name)||'—'}</td><td>${esc(row.unit)||'—'}</td><td>${control}</td></tr>`;
+  }).join('');
  }).join('')||'<tr><td colspan="4" class="registry-empty">沒有符合條件的設備</td></tr>';
 }
 function renderEquipmentManagement(){
@@ -356,13 +376,16 @@ function renderEquipmentManagement(){
   body.innerHTML=equipmentManagementRows();
  };
  body.onchange=event=>{
-  const {equipmentKey}=event.target.dataset,category=event.target.value;
-  if(!equipmentKey||(window.Cloud&&!Cloud.isAdmin())||!equipmentSiteCategories.some(([value])=>value===category))return;
+  const {equipmentKey,equipmentType}=event.target.dataset,category=event.target.value;
+  if((!equipmentKey&&!equipmentType)||(window.Cloud&&!Cloud.isAdmin())||!equipmentSiteCategories.some(([value])=>value===category))return;
+  const keys=equipmentType?(equipmentManagementGroups().get(equipmentType)||[]).map(equipmentSiteKey):[equipmentKey];
   const settings=db.settings.equipmentSites??={};
-  if(category==='unassigned')delete settings[equipmentKey];
-  else settings[equipmentKey]=category;
+  for(const key of keys){
+   if(category==='unassigned')delete settings[key];
+   else settings[key]=category;
+  }
   persist();
-  if(equipmentSiteFilter)body.innerHTML=equipmentManagementRows();
+  if(equipmentType||equipmentSiteFilter)body.innerHTML=equipmentManagementRows();
  };
 }
 function renderUserManagement(){
