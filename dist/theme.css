@@ -946,7 +946,8 @@ body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-notice-list but
 #cleanroomEquipmentId{width:100%}
 #cleanroomPlacementStatus{margin:0}
 #cleanroomPlacementStatus:empty{display:none}
-#cleanroomEdit{margin-top:auto;width:100%}
+.cleanroom-actions{margin-top:auto;display:grid;gap:8px}
+.cleanroom-actions button{width:100%}
 .cleanroom-cell{fill:transparent;cursor:pointer;touch-action:none}
 .cleanroom-cell:is(:hover,:focus-visible){fill:rgb(38 74 111 / 30%)}
 .cleanroom-marker rect{fill:#2e506e}
@@ -958,3 +959,7 @@ body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-notice-list but
 .cleanroom-marker[data-kind="elevator"] rect{fill:#675785}
 .cleanroom-selection{fill:rgb(38 74 111 / 30%);stroke:#375f87;stroke-width:3;pointer-events:none}
 .cleanroom-selection.is-invalid{fill:rgb(163 45 45 / 28%);stroke:#a32d2d}
+
+.cleanroom-marker[data-delete-item]{cursor:pointer}
+.cleanroom-marker[data-delete-item]:is(:hover,:focus-visible) rect{fill:var(--color-danger)}
+#cleanroomDelete[aria-pressed="true"]{background:var(--color-danger);color:white;border-color:var(--color-danger)}
