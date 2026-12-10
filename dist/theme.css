@@ -182,7 +182,7 @@ body.app-shell .external-progress-workspace .vendor-progress-body tbody tr:hover
 .cost-workspace :is(th,td):last-child{width:35%;text-align:right}
 @media(max-width:650px){.cost-summary{gap:16px;padding:16px 0 76px}.cost-workspace :is(th,td):first-child{width:55%}.cost-workspace :is(th,td):last-child{width:45%}}
 
-.internal-equipment-table{table-layout:fixed;min-width:900px}
+.internal-equipment-table{table-layout:fixed;min-width:410px}
 body.app-shell .internal-equipment-table :is(th,td):not(:first-child){text-align:center;vertical-align:middle}
 .internal-equipment-table td:first-child{white-space:normal;overflow-wrap:anywhere}
 .internal-equipment-table .step{justify-content:center}
@@ -280,7 +280,6 @@ body.app-shell .progress-date-controls button{width:116px;flex-basis:116px}
 
 .tour-date-heading{display:block;margin-left:69px;width:116px;text-align:center}
 
-.internal-equipment-table{min-width:1150px}
 .internal-equipment-table .registry-column-head{justify-content:center}
 .internal-equipment-table td:nth-child(3),.internal-equipment-table td:nth-child(4){white-space:normal;overflow-wrap:anywhere}
 
@@ -602,7 +601,7 @@ dialog.vendor-edit-dialog{width:min(920px,94vw);max-width:94vw}
 @media(max-width:450px){#vendorInfoForm .vendor-contact-pair{grid-template-columns:minmax(0,1fr)}#vendorInfoForm .vendor-contact-pair label{grid-column:1/-1}}
 
 /* Separate equipment identity columns and share internal/external table colors. */
-.external-progress-workspace .external-equipment-table{min-width:1400px}.internal-equipment-table{min-width:1250px}
+.external-progress-workspace .external-equipment-table{min-width:1400px}
 .external-equipment-table .progress-col-equipment-id{width:10%}.external-equipment-table .progress-col-equipment-name{width:16%}.external-equipment-table .progress-col-asset{width:10%}.external-equipment-table .progress-col-due{width:10%}.external-equipment-table .progress-col-step{width:6%}.external-equipment-table .progress-col-date{width:18%}.external-equipment-table col:last-child{width:12%}
 body.app-shell .external-progress-workspace .external-equipment-table th{background:var(--color-soft);color:var(--color-muted)}
 body.app-shell .external-progress-workspace .vendor-progress-body .external-equipment-table tbody tr:hover td{background:var(--color-soft)}
@@ -636,8 +635,8 @@ body.app-shell[data-page="internal"] main>header{flex:none}
 body.app-shell[data-page="internal"] #content{flex:1;min-height:0;overflow:hidden}
 .internal-progress-workspace{height:100%;min-height:0;display:flex;flex-direction:column}
 .internal-progress-workspace>.toolbar{flex:none}
-.internal-site-sections{flex:1;min-height:0;display:grid;grid-template-rows:repeat(2,minmax(0,1fr));gap:14px}
-.internal-site-section{min-height:0;display:flex;flex-direction:column}
+.internal-site-sections{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.internal-site-section{min-width:0;min-height:0;display:flex;flex-direction:column}
 .internal-site-section h2{font-size:18px;margin:0 0 8px}
 .internal-site-unassigned{display:block;color:var(--color-muted)}
 .internal-site-section>.tablewrap{flex:1;min-height:0;max-height:none;overflow:auto;overscroll-behavior:contain}
