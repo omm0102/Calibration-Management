@@ -908,13 +908,15 @@ body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-notice-list but
 .equipment-site-workspace{height:100%;display:flex;flex-direction:column;min-height:0}
 .equipment-site-workspace>.toolbar{flex:none}
 #equipmentSiteRows{min-height:0;flex:1;overflow:auto}
-.equipment-site-columns{display:grid;grid-template-columns:repeat(3,minmax(250px,1fr));gap:14px}
-.equipment-site-panel{display:flex;flex-direction:column;min-width:0;min-height:0}
-.equipment-site-panel h2{margin:0 0 10px;font-size:18px}
-.equipment-site-panel .tablewrap{min-height:0;max-height:none;background:var(--color-surface)}
-.equipment-site-table{white-space:normal}
-.equipment-site-table td:first-child,.equipment-site-table thead th:first-child{white-space:nowrap;width:1%}
-.equipment-site-table .equipment-type-heading th{position:static;background:var(--color-soft)}
-.equipment-site-cell{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.equipment-site-columns .equipment-site-cell{flex-wrap:nowrap;overflow-wrap:anywhere}
-.equipment-site-cell button{flex:none}
+.equipment-site-columns{display:grid;grid-template-columns:repeat(4,minmax(230px,1fr));gap:14px}
+.equipment-site-panel{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--color-surface);border:1px solid var(--color-border)}
+.equipment-site-panel h2{margin:0;padding:12px 14px;border-bottom:1px solid var(--color-border);font-size:18px}
+.equipment-site-groups{min-height:0;overflow:auto;padding:0 14px;overscroll-behavior:contain}
+.equipment-site-group+.equipment-site-group{border-top:1px solid var(--color-border)}
+.equipment-site-group summary{padding:12px 0;cursor:pointer;font-weight:700}
+.equipment-site-group summary::marker{color:var(--color-muted)}
+.equipment-site-group>select{margin-inline-start:18px;max-width:calc(100% - 18px)}
+.equipment-site-group ul{list-style:none;margin:0;padding:4px 0 10px 18px}
+.equipment-site-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;color:var(--color-muted);overflow-wrap:anywhere}
+.equipment-site-item:has(select){flex-wrap:wrap}
+.equipment-site-item button{flex:none}
