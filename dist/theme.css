@@ -933,3 +933,7 @@ body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-notice-list but
  }
  .equipment-site-group[open]::details-content{block-size:auto}
 }
+
+.cleanroom-workspace .tabs{margin-bottom:16px;flex-wrap:wrap}
+.cleanroom-plan{margin:0;padding:clamp(8px,2vw,30px);background:var(--color-surface);border:1px solid var(--color-border)}
+.cleanroom-plan img{display:block;width:100%;height:min(65vh,750px);min-height:180px;object-fit:contain}
