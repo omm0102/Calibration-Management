@@ -226,7 +226,7 @@ function renderDashboard(){
    ${todayInternal.length||todayCalibrationEvents.length?`<ul class="dashboard-list dashboard-task-list dashboard-calibration-items">${todayInternal.map(row=>`<li class="dashboard-task-row internal">
     <div class="dashboard-task-label"><strong><span>${esc(row.id)}</span></strong><span><span>${esc(row.name)}</span></span></div>
     ${dashboardTaskCheckbox(`<input type="checkbox" aria-label="${esc(row.id)} 已完成" data-key="${esc(row.key)}" ${complete(row)?'checked':''} ${canComplete?'':'disabled'} onchange="setTodayCalibrationComplete(this)">`)}
-   </li>`).join('')}${dashboardAgendaRows(todayCalibrationEvents)}</ul>`:'<p class="dashboard-empty">今日沒有安排內校</p>'}
+   </li>`).join('')}${dashboardAgendaRows(todayCalibrationEvents)}</ul>`:''}
   </section>
   <section class="dashboard-card dashboard-today">
    <div class="dashboard-card-heading"><h2>今日待辦事項</h2></div>
