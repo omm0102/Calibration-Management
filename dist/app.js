@@ -364,7 +364,7 @@ function equipmentManagementPanels(){
    }).join('');
    return `<details class="equipment-site-group" data-site-group="${esc(groupKey)}" ${needle||openEquipmentSiteGroups.has(groupKey)?'open':''}><summary>${esc(code)||'未識別設備種類'}</summary>${groupControl}<ul>${rows}</ul></details>`;
   }).join('');
-  return `<section class="equipment-site-panel"><h2 id="equipment-site-${site}">${assigned?title:'尚未設定'}</h2><div class="equipment-site-groups" role="region" aria-labelledby="equipment-site-${site}" tabindex="0">${sections||'<p class="muted">沒有符合條件的設備</p>'}</div></section>`;
+  return `<section class="equipment-site-panel"><h2 id="equipment-site-${site}">${assigned?title:'尚未設定'}</h2><div class="equipment-site-groups" role="region" aria-labelledby="equipment-site-${site}" tabindex="0">${sections}</div></section>`;
  }).join('');
 }
 function updateEquipmentSites(keys,category){

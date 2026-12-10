@@ -920,3 +920,13 @@ body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-notice-list but
 .equipment-site-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;color:var(--color-muted);overflow-wrap:anywhere}
 .equipment-site-item:has(select){flex-wrap:wrap}
 .equipment-site-item button{flex:none}
+
+@media(prefers-reduced-motion:no-preference){
+ .equipment-site-group::details-content{
+  interpolate-size:allow-keywords;
+  block-size:0;
+  overflow:clip;
+  transition:block-size .2s ease,content-visibility .2s allow-discrete;
+ }
+ .equipment-site-group[open]::details-content{block-size:auto}
+}
