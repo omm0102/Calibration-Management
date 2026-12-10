@@ -77,7 +77,24 @@ function canManageUsers(){return window.Cloud?.isAdmin()===true}
 function go(p){if(p==='users'&&!canManageUsers())return;if(page==='registry'&&p!=='registry')registryPinnedObserver?.disconnect();if(['calendar','dashboard'].includes(p))window.Cloud?.refreshSchedules?.();page=p;hideNavigationTooltip();query=p==='registry'?(monthlyFilterMemory().registrySearches[tab]||''):p==='internal'?(monthlyFilterMemory().internalSearch||''):'';status='all';render()}window.go=go;
 function missingExternalVendorMonths(){return [...new Set(db.rows.filter(r=>['外校','遊校'].includes(r.type)&&!String(r.vendor??'').trim()).map(r=>String(r.month||'')))].sort()}
 function hasMissingExternalVendor(){return missingExternalVendorMonths().length>0}
-function missingExternalVendorNotice(){return missingExternalVendorMonths().map(m=>/^\d{4}-(0[1-9]|1[0-2])$/.test(m)?m.slice(0,4)+' / '+m.slice(5):m||'未指定月份').join('、')+' 外校設備未填寫廠商'}
+function formatNoticeMonth(month){
+ return /^\d{4}-(0[1-9]|1[0-2])$/.test(month)?month.replace('-',' / '):month||'未指定月份';
+}
+function missingExternalVendorNotice(){return missingExternalVendorMonths().map(formatNoticeMonth).join('、')+' 外校設備未填寫廠商'}
+function dashboardNoticeRows(currentDay){
+ const currentMonth=currentDay.slice(0,7);
+ const notices=missingExternalVendorMonths().map(month=>{
+  const validMonth=/^\d{4}-(0[1-9]|1[0-2])$/.test(month);
+  const priority=validMonth&&month<currentMonth?'urgent':month===currentMonth?'medium':'low';
+  return {month,priority};
+ });
+ const priorityOrder={urgent:0,medium:1,low:2};
+ notices.sort((a,b)=>priorityOrder[a.priority]-priorityOrder[b.priority]);
+ const priorityLabels={urgent:'緊急，已逾期',medium:'中等優先',low:'不緊急'};
+ return notices.length?`<ul class="dashboard-list dashboard-notice-list">${notices.map(({month,priority})=>
+  `<li class="dashboard-notice-row is-${priority}" title="${priorityLabels[priority]}">${esc(formatNoticeMonth(month))} 外校設備未填寫廠商</li>`
+ ).join('')}</ul>`:'';
+}
 function sidebarIcon(id){
  const shapes={
   dashboard:'<rect x="3" y="3" width="11" height="11" rx="2"/><rect x="18" y="3" width="11" height="17" rx="2"/><rect x="3" y="18" width="11" height="11" rx="2"/><path d="M18 25h11v4H18z"/>',
@@ -257,7 +274,7 @@ function renderDashboard(){
   <section class="dashboard-card dashboard-late"><div class="dashboard-card-heading"><h2>逾期事項</h2></div>${dashboardAgenda(overdue,true)}</section>
   <section class="dashboard-card dashboard-notices">
    <div class="dashboard-card-heading"><h2>通知</h2></div>
-   ${hasMissingExternalVendor()?`<ul class="dashboard-list"><li>${esc(missingExternalVendorNotice())}</li></ul>`:''}
+   ${dashboardNoticeRows(currentDay)}
   </section>
  </div>`;
  const currentGrid=content.querySelector(':scope > .dashboard-rebuilt');
