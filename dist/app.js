@@ -94,7 +94,7 @@ function dashboardNoticeRows(currentDay){
    priority:status==='overdue'?'urgent':'medium',
    label:status==='overdue'
     ?`${row.id} ${row.name}｜外校已逾期${row.due?'（有效日期 '+row.due+'）':''}${reminder.notes?' · '+reminder.notes:''}`
-    :`${row.id} ${row.name} 需提早安排外校`
+    :`${row.id} ${row.name} 須提前安排校驗`
   });
  }
  const priorityOrder={urgent:0,medium:1,low:2};
@@ -984,12 +984,12 @@ function calibrationReminderEntries(day=today()){
 }
 
 let reminderSearch='';
-const reminderColumns=['設備編號','設備名稱','外校廠商','有效日期','提醒月份','狀態','備註'];
+const reminderColumns=['設備編號','設備名稱','外校廠商','廠商校驗週期','有效日期','提醒月份','狀態','備註'];
 function calibrationReminderRows(){
  const canEdit=canManageCalibrationReminders(),needle=reminderSearch.trim().toLocaleLowerCase();
  const entries=calibrationReminderEntries().sort((a,b)=>a.reminder.month.localeCompare(b.reminder.month));
  const tableRows=entries.map(({reminder,row,status})=>{
-  const fields=[row?.id??reminder.equipmentId,row?.name??reminder.equipmentName,row?.vendor,row?.due,formatNoticeMonth(reminder.month),reminderStatuses[status],reminder.notes];
+  const fields=[row?.id??reminder.equipmentId,row?.name??reminder.equipmentName,row?.vendor,row?equipmentValue(row,'vendorCycleDays'):'',row?.due,formatNoticeMonth(reminder.month),reminderStatuses[status],reminder.notes];
   if(!fields.some(value=>String(value??'').toLocaleLowerCase().includes(needle)))return '';
   return `<tr>${fields.map(value=>`<td>${esc(value)||'—'}</td>`).join('')}${canEdit?`<td><div class="registry-actions">
    <button class="registry-edit" aria-label="編輯通知 ${esc(fields[0])}" title="編輯" data-reminder-id="${esc(reminder.id)}" onclick="editCalibrationReminder(this.dataset.reminderId)">${registryActionIcons.edit}</button>
