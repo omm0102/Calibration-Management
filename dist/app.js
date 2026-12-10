@@ -755,7 +755,7 @@ function equipmentMatchesQuery(row,search=query){
  const needle=search.trim().toLowerCase();
  if(!needle)return true;
  // Equipment-code prefixes should match the equipment ID, even if a note contains the same text.
- if(/^[a-z]+-(?:\d+-)*\d*$/.test(needle))return String(row.id??'').toLowerCase().startsWith(needle);
+ if(/^[a-z]-(?:\d+-)*\d*$/.test(needle))return String(row.id??'').toLowerCase().startsWith(needle);
  return [...Object.values(row),...Object.values(row.extra||{}),instrumentStatus(row)].some(value=>typeof value==='string'&&value.toLowerCase().includes(needle));
 }
 function filtered(type){return rows().filter(r=>(type==='內校'?r.type==='內校':r.type!=='內校')&&(page==='external'||equipmentMatchesQuery(r))&&(page==='registry'?registryMatches(r):(page==='external'||status==='all'||(status==='done'?complete(r):!complete(r))))).sort((a,b)=>(page==='registry'?Number(inactiveEquipment(a))-Number(inactiveEquipment(b)):0)||String(equipmentValue(a,sortKey)||'\uffff').localeCompare(String(equipmentValue(b,sortKey)||'\uffff'),'zh-Hant')*sortDir)}
