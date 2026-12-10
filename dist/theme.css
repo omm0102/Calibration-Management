@@ -545,10 +545,10 @@ body.app-shell.cloud-enabled aside #nav::-webkit-scrollbar{display:none}
 @media(prefers-reduced-motion:reduce){.cloud-reading .cloud-account-trigger::after{animation:none}}
 
 /* Vendor directory is shared across months and uses the registry table layout. */
-body.app-shell[data-page="vendors"]{height:100dvh;overflow:hidden}
-body.app-shell[data-page="vendors"] main{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
-body.app-shell[data-page="vendors"] main>header{flex:none}
-body.app-shell[data-page="vendors"] #content{flex:1;min-height:0}
+body.app-shell:is([data-page="vendors"],[data-page="reminders"]){height:100dvh;overflow:hidden}
+body.app-shell:is([data-page="vendors"],[data-page="reminders"]) main{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+body.app-shell:is([data-page="vendors"],[data-page="reminders"]) main>header{flex:none}
+body.app-shell:is([data-page="vendors"],[data-page="reminders"]) #content{flex:1;min-height:0}
 .vendor-info-workspace{height:100%;min-height:0;display:flex;flex-direction:column}
 .vendor-info-workspace .toolbar{flex:none}.vendor-info-workspace .tablewrap{flex:1;min-height:0;max-height:none;background:var(--color-surface)}
 .vendor-info-table{table-layout:fixed;min-width:860px;white-space:normal}
@@ -892,3 +892,7 @@ body:is(.app-shell,.report-shell) :is(#content,#dialog,.controls) button:is(.reg
 }
 .dashboard-notice-row.is-medium{--notice-color:var(--schedule-yellow)}
 .dashboard-notice-row.is-urgent{--notice-color:var(--schedule-red)}
+
+.calibration-reminders-table{table-layout:auto;min-width:900px}
+.calibration-reminders-table th:nth-child(n){width:auto}
+.calibration-reminders-table th[aria-label="操作"]{width:110px}

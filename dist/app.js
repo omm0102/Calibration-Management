@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10), today=()=>iso(new Date()), add=(s,n)=>{let d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return iso(d)}, uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
 const KEY='aming-calibration-demo-v1';let page='dashboard',month=today().slice(0,7),tab='內校',query='',status='all',offset=0,calendarMonth='',selectedWeek=false;
-const nav=[['量測設備校驗管理',[['dashboard','總覽儀表板','▦'],['calendar','行事曆','▦'],['registry','設備管理清冊','▤'],['report','設備管理月報','▧']]],['外校管理',[['external','外校進度','◷'],['vendors','外校廠商資訊','▤']]],['內校管理',[['internal','內校進度','◴']]],['其他功能',[['users','使用者管理',''],['import','資料匯入管理','↥']]]];
+const nav=[['量測設備校驗管理',[['dashboard','總覽儀表板','▦'],['calendar','行事曆','▦'],['registry','設備管理清冊','▤'],['report','設備管理月報','▧']]],['外校管理',[['external','外校進度','◷'],['vendors','外校廠商資訊','▤'],['reminders','設備校驗通知','']]],['內校管理',[['internal','內校進度','◴']]],['其他功能',[['users','使用者管理',''],['import','資料匯入管理','↥']]]];
 const SAMPLE_VERSION='real-20261022';
 function seed(){
  const rows=structuredClone(CALIBRATION_SAMPLE).map(r=>({...r,key:uid()}));
@@ -86,13 +86,20 @@ function dashboardNoticeRows(currentDay){
  const notices=missingExternalVendorMonths().map(month=>{
   const validMonth=/^\d{4}-(0[1-9]|1[0-2])$/.test(month);
   const priority=validMonth&&month<currentMonth?'urgent':month===currentMonth?'medium':'low';
-  return {month,priority};
+  return {priority,label:formatNoticeMonth(month)+' 外校設備未填寫廠商'};
  });
+ for(const {reminder,row,status} of calibrationReminderEntries(currentDay)){
+  if(!['overdue','active'].includes(status))continue;
+  notices.push({
+   priority:status==='overdue'?'urgent':'medium',
+   label:`${row.id} ${row.name}｜${status==='overdue'?'外校已逾期':'請安排外校'}${row.due?'（有效日期 '+row.due+'）':''}${reminder.notes?' · '+reminder.notes:''}`
+  });
+ }
  const priorityOrder={urgent:0,medium:1,low:2};
  notices.sort((a,b)=>priorityOrder[a.priority]-priorityOrder[b.priority]);
  const priorityLabels={urgent:'緊急，已逾期',medium:'中等優先',low:'不緊急'};
- return notices.length?`<ul class="dashboard-list dashboard-notice-list">${notices.map(({month,priority})=>
-  `<li class="dashboard-notice-row is-${priority}" title="${priorityLabels[priority]}">${esc(formatNoticeMonth(month))} 外校設備未填寫廠商</li>`
+ return notices.length?`<ul class="dashboard-list dashboard-notice-list">${notices.map(({label,priority})=>
+  `<li class="dashboard-notice-row is-${priority}" title="${priorityLabels[priority]}">${esc(label)}</li>`
  ).join('')}</ul>`:'';
 }
 function sidebarIcon(id){
@@ -103,6 +110,7 @@ function sidebarIcon(id){
   report:'<path d="M3 28h27M6 28v-7h4v7m4 0V16h4v12m4 0V10h4v18M4 17l8-8 7 4L28 3M22 3h6v6"/>',
   internal:'<path d="M6 2h15l6 6v22H6zM21 2v7h6M10 13l2 2 3-4m3 3h5M10 20l2 2 3-4m3 3h5M10 27l2 2 3-4m3 3h5"/>',
   vendors:'<path d="M3 30h26M7 30V9h18v21M11 9V3h10v6M11 14h2m6 0h2m-10 5h2m6 0h2M13 30v-6h6v6"/>',
+  reminders:'<path d="M16 4v3M6 24h20l-3-4v-6a7 7 0 0 0-14 0v6zm7 4a3 3 0 0 0 6 0M5 14a11 11 0 0 1 4-8m18 8a11 11 0 0 0-4-8"/>',
   users:'<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M22 15h4l.9 3 2.7-.9 2 3.3-2.2 2.1.1 1.8 2.1 1.8-2 3.4-2.7-.8L26 32h-4l-.8-3.3-2.8.8-2-3.4 2.2-1.8v-1.8l-2.2-2.1 2-3.3 2.8.9zM24 19.6a3.9 3.9 0 1 0 0 7.8 3.9 3.9 0 0 0 0-7.8z"/><ellipse fill="currentColor" stroke="none" cx="13" cy="7.5" rx="7.6" ry="7.5"/><path fill="currentColor" stroke="none" d="M.5 26c1.5-6.2 4.6-9.1 10.5-9.1h4c1.8 0 2.1.5 1.3 1.8-1.8 2.9-2.7 5.8-2.1 9 .2 1-.2 1.4-1.6 1.4-4 0-8.1-.4-11.1-1C.4 27.8.1 27 .5 26z"/>',
   import:'<path d="M16 20V4M9 11l7-7 7 7M4 21v8h24v-8"/>',
  };
@@ -368,7 +376,7 @@ async function submitCalibrationUser(form,action){
  }catch(error){if(form.isConnected)form.querySelector('[data-user-error]').textContent=Cloud.userManagementError(error)}
  finally{button.disabled=false}
 }
-function renderPage(){const showUserManagement=canManageUsers();if(page==='users'&&!showUserManagement)page='dashboard';const previousNavRect=$('nav').querySelector('button.active')?.getBoundingClientRect();document.body.dataset.page=page;closeRegistryFilter();let ms=months();if(!['report','dashboard','vendors','users'].includes(page)&&!ms.includes(month))month=ms.includes(today().slice(0,7))?today().slice(0,7):ms.at(-1)||'';if(filterMemoryMonth!==month){saveMonthlyFilters();loadMonthlyFilters()}$('nav').innerHTML=nav.map(([g,items])=>`<div class="navgroup"><label>${g}</label>${items.filter(([id])=>id!=='users'||showUserManagement).map(([id,t])=>`<button class="${page===id?'active':''} ${id==='registry'?'registry-nav-button':''}" aria-label="${esc(t)}" data-tooltip="${esc(t)}" ${page===id?'aria-current="page"':''} onclick="go('${id}')">${sidebarIcon(id)}<span class="sidebar-label">${t}</span>${id==='registry'&&hasMissingExternalVendor()?`<span class="registry-warning-badge" role="img" aria-label="${esc(missingExternalVendorNotice())}" title="${esc(missingExternalVendorNotice())}">!!!</span>`:''}</button>`).join('')}</div>`).join('');updateSidebarIndicator(previousNavRect);$('title').textContent=nav.flatMap(n=>n[1]).find(n=>n[0]===page)[1];if(page==='registry'&&hasMissingRegistryData())$('title').insertAdjacentHTML('beforeend',titleWarning('本月外校設備未填寫廠商'));$('monthbox').innerHTML=page==='dashboard'?'':!['calendar','import','registry','report','external','internal','vendors','users'].includes(page)?`<select onchange="month=this.value;render()" ${ms.length?'':'disabled'}>${[...new Set([...ms,month])].filter(Boolean).sort().map(m=>`<option ${m===month?'selected':''}>${m}</option>`).join('')}</select>`:'';({dashboard:renderDashboard,calendar:renderCalendar,registry:renderRegistry,external:renderProgress,internal:renderProgress,vendors:renderVendorInfo,users:renderUserManagement,report:renderReport,import:renderImport}[page])()}
+function renderPage(){const showUserManagement=canManageUsers();if(page==='users'&&!showUserManagement)page='dashboard';const previousNavRect=$('nav').querySelector('button.active')?.getBoundingClientRect();document.body.dataset.page=page;closeRegistryFilter();let ms=months();if(!['report','dashboard','vendors','reminders','users'].includes(page)&&!ms.includes(month))month=ms.includes(today().slice(0,7))?today().slice(0,7):ms.at(-1)||'';if(filterMemoryMonth!==month){saveMonthlyFilters();loadMonthlyFilters()}$('nav').innerHTML=nav.map(([g,items])=>`<div class="navgroup"><label>${g}</label>${items.filter(([id])=>id!=='users'||showUserManagement).map(([id,t])=>`<button class="${page===id?'active':''} ${id==='registry'?'registry-nav-button':''}" aria-label="${esc(t)}" data-tooltip="${esc(t)}" ${page===id?'aria-current="page"':''} onclick="go('${id}')">${sidebarIcon(id)}<span class="sidebar-label">${t}</span>${id==='registry'&&hasMissingExternalVendor()?`<span class="registry-warning-badge" role="img" aria-label="${esc(missingExternalVendorNotice())}" title="${esc(missingExternalVendorNotice())}">!!!</span>`:''}</button>`).join('')}</div>`).join('');updateSidebarIndicator(previousNavRect);$('title').textContent=nav.flatMap(n=>n[1]).find(n=>n[0]===page)[1];if(page==='registry'&&hasMissingRegistryData())$('title').insertAdjacentHTML('beforeend',titleWarning('本月外校設備未填寫廠商'));$('monthbox').innerHTML=page==='dashboard'?'':!['calendar','import','registry','report','external','internal','vendors','reminders','users'].includes(page)?`<select onchange="month=this.value;render()" ${ms.length?'':'disabled'}>${[...new Set([...ms,month])].filter(Boolean).sort().map(m=>`<option ${m===month?'selected':''}>${m}</option>`).join('')}</select>`:'';({dashboard:renderDashboard,calendar:renderCalendar,registry:renderRegistry,external:renderProgress,internal:renderProgress,vendors:renderVendorInfo,reminders:renderCalibrationReminders,users:renderUserManagement,report:renderReport,import:renderImport}[page])()}
 // Fixed monthly tasks start in the month this feature is first enabled.
 function taiwanCalendarDay(date){
  const calendar=window.TAIWAN_OFFICE_CALENDAR,covered=!!calendar?.years.includes(Number(date.slice(0,4))),record=calendar?.days[date],weekday=new Date(date+'T12:00:00').getDay();
@@ -954,6 +962,87 @@ function renderVendorInfo(){
  const canEdit=!window.Cloud||Cloud.canWrite('vendors');
  $('content').innerHTML=`<div class="vendor-info-workspace"><div class="toolbar"><input class="search vendor-info-search" aria-label="搜尋外校廠商資訊" placeholder="搜尋廠商、聯絡人或聯絡方式" value="${esc(vendorSearch)}" oninput="searchVendorInfo(this.value)"><span class="spacer"></span>${canEdit?`<button class="primary" onclick="editVendorInfo()">＋ 新增廠商</button>`:''}</div><div class="tablewrap"><table class="vendor-info-table"><thead><tr>${vendorInfoFields.map(([key,label])=>`<th><button class="registry-column-sort" onclick="sortVendorInfo('${key}')">${label} <span aria-hidden="true">${vendorSortKey===key?(vendorSortDir===1?'↑':'↓'):'↕'}</span></button></th>`).join('')}${canEdit?'<th aria-label="操作"></th>':''}</tr></thead><tbody id="vendorInfoRows">${vendorInfoRows()}</tbody></table></div></div>`;
 }
+const reminderStatuses={missing:'設備已移除',inactive:'設備不適用',done:'校驗完成',scheduled:'尚未到提醒月份',active:'提醒中',overdue:'已逾期'};
+const calibrationReminders=()=>db.settings.calibrationReminders||[];
+const isExternalCalibration=row=>['外校','遊校'].includes(row.type);
+const canManageCalibrationReminders=()=>!window.Cloud||Cloud.isAdmin();
+function calibrationReminderStatus(reminder,row,day){
+ if(!row)return 'missing';
+ if(!isExternalCalibration(row)||inactiveEquipment(row))return 'inactive';
+ if(complete(row))return 'done';
+ if(day.slice(0,7)<reminder.month)return 'scheduled';
+ return (row.due?row.due<day:row.month&&row.month<day.slice(0,7))?'overdue':'active';
+}
+function calibrationReminderEntries(day=today()){
+ const equipment=new Map(db.rows.map(row=>[row.key,row]));
+ return calibrationReminders().map(reminder=>{
+  const row=equipment.get(reminder.rowKey);
+  return {reminder,row,status:calibrationReminderStatus(reminder,row,day)};
+ });
+}
+
+let reminderSearch='';
+const reminderColumns=['設備編號','設備名稱','外校廠商','有效日期','提醒月份','狀態','備註'];
+function calibrationReminderRows(){
+ const canEdit=canManageCalibrationReminders(),needle=reminderSearch.trim().toLocaleLowerCase();
+ const entries=calibrationReminderEntries().sort((a,b)=>a.reminder.month.localeCompare(b.reminder.month));
+ const tableRows=entries.map(({reminder,row,status})=>{
+  const fields=[row?.id??reminder.equipmentId,row?.name??reminder.equipmentName,row?.vendor,row?.due,formatNoticeMonth(reminder.month),reminderStatuses[status],reminder.notes];
+  if(!fields.some(value=>String(value??'').toLocaleLowerCase().includes(needle)))return '';
+  return `<tr>${fields.map(value=>`<td>${esc(value)||'—'}</td>`).join('')}${canEdit?`<td><div class="registry-actions">
+   <button class="registry-edit" aria-label="編輯通知 ${esc(fields[0])}" title="編輯" data-reminder-id="${esc(reminder.id)}" onclick="editCalibrationReminder(this.dataset.reminderId)">${registryActionIcons.edit}</button>
+   <button class="registry-delete" aria-label="刪除通知 ${esc(fields[0])}" title="刪除" data-reminder-id="${esc(reminder.id)}" onclick="deleteCalibrationReminder(this.dataset.reminderId)">${registryActionIcons.delete}</button>
+  </div></td>`:''}</tr>`;
+ }).join('');
+ return tableRows||`<tr><td colspan="${reminderColumns.length+Number(canEdit)}" class="vendor-info-empty">${entries.length?'沒有符合條件的通知':'尚未新增設備校驗通知'}</td></tr>`;
+}
+function searchCalibrationReminders(value){
+ reminderSearch=value;
+ $('calibrationReminderRows').innerHTML=calibrationReminderRows();
+}
+function renderCalibrationReminders(){
+ const canEdit=canManageCalibrationReminders();
+ $('content').innerHTML=`<div class="vendor-info-workspace"><div class="toolbar">
+  <input class="search vendor-info-search" aria-label="搜尋設備校驗通知" placeholder="搜尋設備編號、設備名稱或外校廠商" value="${esc(reminderSearch)}" oninput="searchCalibrationReminders(this.value)">
+  <span class="spacer"></span>${canEdit?'<button class="primary" onclick="editCalibrationReminder()">＋ 新增通知</button>':''}
+ </div><div class="tablewrap"><table class="vendor-info-table calibration-reminders-table"><thead><tr>${reminderColumns.map(label=>`<th>${label}</th>`).join('')}${canEdit?'<th aria-label="操作"></th>':''}</tr></thead><tbody id="calibrationReminderRows">${calibrationReminderRows()}</tbody></table></div></div>`;
+}
+function editCalibrationReminder(id){
+ if(!canManageCalibrationReminders())return;
+ const current=calibrationReminders().find(item=>item.id===id);
+ if(id&&!current)return;
+ const assignedKeys=new Set(calibrationReminders().filter(item=>item.id!==id).map(item=>item.rowKey));
+ const equipment=db.rows.filter(row=>row.key===current?.rowKey||isExternalCalibration(row)&&!inactiveEquipment(row)&&!complete(row)&&!assignedKeys.has(row.key))
+  .sort((a,b)=>String(a.id).localeCompare(String(b.id),'zh-Hant',{numeric:true})||String(b.month).localeCompare(String(a.month)));
+ if(!equipment.length)return toast('沒有可設定提醒的外校／遊校設備');
+ modal(id?'編輯設備校驗通知':'新增設備校驗通知',`<form id="calibrationReminderForm" class="formgrid">
+  <label class="field full">外校／遊校設備<select id="reminderEquipment" required><option value="">請選擇設備</option>${equipment.map(row=>`<option value="${esc(row.key)}" ${row.key===current?.rowKey?'selected':''}>${esc([row.id,row.name,row.vendor,row.due,row.month&&'清冊 '+row.month].filter(Boolean).join(' · '))}</option>`).join('')}</select></label>
+  <label class="field">提醒月份<input id="reminderMonth" type="month" required value="${esc(current?.month||today().slice(0,7))}"></label>
+  <label class="field full">備註<textarea id="reminderNotes" rows="3" maxlength="300">${esc(current?.notes||'')}</textarea></label>
+ </form>`,()=>{
+  if(!$('calibrationReminderForm').reportValidity())return;
+  const row=db.rows.find(row=>row.key===$('reminderEquipment').value),month=$('reminderMonth').value;
+  if(!row||!isExternalCalibration(row)||inactiveEquipment(row))return toast('請選擇可設定提醒的設備');
+  if(calibrationReminders().some(item=>item.id!==id&&item.rowKey===row.key))return toast('這筆設備已設定通知');
+  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))return toast('請輸入有效的提醒年月');
+  const dueMonth=row.due?.slice(0,7)||row.month;
+  if(dueMonth&&month>dueMonth)return toast('提醒月份須在有效月份或之前');
+  const next={id:id||uid(),rowKey:row.key,equipmentId:row.id,equipmentName:row.name,month,notes:$('reminderNotes').value.trim()};
+  db.settings.calibrationReminders=current?calibrationReminders().map(item=>item.id===id?next:item):[...calibrationReminders(),next];
+  closeModal();save();
+ });
+ $('calibrationReminderForm').onsubmit=event=>{event.preventDefault();$('modalSave').click()};
+}
+function deleteCalibrationReminder(id){
+ if(!canManageCalibrationReminders())return;
+ const entry=calibrationReminderEntries().find(({reminder})=>reminder.id===id);
+ if(!entry)return;
+ modal('刪除設備校驗通知',`<p>確定刪除「${esc(entry.row?.id??entry.reminder.equipmentId)}」的校驗通知？</p>`,()=>{
+  db.settings.calibrationReminders=calibrationReminders().filter(item=>item.id!==id);
+  closeModal();save();
+ },'確認刪除');
+}
+
 function renameVendorReferences(vendor,name){
  const affected=new Set(),previousNames=new Set();
  for(const r of db.rows)if(['外校','遊校'].includes(r.type)&&(r.vendorInfoId===vendor.id||!(db.externalVendors||[]).some(v=>v.id===r.vendorInfoId)&&String(r.vendor||'').trim().toLocaleLowerCase()===vendor.name.trim().toLocaleLowerCase())){affected.add(r.key);previousNames.add(r.vendor);r.vendor=name;r.vendorInfoId=vendor.id}
