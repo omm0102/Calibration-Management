@@ -413,15 +413,16 @@ function cleanroomCellLayers(plan,items,canPlace){
 }
 function renderCleanroomPlans(){
  const plan=cleanroomPlans[selectedCleanroomPlan],viewBox=`-30 -30 ${plan.width+60} ${plan.height+60}`;
- const editing=canEditCleanroom()&&cleanroomDraft!==null,canPlace=editing&&selectedCleanroomItemType!=='all';
+ const specificType=selectedCleanroomItemType!=='all';
+ const editing=canEditCleanroom()&&cleanroomDraft!==null,canPlace=editing&&specificType;
  const items=[...cleanroomItems(),...(editing?cleanroomDraft:[])].filter(item=>item.floor===plan.title);
  $('content').innerHTML=`<div class="cleanroom-workspace"><div class="tabs" role="group" aria-label="無塵室樓層">${cleanroomPlans.map(({title},index)=>`<button type="button" class="${index===selectedCleanroomPlan?'active':''}" aria-pressed="${index===selectedCleanroomPlan}" data-cleanroom-plan="${index}">${title}</button>`).join('')}</div>
  <div class="cleanroom-layout">
   <section class="cleanroom-tools" aria-label="平面圖功能區">
    <select id="cleanroomItemType" aria-label="物件種類">${cleanroomItemTypes.map(([value,label])=>`<option value="${value}" ${value===selectedCleanroomItemType?'selected':''}>${label}</option>`).join('')}</select>
-   ${selectedCleanroomItemType!=='all'?`<label class="field">設備編號<input id="cleanroomEquipmentId" maxlength="40" ${canPlace?'':'disabled'}></label>`:''}
+   ${specificType?`<label class="field">設備編號<input id="cleanroomEquipmentId" maxlength="40" ${canPlace?'':'disabled'}></label>`:''}
    <p id="cleanroomPlacementStatus" class="muted" role="status"></p>
-   ${canEditCleanroom()?`<button id="cleanroomEdit" type="button" class="primary">${editing?'儲存':'編輯'}</button>`:''}
+   ${specificType&&canEditCleanroom()?`<button id="cleanroomEdit" type="button" class="primary">${editing?'儲存':'編輯'}</button>`:''}
   </section>
   <figure class="cleanroom-plan"><svg id="cleanroomMap" viewBox="${viewBox}" role="${canPlace?'group':'img'}" aria-label="${plan.title} 平面外框">
    <image href="${plan.src}" x="-30" y="-30" width="${plan.width+60}" height="${plan.height+60}"/>
