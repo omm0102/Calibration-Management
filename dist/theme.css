@@ -947,9 +947,14 @@ body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-notice-list but
 #cleanroomPlacementStatus{margin:0}
 #cleanroomPlacementStatus:empty{display:none}
 #cleanroomEdit{margin-top:auto;width:100%}
-.cleanroom-cell{fill:transparent;cursor:pointer}
+.cleanroom-cell{fill:transparent;cursor:pointer;touch-action:none}
 .cleanroom-cell:is(:hover,:focus-visible){fill:rgb(38 74 111 / 30%)}
 .cleanroom-marker rect{fill:#2e506e}
 .cleanroom-marker[data-kind="workbench"] rect{fill:#33695a}
 .cleanroom-marker[data-kind="rack"] rect{fill:#855a25}
 .cleanroom-marker text{fill:#fff;font-size:17px;font-weight:700;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+
+.cleanroom-marker[data-kind="column"] rect{fill:#586575}
+.cleanroom-marker[data-kind="elevator"] rect{fill:#675785}
+.cleanroom-selection{fill:rgb(38 74 111 / 30%);stroke:#375f87;stroke-width:3;pointer-events:none}
+.cleanroom-selection.is-invalid{fill:rgb(163 45 45 / 28%);stroke:#a32d2d}
