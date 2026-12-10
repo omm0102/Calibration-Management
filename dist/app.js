@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10), today=()=>iso(new Date()), add=(s,n)=>{let d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return iso(d)}, uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
 const KEY='aming-calibration-demo-v1';let page='dashboard',month=today().slice(0,7),tab='內校',query='',status='all',offset=0,calendarMonth='',selectedWeek=false;
-const nav=[['量測設備校驗管理',[['dashboard','總覽儀表板','▦'],['calendar','行事曆','▦'],['registry','設備管理清冊','▤'],['report','設備管理月報','▧']]],['外校管理',[['external','外校進度','◷'],['vendors','外校廠商資訊','▤'],['reminders','設備校驗通知','']]],['內校管理',[['internal','內校進度','◴']]],['其他功能',[['users','使用者管理',''],['equipment','設備管理',''],['cleanroom','無塵室平面圖',''],['import','資料匯入管理','↥']]]];
+const nav=[['量測設備校驗管理',[['dashboard','總覽儀表板','▦'],['calendar','行事曆','▦'],['registry','設備管理清冊','▤'],['report','設備管理月報','▧']]],['外校管理',[['external','外校進度','◷'],['vendors','外校廠商資訊','▤'],['reminders','設備校驗通知','']]],['內校管理',[['internal','內校排程','◴'],['cleanroom','無塵室平面圖','']]],['其他功能',[['users','使用者管理',''],['equipment','設備管理',''],['import','資料匯入管理','↥']]]];
 const SAMPLE_VERSION='real-20261022';
 function seed(){
  const rows=structuredClone(CALIBRATION_SAMPLE).map(r=>({...r,key:uid()}));
@@ -971,7 +971,7 @@ function renderInternalProgress(){
  const list=internalProgressList();
  const sections=[['main','本廠設備'],['jingke-cleanroom','精科無塵室']].map(([site,title])=>`
   <section class="internal-site-section"><h2 id="internal-site-${site}">${title}</h2><div class="tablewrap"><table class="internal-equipment-table" aria-labelledby="internal-site-${site}"><colgroup><col style="width:23%"><col style="width:35%"><col style="width:20%"><col style="width:22%"></colgroup><thead><tr><th>設備編號</th><th>設備名稱</th><th>有效日期</th><th>預計校驗日</th></tr></thead><tbody data-internal-site="${site}">${internalProgressTableRows(list.filter(row=>internalProgressSite(row)===site))}</tbody></table></div></section>`).join('');
- $('content').innerHTML=`<div class="internal-progress-workspace"><div class="toolbar">${registrySearch('內校進度')}</div><div class="internal-site-sections">${sections}</div></div>`;
+ $('content').innerHTML=`<div class="internal-progress-workspace"><div class="toolbar">${registrySearch('內校排程')}</div><div class="internal-site-sections">${sections}</div></div>`;
 }
 const externalProgressOpen=new Set();
 const externalDateViews=new Map();
