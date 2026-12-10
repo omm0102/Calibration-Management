@@ -1007,6 +1007,74 @@ function renderCalibrationReminders(){
   <span class="spacer"></span>${canEdit?'<button class="primary" onclick="editCalibrationReminder()">＋ 新增通知</button>':''}
  </div><div class="tablewrap"><table class="vendor-info-table calibration-reminders-table"><thead><tr>${reminderColumns.map(label=>`<th>${label}</th>`).join('')}${canEdit?'<th aria-label="操作"></th>':''}</tr></thead><tbody id="calibrationReminderRows">${calibrationReminderRows()}</tbody></table></div></div>`;
 }
+function setupReminderEquipmentPicker(equipment,selectedKey){
+ const input=$('reminderEquipmentSearch'),list=$('reminderEquipmentOptions');
+ const choices=equipment.map(row=>({
+  key:row.key,
+  label:[row.id,row.name,row.vendor,row.due,row.month&&'清冊 '+row.month].filter(Boolean).join(' · ')
+ }));
+ const normalize=value=>value.normalize('NFKC').toLocaleLowerCase();
+ let selected=choices.find(choice=>choice.key===selectedKey), matches=[],active=-1;
+ input.value=selected?.label||'';
+ function close(){
+  list.hidden=true;
+  input.setAttribute('aria-expanded','false');
+  input.removeAttribute('aria-activedescendant');
+ }
+ function show(query){
+  const terms=normalize(query).trim().split(/\s+/);
+  matches=choices.filter(choice=>terms.every(term=>normalize(choice.label).includes(term)));
+  active=-1;
+  input.removeAttribute('aria-activedescendant');
+  input.setAttribute('aria-expanded','true');
+  list.hidden=false;
+  list.innerHTML=matches.length?matches.map((choice,index)=>`<div id="reminder-option-${index}" class="reminder-equipment-option" role="option" aria-selected="${choice===selected}" data-index="${index}">${esc(choice.label)}</div>`).join(''):'<div class="reminder-equipment-empty" role="status">找不到符合條件的設備</div>';
+  list.scrollTop=0;
+ }
+ function choose(index){
+  selected=matches[index];
+  input.value=selected.label;
+  input.setCustomValidity('');
+  close();
+ }
+ input.onfocus=()=>{if(selected)input.select();show(selected?'':input.value)};
+ input.onclick=()=>{if(list.hidden)show(selected?'':input.value)};
+ input.oninput=()=>{
+  selected=undefined;
+  input.setCustomValidity('');
+  show(input.value);
+ };
+ input.onblur=close;
+ list.onpointerdown=event=>{if(event.target.closest('[data-index]'))event.preventDefault()};
+ list.onclick=event=>{
+  const option=event.target.closest('[data-index]');
+  if(option)choose(Number(option.dataset.index));
+ };
+ input.onkeydown=event=>{
+  if(event.isComposing)return;
+  if(event.key==='Escape'&&!list.hidden){event.preventDefault();close();return}
+  if(event.key==='Enter'&&!list.hidden){
+   event.preventDefault();
+   if(active>=0)choose(active);
+   return;
+  }
+  if(!['ArrowDown','ArrowUp'].includes(event.key))return;
+  event.preventDefault();
+  if(list.hidden)show(selected?'':input.value);
+  if(!matches.length)return;
+  list.children[active]?.classList.remove('is-active');
+  active=event.key==='ArrowDown'?(active+1)%matches.length:(active<=0?matches.length-1:active-1);
+  const option=list.children[active];
+  option.classList.add('is-active');
+  input.setAttribute('aria-activedescendant',option.id);
+  option.scrollIntoView({block:'nearest'});
+ };
+ if(document.activeElement===input)input.onfocus();
+ return ()=>{
+  if(!selected)input.setCustomValidity('請從搜尋結果選擇設備');
+  return selected?.key;
+ };
+}
 function editCalibrationReminder(id){
  if(!canManageCalibrationReminders())return;
  const current=calibrationReminders().find(item=>item.id===id);
@@ -1016,12 +1084,13 @@ function editCalibrationReminder(id){
   .sort((a,b)=>String(a.id).localeCompare(String(b.id),'zh-Hant',{numeric:true})||String(b.month).localeCompare(String(a.month)));
  if(!equipment.length)return toast('沒有可設定提醒的外校／遊校設備');
  modal(id?'編輯設備校驗通知':'新增設備校驗通知',`<form id="calibrationReminderForm" class="formgrid">
-  <label class="field full">外校／遊校設備<select id="reminderEquipment" required><option value="">請選擇設備</option>${equipment.map(row=>`<option value="${esc(row.key)}" ${row.key===current?.rowKey?'selected':''}>${esc([row.id,row.name,row.vendor,row.due,row.month&&'清冊 '+row.month].filter(Boolean).join(' · '))}</option>`).join('')}</select></label>
+  <div class="field full reminder-equipment-picker"><label for="reminderEquipmentSearch">外校／遊校設備</label><input id="reminderEquipmentSearch" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="reminderEquipmentOptions" autocomplete="off" placeholder="搜尋設備編號、名稱或廠商" required><div id="reminderEquipmentOptions" class="reminder-equipment-options" role="listbox" aria-label="符合條件的設備" hidden></div></div>
   <label class="field">提醒月份<input id="reminderMonth" type="month" required value="${esc(current?.month||today().slice(0,7))}"></label>
   <label class="field full">備註<textarea id="reminderNotes" rows="3" maxlength="300">${esc(current?.notes||'')}</textarea></label>
  </form>`,()=>{
+  const equipmentKey=selectedEquipmentKey();
   if(!$('calibrationReminderForm').reportValidity())return;
-  const row=db.rows.find(row=>row.key===$('reminderEquipment').value),month=$('reminderMonth').value;
+  const row=db.rows.find(row=>row.key===equipmentKey),month=$('reminderMonth').value;
   if(!row||!isExternalCalibration(row)||inactiveEquipment(row))return toast('請選擇可設定提醒的設備');
   if(calibrationReminders().some(item=>item.id!==id&&item.rowKey===row.key))return toast('這筆設備已設定通知');
   if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))return toast('請輸入有效的提醒年月');
@@ -1031,6 +1100,7 @@ function editCalibrationReminder(id){
   db.settings.calibrationReminders=current?calibrationReminders().map(item=>item.id===id?next:item):[...calibrationReminders(),next];
   closeModal();save();
  });
+ const selectedEquipmentKey=setupReminderEquipmentPicker(equipment,current?.rowKey);
  $('calibrationReminderForm').onsubmit=event=>{event.preventDefault();$('modalSave').click()};
 }
 function deleteCalibrationReminder(id){

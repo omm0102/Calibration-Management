@@ -896,3 +896,8 @@ body:is(.app-shell,.report-shell) :is(#content,#dialog,.controls) button:is(.reg
 .calibration-reminders-table{table-layout:auto;min-width:900px}
 .calibration-reminders-table th:nth-child(n){width:auto}
 .calibration-reminders-table th[aria-label="操作"]{width:110px}
+
+.reminder-equipment-options{max-height:10rem;overflow:auto;border:1px solid var(--color-border);background:var(--color-surface);color:var(--color-text)}
+.reminder-equipment-option,.reminder-equipment-empty{padding:8px 12px;overflow-wrap:anywhere}
+.reminder-equipment-option{cursor:pointer}
+.reminder-equipment-option:is(:hover,.is-active,[aria-selected="true"]){background:var(--color-surface-muted,#e8eef6)}
