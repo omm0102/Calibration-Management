@@ -382,11 +382,16 @@ const cleanroomPlans=[
  ['2F','cleanroom-p2.svg?v=5'],
  ['4F','cleanroom-p4-closed.svg?v=6']
 ];
-let selectedCleanroomPlan=0;
+const cleanroomItemTypes=[['all','全部'],['machine','機台'],['workbench','工作桌'],['rack','料架']];
+let selectedCleanroomPlan=0,selectedCleanroomItemType='all';
 function renderCleanroomPlans(){
  const [title,src]=cleanroomPlans[selectedCleanroomPlan];
  $('content').innerHTML=`<div class="cleanroom-workspace"><div class="tabs" role="group" aria-label="無塵室樓層">${cleanroomPlans.map(([label],index)=>`<button type="button" class="${index===selectedCleanroomPlan?'active':''}" aria-pressed="${index===selectedCleanroomPlan}" data-cleanroom-plan="${index}">${label}</button>`).join('')}</div>
- <figure class="cleanroom-plan"><img src="${src}" alt="${title} 平面外框"></figure></div>`;
+ <div class="cleanroom-layout">
+  <section class="cleanroom-tools" aria-label="平面圖功能區"><label class="field" for="cleanroomItemType">顯示種類<select id="cleanroomItemType">${cleanroomItemTypes.map(([value,label])=>`<option value="${value}" ${value===selectedCleanroomItemType?'selected':''}>${label}</option>`).join('')}</select></label></section>
+  <figure class="cleanroom-plan"><img src="${src}" alt="${title} 平面外框"></figure>
+ </div></div>`;
+ $('cleanroomItemType').onchange=event=>{selectedCleanroomItemType=event.target.value};
  for(const button of $('content').querySelectorAll('[data-cleanroom-plan]'))button.onclick=()=>{
   selectedCleanroomPlan=Number(button.dataset.cleanroomPlan);
   renderCleanroomPlans();

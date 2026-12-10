@@ -937,3 +937,8 @@ body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-notice-list but
 .cleanroom-workspace .tabs{margin-bottom:16px;flex-wrap:wrap}
 .cleanroom-plan{margin:0;padding:clamp(8px,2vw,30px);background:var(--color-surface);border:1px solid var(--color-border)}
 .cleanroom-plan img{display:block;width:100%;height:min(65vh,750px);min-height:180px;object-fit:contain}
+
+.cleanroom-layout{display:grid;grid-template-columns:clamp(180px,20vw,300px) minmax(0,1fr);gap:14px}
+.cleanroom-tools{padding:16px;background:var(--color-surface);border:1px solid var(--color-border)}
+.cleanroom-tools select{width:100%}
+@media(max-width:700px){.cleanroom-layout{grid-template-columns:minmax(0,1fr)}}
