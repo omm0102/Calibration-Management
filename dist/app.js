@@ -458,9 +458,9 @@ let cleanroomView={x:0,y:0,zoom:1};
 function cleanroomViewBox(plan,view){
  return `${view.x} ${view.y} ${plan.imageWidth/view.zoom} ${plan.imageHeight/view.zoom}`;
 }
-function bindCleanroomViewport(map,plan,view){
+function bindCleanroomViewport(map,plan,view,canPlace){
  const surface=map.closest('.cleanroom-plan');
- let pan=null;
+ let pan=null,suppressClick=false;
  function update(x,y,zoom){
   const width=plan.imageWidth/zoom,height=plan.imageHeight/zoom;
   view.x=Math.max(-width*.8,Math.min(plan.imageWidth-width*.2,x));
@@ -479,25 +479,40 @@ function bindCleanroomViewport(map,plan,view){
   const ratio=view.zoom/zoom;
   update(cursor.x+(view.x-cursor.x)*ratio,cursor.y+(view.y-cursor.y)*ratio,zoom);
  },{passive:false});
- surface.addEventListener('contextmenu',event=>event.preventDefault());
  surface.addEventListener('pointerdown',event=>{
-  if(event.button!==2||!event.isPrimary)return;
-  event.preventDefault();
+  suppressClick=false;
+  if(event.button!==0||!event.isPrimary)return;
+  if(canPlace&&event.target.closest('.cleanroom-cell')&&$('cleanroomEquipmentId').value.trim())return;
   const inverse=map.getScreenCTM().inverse();
-  pan={id:event.pointerId,inverse,start:new DOMPoint(event.clientX,event.clientY).matrixTransform(inverse),x:view.x,y:view.y};
-  surface.setPointerCapture(event.pointerId);
-  surface.classList.add('is-panning');
+  pan={id:event.pointerId,inverse,clientX:event.clientX,clientY:event.clientY,x:view.x,y:view.y,active:false};
  });
  surface.addEventListener('pointermove',event=>{
   if(pan?.id!==event.pointerId)return;
-  const cursor=new DOMPoint(event.clientX,event.clientY).matrixTransform(pan.inverse);
-  update(pan.x+pan.start.x-cursor.x,pan.y+pan.start.y-cursor.y,view.zoom);
+  const dx=event.clientX-pan.clientX,dy=event.clientY-pan.clientY;
+  if(!pan.active){
+   if(Math.hypot(dx,dy)<4)return;
+   pan.active=true;
+   suppressClick=true;
+   surface.setPointerCapture(event.pointerId);
+   surface.classList.add('is-panning');
+  }
+  const {a,b,c,d}=pan.inverse;
+  update(pan.x-(a*dx+c*dy),pan.y-(b*dx+d*dy),view.zoom);
  });
- surface.addEventListener('lostpointercapture',event=>{
+ function endPan(event){
   if(pan?.id!==event.pointerId)return;
   pan=null;
   surface.classList.remove('is-panning');
- });
+ }
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])surface.addEventListener(type,endPan);
+ surface.addEventListener('pointerleave',event=>{if(!pan?.active)endPan(event)});
+ surface.addEventListener('click',event=>{
+  if(!suppressClick||!event.detail)return;
+  event.preventDefault();
+  event.stopPropagation();
+  suppressClick=false;
+ },true);
+ surface.addEventListener('dragstart',event=>event.preventDefault());
 }
 function renderCleanroomPlans(){
  const plan=cleanroomPlans[selectedCleanroomPlan];
@@ -524,14 +539,14 @@ function renderCleanroomPlans(){
    <image href="${plan.src}" width="${plan.imageWidth}" height="${plan.imageHeight}"/>
    <g id="cleanroomGridLayer" transform="${transform}">
     <defs><pattern id="cleanroomPlacementGrid" width="${cleanroomCellSize}" height="${cleanroomCellSize}" patternUnits="userSpaceOnUse"><path d="M0 0 H${cleanroomCellSize} M0 0 V${cleanroomCellSize}" class="cleanroom-grid-line"/></pattern></defs>
-    ${[...plan.gridRows].flatMap(([y,runs])=>runs.map(([left,right])=>`<rect class="cleanroom-grid-run" x="${left}" y="${y}" width="${right-left}" height="${cleanroomCellSize}" fill="url(#cleanroomPlacementGrid)" pointer-events="none"/>`)).join('')}
+    ${plan.bands.map(([top,bottom,left,right])=>`<rect class="cleanroom-grid-run" x="${left}" y="${top}" width="${right-left}" height="${bottom-top}" fill="url(#cleanroomPlacementGrid)" pointer-events="none"/>`).join('')}
     ${cleanroomCellLayers(plan,items,canPlace,deleting)}
     ${canPlace?'<rect id="cleanroomSelection" class="cleanroom-selection" visibility="hidden"/>':''}
    </g>
   </svg></figure>
  </div></div>`;
  const select=$('cleanroomItemType'),status=$('cleanroomPlacementStatus'),map=$('cleanroomMap');
- bindCleanroomViewport(map,plan,view);
+ bindCleanroomViewport(map,plan,view,canPlace);
  select.onchange=()=>{
   selectedCleanroomItemType=select.value;
   if(cleanroomDraft)cleanroomDraft.deleting=false;
@@ -631,7 +646,7 @@ function renderCleanroomPlans(){
  }
  map.onpointerdown=event=>{
   const cell=event.target.closest('.cleanroom-cell');
-  if(!cell||event.button!==0||!event.isPrimary)return;
+  if(!cell||event.button!==0||!event.isPrimary||!input.value.trim())return;
   drag={id:event.pointerId,start:cellPosition(cell)};
   map.setPointerCapture(event.pointerId);
  };
