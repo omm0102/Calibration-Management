@@ -417,8 +417,54 @@ function cleanroomCellLayers(plan,items,canPlace,deleting){
  });
  return markers.join('')+cells.join('');
 }
+const cleanroomViews=new Map();
+function cleanroomViewBox(plan,view){
+ return `${view.x} ${view.y} ${plan.imageWidth/view.zoom} ${plan.imageHeight/view.zoom}`;
+}
+function bindCleanroomViewport(map,plan,view){
+ let pan=null;
+ function update(x,y,zoom){
+  const width=plan.imageWidth/zoom,height=plan.imageHeight/zoom;
+  view.x=Math.max(-width*.8,Math.min(plan.imageWidth-width*.2,x));
+  view.y=Math.max(-height*.8,Math.min(plan.imageHeight-height*.2,y));
+  view.zoom=zoom;
+  map.setAttribute('viewBox',cleanroomViewBox(plan,view));
+ }
+ map.addEventListener('wheel',event=>{
+  if(!event.altKey||!event.deltaY)return;
+  event.preventDefault();
+  const step=event.deltaMode===1?16:event.deltaMode===2?map.clientHeight:1;
+  const delta=Math.max(-240,Math.min(240,event.deltaY*step));
+  const zoom=Math.max(.65,Math.min(6,view.zoom*Math.exp(-delta*.002)));
+  if(zoom===view.zoom)return;
+  const cursor=new DOMPoint(event.clientX,event.clientY).matrixTransform(map.getScreenCTM().inverse());
+  const ratio=view.zoom/zoom;
+  update(cursor.x+(view.x-cursor.x)*ratio,cursor.y+(view.y-cursor.y)*ratio,zoom);
+ },{passive:false});
+ map.addEventListener('contextmenu',event=>event.preventDefault());
+ map.addEventListener('pointerdown',event=>{
+  if(event.button!==2||!event.isPrimary)return;
+  event.preventDefault();
+  const inverse=map.getScreenCTM().inverse();
+  pan={id:event.pointerId,inverse,start:new DOMPoint(event.clientX,event.clientY).matrixTransform(inverse),x:view.x,y:view.y};
+  map.setPointerCapture(event.pointerId);
+  map.classList.add('is-panning');
+ });
+ map.addEventListener('pointermove',event=>{
+  if(pan?.id!==event.pointerId)return;
+  const cursor=new DOMPoint(event.clientX,event.clientY).matrixTransform(pan.inverse);
+  update(pan.x+pan.start.x-cursor.x,pan.y+pan.start.y-cursor.y,view.zoom);
+ });
+ map.addEventListener('lostpointercapture',event=>{
+  if(pan?.id!==event.pointerId)return;
+  pan=null;
+  map.classList.remove('is-panning');
+ });
+}
 function renderCleanroomPlans(){
- const plan=cleanroomPlans[selectedCleanroomPlan],viewBox=`0 0 ${plan.imageWidth} ${plan.imageHeight}`;
+ const plan=cleanroomPlans[selectedCleanroomPlan];
+ if(!cleanroomViews.has(plan.title))cleanroomViews.set(plan.title,{x:0,y:0,zoom:1});
+ const view=cleanroomViews.get(plan.title),viewBox=cleanroomViewBox(plan,view);
  const transform=`translate(${plan.origin.join(' ')}) scale(${plan.span[0]/plan.width} ${plan.span[1]/plan.height})`;
  const specificType=selectedCleanroomItemType!=='all';
  const editing=canEditCleanroom()&&cleanroomDraft!==null;
@@ -448,6 +494,7 @@ function renderCleanroomPlans(){
   </svg></figure>
  </div></div>`;
  const select=$('cleanroomItemType'),status=$('cleanroomPlacementStatus'),map=$('cleanroomMap');
+ bindCleanroomViewport(map,plan,view);
  select.onchange=()=>{
   selectedCleanroomItemType=select.value;
   if(cleanroomDraft)cleanroomDraft.deleting=false;

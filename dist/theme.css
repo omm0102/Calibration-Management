@@ -962,3 +962,5 @@ body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-notice-list but
 .cleanroom-marker[data-delete-item]:is(:hover,:focus-visible) rect{fill:var(--color-danger)}
 #cleanroomDelete[aria-pressed="true"]{background:var(--color-danger);color:white;border-color:var(--color-danger)}
 .cleanroom-grid-line{fill:none;stroke:#787878;stroke-opacity:.4;stroke-width:2.5}
+
+#cleanroomMap.is-panning,#cleanroomMap.is-panning *{cursor:grabbing}
