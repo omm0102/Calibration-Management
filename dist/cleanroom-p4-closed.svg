@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 3900 2220">
-<defs>
-  <pattern id="floor-grid" width="40" height="40" patternUnits="userSpaceOnUse">
-    <rect width="40" height="40" fill="#eef3f8"/>
-    <path d="M0 0 H40 M0 0 V40" fill="none" stroke="#a8b8cb" stroke-width="4"/>
-  </pattern>
-</defs>
-<path d="M0 0 H720 V80 H1200 V160 H1280 V400 H3280 V960 H3840 V1360 H3360 V1680 H2480 V1840 H960 V2160 H0 Z" fill="url(#floor-grid)" stroke="#26313b" stroke-width="7"/>
-</svg>

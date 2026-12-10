@@ -381,17 +381,17 @@ function updateEquipmentSites(keys,category){
 const cleanroomCellSize=40;
 const legacyCleanroomItemSize=80;
 const cleanroomPlans=[
- {title:'2F',src:'cleanroom-p2.svg?v=6',width:3600,height:1760,bands:[
+ {title:'2F',src:'cleanroom-2f-layout.png',imageWidth:1165,imageHeight:861,origin:[42,44],span:[1038,755],width:3600,height:1760,bands:[
   [0,80,0,560],[0,80,1120,1280],[80,160,0,1280],[160,560,0,2720],[560,1360,0,3600],
   [1360,1520,0,2080],[1360,1760,3120,3600],[1520,1760,0,800]
  ]},
- {title:'4F',src:'cleanroom-p4-closed.svg?v=7',width:3840,height:2160,bands:[
+ {title:'4F',src:'cleanroom-4f-layout.png',imageWidth:1059,imageHeight:807,origin:[35,36],span:[966,728],width:3840,height:2160,bands:[
   [0,80,0,720],[80,160,0,1200],[160,400,0,1280],[400,960,0,3280],[960,1360,0,3840],
   [1360,1680,0,3360],[1680,1840,0,2480],[1840,2160,0,960]
  ]}
 ];
-const cleanroomItemTypes=[['all','全部'],['machine','機台'],['workbench','工作桌'],['rack','料架'],['column','柱子'],['elevator','電梯']];
-const fixedCleanroomTypes=new Set(['column','elevator']);
+const cleanroomItemTypes=[['all','全部'],['machine','機台'],['workbench','工作桌'],['rack','料架']];
+const legacyCleanroomStructureTypes=new Set(['column','elevator']);
 let selectedCleanroomPlan=0,selectedCleanroomItemType='all',cleanroomDraft=null;
 function canEditCleanroom(){return !window.Cloud||Cloud.isAdmin()}
 function cleanroomItems(){return db.settings.cleanroomItems||[]}
@@ -420,18 +420,19 @@ function cleanroomCellLayers(plan,items,canPlace,deleting){
  return markers.join('')+cells.join('');
 }
 function renderCleanroomPlans(){
- const plan=cleanroomPlans[selectedCleanroomPlan],viewBox=`-30 -30 ${plan.width+60} ${plan.height+60}`;
- const specificType=selectedCleanroomItemType!=='all',fixed=fixedCleanroomTypes.has(selectedCleanroomItemType);
+ const plan=cleanroomPlans[selectedCleanroomPlan],viewBox=`0 0 ${plan.imageWidth} ${plan.imageHeight}`;
+ const transform=`translate(${plan.origin.join(' ')}) scale(${plan.span[0]/plan.width} ${plan.span[1]/plan.height})`;
+ const specificType=selectedCleanroomItemType!=='all';
  const editing=canEditCleanroom()&&cleanroomDraft!==null;
  const canDelete=editing&&specificType,deleting=canDelete&&cleanroomDraft.deleting;
  const canPlace=editing&&specificType&&!deleting;
  const saved=cleanroomItems().filter(item=>!editing||!cleanroomDraft.removed.has(cleanroomItemKey(item)));
- const items=[...saved,...(editing?cleanroomDraft.added:[])].filter(item=>item.floor===plan.title);
+ const items=[...saved,...(editing?cleanroomDraft.added:[])].filter(item=>item.floor===plan.title&&!legacyCleanroomStructureTypes.has(item.type));
  $('content').innerHTML=`<div class="cleanroom-workspace"><div class="tabs" role="group" aria-label="無塵室樓層">${cleanroomPlans.map(({title},index)=>`<button type="button" class="${index===selectedCleanroomPlan?'active':''}" aria-pressed="${index===selectedCleanroomPlan}" data-cleanroom-plan="${index}">${title}</button>`).join('')}</div>
  <div class="cleanroom-layout">
   <section class="cleanroom-tools" aria-label="平面圖功能區">
    <select id="cleanroomItemType" aria-label="物件種類">${cleanroomItemTypes.map(([value,label])=>`<option value="${value}" ${value===selectedCleanroomItemType?'selected':''}>${label}</option>`).join('')}</select>
-   ${specificType?`<label class="field">${fixed?'名稱（選填）':'設備編號'}<input id="cleanroomEquipmentId" maxlength="40" ${canPlace?'':'disabled'}></label>`:''}
+   ${specificType?`<label class="field">設備編號<input id="cleanroomEquipmentId" maxlength="40" ${canPlace?'':'disabled'}></label>`:''}
    <p id="cleanroomPlacementStatus" class="muted" role="status">${deleting?'點選設備即可移除':''}</p>
    ${specificType&&canEditCleanroom()?`<div class="cleanroom-actions">
     ${canDelete?`<button id="cleanroomDelete" type="button" class="danger" aria-pressed="${deleting}">${deleting?'結束刪除':'刪除'}</button>`:''}
@@ -439,9 +440,13 @@ function renderCleanroomPlans(){
    </div>`:''}
   </section>
   <figure class="cleanroom-plan"><svg id="cleanroomMap" viewBox="${viewBox}" role="${canPlace||deleting?'group':'img'}" aria-label="${plan.title} 平面外框">
-   <image href="${plan.src}" x="-30" y="-30" width="${plan.width+60}" height="${plan.height+60}"/>
-   ${cleanroomCellLayers(plan,items,canPlace,deleting)}
-   ${canPlace?'<rect id="cleanroomSelection" class="cleanroom-selection" visibility="hidden"/>':''}
+   <image href="${plan.src}" width="${plan.imageWidth}" height="${plan.imageHeight}"/>
+   <g id="cleanroomGridLayer" transform="${transform}">
+    ${canPlace?`<defs><pattern id="cleanroomPlacementGrid" width="${cleanroomCellSize}" height="${cleanroomCellSize}" patternUnits="userSpaceOnUse"><path d="M0 0 H${cleanroomCellSize} M0 0 V${cleanroomCellSize}" class="cleanroom-grid-line"/></pattern></defs>
+    ${plan.bands.map(([top,bottom,left,right])=>`<rect x="${left}" y="${top}" width="${right-left}" height="${bottom-top}" fill="url(#cleanroomPlacementGrid)" pointer-events="none"/>`).join('')}`:''}
+    ${cleanroomCellLayers(plan,items,canPlace,deleting)}
+    ${canPlace?'<rect id="cleanroomSelection" class="cleanroom-selection" visibility="hidden"/>':''}
+   </g>
   </svg></figure>
  </div></div>`;
  const select=$('cleanroomItemType'),status=$('cleanroomPlacementStatus'),map=$('cleanroomMap');
@@ -469,7 +474,7 @@ function renderCleanroomPlans(){
   else{
    if(input?.value.trim()){status.textContent='請點選格子放置設備，或清空設備編號';return}
    const latest=cleanroomItems().filter(item=>!cleanroomDraft.removed.has(cleanroomItemKey(item)));
-   const available=cleanroomDraft.added.filter(item=>!latest.some(existing=>collides(item,existing)));
+   const available=cleanroomDraft.added.filter(item=>!latest.some(existing=>!legacyCleanroomStructureTypes.has(existing.type)&&collides(item,existing)));
    if(available.length!==cleanroomDraft.added.length){
     cleanroomDraft.added=available;
     renderCleanroomPlans();
@@ -527,8 +532,7 @@ function renderCleanroomPlans(){
   return true;
  }
  function place(area){
-  const defaultName=fixed?cleanroomItemTypes.find(([value])=>value===selectedCleanroomItemType)[1]:'';
-  const equipmentId=input.value.trim()||defaultName;
+  const equipmentId=input.value.trim();
   if(!equipmentId){status.textContent='請先輸入設備編號';input.focus();return}
   if(!isInside(area)){status.textContent='選取範圍須在平面圖內';return}
   const item={floor:plan.title,type:selectedCleanroomItemType,equipmentId,...area};
@@ -538,7 +542,7 @@ function renderCleanroomPlans(){
   $('cleanroomEquipmentId').focus();
  }
  function pointerPosition(event){
-  const point=new DOMPoint(event.clientX,event.clientY).matrixTransform(map.getScreenCTM().inverse());
+  const point=new DOMPoint(event.clientX,event.clientY).matrixTransform($('cleanroomGridLayer').getScreenCTM().inverse());
   return {x:Math.floor(point.x/cleanroomCellSize)*cleanroomCellSize,y:Math.floor(point.y/cleanroomCellSize)*cleanroomCellSize};
  }
  map.onpointerdown=event=>{
