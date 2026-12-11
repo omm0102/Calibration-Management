@@ -509,7 +509,7 @@ function renderCleanroomPlans(){
     <button id="cleanroomEdit" type="button" class="primary">${editing?'儲存':'編輯'}</button>
    </div>`:''}
   </section>
-  ${canPlace?'<button id="cleanroomOpenSize" type="button">尺寸設定</button>':''}
+  ${canEditCleanroom()?'<button id="cleanroomOpenSize" type="button">尺寸設定</button>':''}
   </div>
   <figure class="cleanroom-plan"><svg id="cleanroomMap" viewBox="${viewBox}" role="${canPlace||deleting?'group':'img'}" aria-label="${plan.title} 平面外框">
    <image href="${plan.src}" width="${plan.imageWidth}" height="${plan.imageHeight}"/>
@@ -592,6 +592,44 @@ function renderCleanroomPlans(){
    removeItem(event.target);
   };
  }
+ const openSize=$('cleanroomOpenSize');
+ if(openSize)openSize.onclick=()=>{
+  const options=[...cleanroomMachineTypes,...cleanroomItemTypes.filter(([key])=>key==='workbench'||key==='rack')];
+  const initialKey=specificType?sizeKey:machineType;
+  const draft=cleanroomDraft;
+  modal('尺寸設定',`<label class="field">種類<select id="cleanroomSizeType">${options.map(([key,label])=>`<option value="${key}" ${key===initialKey?'selected':''}>${label}</option>`).join('')}</select></label>
+  <div class="cleanroom-fields">
+   <label class="field">寬（格）<input id="cleanroomWidth" type="number" min="1" max="50" step="1"></label>
+   <label class="field">高（格）<input id="cleanroomHeight" type="number" min="1" max="50" step="1"></label>
+  </div><p id="cleanroomSizeError" role="alert"></p>`,()=>{
+   if(!canEditCleanroom()||cleanroomDraft!==draft)return;
+   const width=$('cleanroomWidth').valueAsNumber,height=$('cleanroomHeight').valueAsNumber;
+   if(!validCleanroomSize({width,height})){
+    $('cleanroomSizeError').textContent='寬與高請輸入 1 到 50 的整數';
+    return;
+   }
+   const key=$('cleanroomSizeType').value;
+   if(draft)draft.sizes[key]={width,height};
+   else{
+    db.settings.cleanroomSizes={...db.settings.cleanroomSizes,[key]:{width,height}};
+    persist();
+   }
+   closeModal();
+   renderCleanroomPlans();
+   if(input)$('cleanroomEquipmentId').value=input.value;
+   $('cleanroomOpenSize').focus();
+   $('cleanroomPlacementStatus').textContent=draft?'尺寸已套用，儲存後保留設定':'尺寸已儲存';
+  },draft?'套用尺寸':'儲存尺寸');
+  const type=$('cleanroomSizeType');
+  type.onchange=()=>{
+   const stored=draft?.sizes[type.value]??db.settings.cleanroomSizes?.[type.value];
+   const dimensions=validCleanroomSize(stored)?stored:{width:1,height:1};
+   $('cleanroomWidth').value=dimensions.width;
+   $('cleanroomHeight').value=dimensions.height;
+   $('cleanroomSizeError').textContent='';
+  };
+  type.onchange();
+ };
  if(!canPlace)return;
  if(machine){
   const kind=$('cleanroomMachineType'),prefix=$('cleanroomPrefix'),suffix=$('cleanroomSuffix');
@@ -603,25 +641,6 @@ function renderCleanroomPlans(){
   prefix.oninput=()=>{cleanroomDraft.prefix=prefix.value;status.textContent=''};
   suffix.oninput=()=>{cleanroomDraft.suffix=suffix.value;status.textContent=''};
  }else input.oninput=()=>{status.textContent=''};
- $('cleanroomOpenSize').onclick=()=>{
-  modal('尺寸設定',`<div class="cleanroom-fields">
-   <label class="field">寬（格）<input id="cleanroomWidth" type="number" min="1" max="50" step="1" value="${size.width}"></label>
-   <label class="field">高（格）<input id="cleanroomHeight" type="number" min="1" max="50" step="1" value="${size.height}"></label>
-  </div><p id="cleanroomSizeError" role="alert"></p>`,()=>{
-   if(!canEditCleanroom()||!cleanroomDraft)return;
-   const width=$('cleanroomWidth').valueAsNumber,height=$('cleanroomHeight').valueAsNumber;
-   if(!validCleanroomSize({width,height})){
-    $('cleanroomSizeError').textContent='寬與高請輸入 1 到 50 的整數';
-    return;
-   }
-   cleanroomDraft.sizes[sizeKey]={width,height};
-   closeModal();
-   renderCleanroomPlans();
-   if(input)$('cleanroomEquipmentId').value=input.value;
-   $('cleanroomOpenSize').focus();
-   $('cleanroomPlacementStatus').textContent='尺寸已套用，儲存後保留設定';
-  },'套用尺寸');
- };
  const selection=$('cleanroomSelection'),grid=$('cleanroomGridLayer');
  const [firstRow,firstRuns]=plan.gridRows.entries().next().value;
  let activeCell={x:firstRuns[0][0],y:firstRow},drag=null;
