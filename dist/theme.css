@@ -941,6 +941,10 @@ body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-notice-list but
 .cleanroom-layout{display:grid;grid-template-columns:clamp(180px,20vw,300px) minmax(0,1fr);gap:14px}
 .cleanroom-tools{display:flex;flex-direction:column;gap:14px;padding:16px;background:var(--color-surface);border:1px solid var(--color-border)}
 .cleanroom-tools select{width:100%}
+.cleanroom-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cleanroom-fields input{min-width:0;width:100%}
+.cleanroom-size-settings summary{cursor:pointer}
+.cleanroom-size-settings .cleanroom-fields{margin:10px 0}
 @media(max-width:700px){.cleanroom-layout{grid-template-columns:minmax(0,1fr)}}
 
 #cleanroomEquipmentId{width:100%}
@@ -949,10 +953,10 @@ body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-notice-list but
 .cleanroom-actions{margin-top:auto;display:grid;gap:8px}
 .cleanroom-actions button{width:100%}
 .cleanroom-cell{fill:transparent;cursor:pointer;touch-action:none}
-.cleanroom-marker rect{fill:#2e506e}
+.cleanroom-marker rect{fill:var(--machine-color,#2e506e)}
 .cleanroom-marker[data-kind="workbench"] rect{fill:#33695a}
 .cleanroom-marker[data-kind="rack"] rect{fill:#855a25}
-.cleanroom-marker text{fill:#fff;font-size:17px;font-weight:700;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.cleanroom-marker text{fill:#fff;font-weight:400;text-anchor:middle;dominant-baseline:central;pointer-events:none}
 
 .cleanroom-selection{fill:rgb(38 74 111 / 30%);stroke:#375f87;stroke-width:.12;pointer-events:none}
 .cleanroom-selection.is-invalid{fill:rgb(163 45 45 / 28%);stroke:#a32d2d}
