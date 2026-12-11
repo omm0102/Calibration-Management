@@ -934,18 +934,23 @@ body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-notice-list but
  .equipment-site-group[open]::details-content{block-size:auto}
 }
 
-.cleanroom-workspace .tabs{margin-bottom:16px;flex-wrap:wrap}
-.cleanroom-plan{cursor:grab;user-select:none;margin:0;padding:clamp(8px,2vw,30px);background:var(--color-surface);border:1px solid var(--color-border)}
-.cleanroom-plan svg{display:block;width:100%;height:min(65vh,750px);min-height:180px}
+.cleanroom-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;border-bottom:1px solid var(--color-border)}
+.cleanroom-toolbar .tabs{margin:0;flex-wrap:wrap;border-bottom:0}
+#cleanroomResetView{margin-bottom:6px}
+.cleanroom-plan{cursor:grab;user-select:none;margin:0;padding:8px;background:var(--color-surface);border:1px solid var(--color-border)}
+.cleanroom-plan svg{display:block;width:100%;height:min(75vh,850px);min-height:180px}
 
-.cleanroom-layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px}
-.cleanroom-tools{box-sizing:border-box;height:426px;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:16px;background:var(--color-surface);border:1px solid var(--color-border)}
+.cleanroom-layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:14px}
+.cleanroom-tools{box-sizing:border-box;min-height:300px;display:flex;flex-direction:column;gap:14px;padding:14px}
+.cleanroom-tools[hidden]{display:none}
 .cleanroom-tools > *{flex-shrink:0}
-.cleanroom-tools h2{margin:0;font-size:16px}
 .cleanroom-tools select{width:100%}
 .cleanroom-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .cleanroom-fields input{min-width:0;width:100%}
-.cleanroom-sidebar{align-self:start;display:grid;gap:8px}
+.cleanroom-sidebar{align-self:start;background:var(--color-surface);border:1px solid var(--color-border)}
+.cleanroom-tool-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid var(--color-border)}
+.cleanroom-tool-switch button{border:0;border-bottom:2px solid transparent}
+.cleanroom-tool-switch button[aria-pressed="true"]{border-bottom-color:currentColor;font-weight:600}
 #cleanroomSizeError:empty{display:none}
 @media(max-width:700px){.cleanroom-layout{grid-template-columns:minmax(0,1fr)}}
 
@@ -971,7 +976,6 @@ body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-notice-list but
 
 .cleanroom-plan.is-panning .cleanroom-selection{visibility:hidden}
 
-.cleanroom-area-tools{height:254px}
 .cleanroom-area-tools p{margin:0}
 #cleanroomAreaStatus:empty{display:none}
 .cleanroom-areas{pointer-events:none}

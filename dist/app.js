@@ -387,7 +387,7 @@ const cleanroomMachineTypes=[
  ['aoi','AOI','#24658a'],['atp','ATP','#6c543b']
 ];
 const cleanroomAreaTypes=[['none','無'],['dust','落塵'],['grounding','機台接地']];
-let selectedCleanroomAreaType='none';
+let selectedCleanroomAreaType='none',cleanroomTool='equipment';
 const legacyCleanroomStructureTypes=new Set(['column','elevator']);
 let selectedCleanroomPlan=0,selectedCleanroomItemType='all',cleanroomDraft=null;
 function canEditCleanroom(){return !window.Cloud||Cloud.isAdmin()}
@@ -400,7 +400,7 @@ function cleanroomItemKey(item){
 }
 function cleanroomMarkers(items,deleting,scaleX,scaleY){
  const markers=items.map((item,index)=>{
-  if(selectedCleanroomItemType!=='all'&&item.type!==selectedCleanroomItemType)return '';
+  if(cleanroomTool==='equipment'&&selectedCleanroomItemType!=='all'&&item.type!==selectedCleanroomItemType)return '';
   const machine=cleanroomMachineTypes.find(([key])=>item.type==='machine'&&key===item.machineType);
   const type=machine?.[1]??cleanroomItemTypes.find(([value])=>value===item.type)?.[1];
   const width=item.width??legacyCleanroomItemSize,height=item.height??legacyCleanroomItemSize;
@@ -414,13 +414,13 @@ function cleanroomMarkers(items,deleting,scaleX,scaleY){
 }
 let cleanroomView={x:0,y:0,zoom:1};
 function cleanroomViewBox(plan,view){
- return `${view.x} ${view.y} ${plan.imageWidth/view.zoom} ${plan.imageHeight/view.zoom}`;
+ return `${plan.origin[0]-16+view.x} ${plan.origin[1]-16+view.y} ${(plan.span[0]+32)/view.zoom} ${(plan.span[1]+32)/view.zoom}`;
 }
 function bindCleanroomViewport(map,plan,view,hasPlacementId){
  const surface=map.closest('.cleanroom-plan');
  let pan=null,suppressClick=false;
  function update(x,y,zoom){
-  const width=plan.imageWidth/zoom,height=plan.imageHeight/zoom;
+  const width=(plan.span[0]+32)/zoom,height=(plan.span[1]+32)/zoom;
   view.x=Math.max(-width*.8,Math.min(plan.imageWidth-width*.2,x));
   view.y=Math.max(-height*.8,Math.min(plan.imageHeight-height*.2,y));
   view.zoom=zoom;
@@ -435,7 +435,8 @@ function bindCleanroomViewport(map,plan,view,hasPlacementId){
   if(zoom===view.zoom)return;
   const cursor=new DOMPoint(event.clientX,event.clientY).matrixTransform(map.getScreenCTM().inverse());
   const ratio=view.zoom/zoom;
-  update(cursor.x+(view.x-cursor.x)*ratio,cursor.y+(view.y-cursor.y)*ratio,zoom);
+  const x=cursor.x-plan.origin[0]+16,y=cursor.y-plan.origin[1]+16;
+  update(x+(view.x-x)*ratio,y+(view.y-y)*ratio,zoom);
  },{passive:false});
  surface.addEventListener('pointerdown',event=>{
   suppressClick=false;
@@ -475,6 +476,7 @@ function bindCleanroomViewport(map,plan,view,hasPlacementId){
 function renderCleanroomPlans(){
  const plan=cleanroomPlans[selectedCleanroomPlan];
  const view=cleanroomView,viewBox=cleanroomViewBox(plan,view);
+ const showAreaTools=cleanroomTool==='area';
  const scaleX=plan.span[0]/plan.width,scaleY=plan.span[1]/plan.height;
  const transform=`translate(${plan.origin.join(' ')}) scale(${scaleX} ${scaleY})`;
  const gridTransform=`translate(${plan.gridOrigin.join(' ')}) scale(${plan.gridStep})`;
@@ -502,11 +504,16 @@ function renderCleanroomPlans(){
   : $('cleanroomEquipmentId').value.trim();
  const saved=cleanroomItems().filter(item=>!editing||!cleanroomDraft.removed.has(cleanroomItemKey(item)));
  const items=[...saved,...(editing?cleanroomDraft.added:[])].filter(item=>item.floor===plan.title&&!legacyCleanroomStructureTypes.has(item.type));
- $('content').innerHTML=`<div class="cleanroom-workspace"><div class="tabs" role="group" aria-label="無塵室樓層">${cleanroomPlans.map(({title},index)=>`<button type="button" class="${index===selectedCleanroomPlan?'active':''}" aria-pressed="${index===selectedCleanroomPlan}" data-cleanroom-plan="${index}">${title}</button>`).join('')}</div>
+ $('content').innerHTML=`<div class="cleanroom-workspace"><div class="cleanroom-toolbar"><div class="tabs" role="group" aria-label="無塵室樓層">${cleanroomPlans.map(({title},index)=>`<button type="button" class="${index===selectedCleanroomPlan?'active':''}" aria-pressed="${index===selectedCleanroomPlan}" data-cleanroom-plan="${index}">${title}</button>`).join('')}</div>
+  <button id="cleanroomResetView" type="button">回到全圖</button>
+ </div>
  <div class="cleanroom-layout">
   <div class="cleanroom-sidebar">
-  <section class="cleanroom-tools" aria-labelledby="cleanroomToolsTitle">
-   <h2 id="cleanroomToolsTitle">設備</h2>
+   <div class="cleanroom-tool-switch" role="group" aria-label="平面圖工具">
+    <button type="button" data-cleanroom-tool="equipment" aria-pressed="${!showAreaTools}" ${areaEditing?'disabled':''}>設備</button>
+    <button type="button" data-cleanroom-tool="area" aria-pressed="${showAreaTools}" ${editing?'disabled':''}>區域</button>
+   </div>
+  <section class="cleanroom-tools" aria-label="設備" ${showAreaTools?'hidden':''}>
    <select id="cleanroomItemType" aria-label="物件種類">${cleanroomItemTypes.map(([value,label])=>`<option value="${value}" ${value===selectedCleanroomItemType?'selected':''}>${label}</option>`).join('')}</select>
    ${canPlace?`
     ${machine?`
@@ -522,9 +529,8 @@ function renderCleanroomPlans(){
     ${specificType?`<button id="cleanroomEdit" type="button" class="primary">${editing?'儲存':'編輯'}</button>`:''}
    </div>`:''}
   </section>
-  <section class="cleanroom-tools cleanroom-area-tools" aria-labelledby="cleanroomAreaTitle">
-   <h2 id="cleanroomAreaTitle">區域</h2>
-   <select id="cleanroomAreaType" aria-labelledby="cleanroomAreaTitle" ${areaEditing?'disabled':''}>${cleanroomAreaTypes.map(([key,label])=>`<option value="${key}" ${areaType===key?'selected':''}>${label}</option>`).join('')}</select>
+  <section class="cleanroom-tools cleanroom-area-tools" aria-label="區域" ${showAreaTools?'':'hidden'}>
+   <select id="cleanroomAreaType" aria-label="區域種類" ${areaEditing?'disabled':''}>${cleanroomAreaTypes.map(([key,label])=>`<option value="${key}" ${areaType===key?'selected':''}>${label}</option>`).join('')}</select>
    ${areaEditing?`<label class="field">區域編號<input id="cleanroomAreaId" maxlength="40"></label>
     <p id="cleanroomAreaStatus" role="status" class="muted"></p>`:''}
    ${areaType!=='none'&&canEditCleanroom()&&!editing?`<div class="cleanroom-actions"><button id="cleanroomAreaEdit" type="button" class="primary">${areaEditing?'儲存區域':'編輯區域'}</button></div>`:''}
@@ -546,6 +552,16 @@ function renderCleanroomPlans(){
   </svg></figure>
  </div></div>`;
  const select=$('cleanroomItemType'),status=$(areaEditing?'cleanroomAreaStatus':'cleanroomPlacementStatus'),map=$('cleanroomMap');
+ $('cleanroomResetView').onclick=()=>{
+  Object.assign(view,{x:0,y:0,zoom:1});
+  map.setAttribute('viewBox',cleanroomViewBox(plan,view));
+ };
+ for(const button of $('content').querySelectorAll('[data-cleanroom-tool]'))button.onclick=()=>{
+  if(editing||areaEditing||cleanroomTool===button.dataset.cleanroomTool)return;
+  cleanroomTool=button.dataset.cleanroomTool;
+  renderCleanroomPlans();
+  $('content').querySelector('[data-cleanroom-tool][aria-pressed="true"]').focus();
+ };
  const placementId=areaEditing?areaInput:equipmentId;
  bindCleanroomViewport(map,plan,view,()=>areaEditing||(canPlace&&!!placementId()));
  $('cleanroomAreaType').onchange=event=>{
