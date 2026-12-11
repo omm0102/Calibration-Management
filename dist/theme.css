@@ -971,9 +971,7 @@ body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-notice-list but
 
 .cleanroom-plan.is-panning .cleanroom-selection{visibility:hidden}
 
-.cleanroom-area-tools{box-sizing:border-box;height:254px;display:flex;flex-direction:column;overflow-y:auto;gap:8px;padding:12px;background:var(--color-surface);border:1px solid var(--color-border)}
-.cleanroom-area-tools > *{flex-shrink:0}
-.cleanroom-area-tools button{margin-top:auto}
+.cleanroom-area-tools{height:254px}
 .cleanroom-area-tools p{margin:0}
 #cleanroomAreaStatus:empty{display:none}
 .cleanroom-areas{pointer-events:none}

@@ -517,11 +517,12 @@ function renderCleanroomPlans(){
     <button id="cleanroomEdit" type="button" class="primary">${editing?'儲存':'編輯'}</button>
    </div>`:''}
   </section>
-  <section class="cleanroom-area-tools">
-   <label class="field">區域設定<select id="cleanroomAreaType" ${areaEditing?'disabled':''}>${cleanroomAreaTypes.map(([key,label])=>`<option value="${key}" ${areaType===key?'selected':''}>${label}</option>`).join('')}</select></label>
+  <section class="cleanroom-tools cleanroom-area-tools" aria-labelledby="cleanroomAreaTitle">
+   <h2 id="cleanroomAreaTitle">區域設定</h2>
+   <select id="cleanroomAreaType" aria-labelledby="cleanroomAreaTitle" ${areaEditing?'disabled':''}>${cleanroomAreaTypes.map(([key,label])=>`<option value="${key}" ${areaType===key?'selected':''}>${label}</option>`).join('')}</select>
    ${areaEditing?`<label class="field">區域編號<input id="cleanroomAreaId" maxlength="40"></label>
     <p id="cleanroomAreaStatus" role="status" class="muted"></p>`:''}
-   ${areaType!=='none'&&canEditCleanroom()&&!editing?`<button id="cleanroomAreaEdit" type="button" class="primary">${areaEditing?'儲存區域':'編輯區域'}</button>`:''}
+   ${areaType!=='none'&&canEditCleanroom()&&!editing?`<div class="cleanroom-actions"><button id="cleanroomAreaEdit" type="button" class="primary">${areaEditing?'儲存區域':'編輯區域'}</button></div>`:''}
   </section>
   ${canEditCleanroom()&&!areaEditing?'<button id="cleanroomOpenSize" type="button">尺寸設定</button>':''}
   </div>
