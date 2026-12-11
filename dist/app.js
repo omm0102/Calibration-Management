@@ -482,6 +482,10 @@ function renderCleanroomPlans(){
  const areaEditing=canEditCleanroom()&&!!cleanroomDraft?.areas;
  const editing=canEditCleanroom()&&cleanroomDraft!==null&&!areaEditing;
  const areaType=selectedCleanroomAreaType;
+ // Areas can span gaps between usable cells, including columns.
+ const gridRows=areaEditing
+  ? new Map([...plan.gridRows].map(([row,runs])=>[row,[[runs[0][0],runs.at(-1)[1]]]]))
+  : plan.gridRows;
  const areaInput=()=>$('cleanroomAreaId').value.trim();
  const visibleAreas=[...(db.settings.cleanroomAreas??[]),...(areaEditing?cleanroomDraft.areas:[])]
   .filter(area=>area.floor===plan.title&&area.type===areaType);
@@ -502,7 +506,7 @@ function renderCleanroomPlans(){
  <div class="cleanroom-layout">
   <div class="cleanroom-sidebar">
   <section class="cleanroom-tools" aria-labelledby="cleanroomToolsTitle">
-   <h2 id="cleanroomToolsTitle">設備位置設定</h2>
+   <h2 id="cleanroomToolsTitle">設備</h2>
    <select id="cleanroomItemType" aria-label="物件種類">${cleanroomItemTypes.map(([value,label])=>`<option value="${value}" ${value===selectedCleanroomItemType?'selected':''}>${label}</option>`).join('')}</select>
    ${canPlace?`
     ${machine?`
@@ -512,19 +516,19 @@ function renderCleanroomPlans(){
       <label class="field">序號<input id="cleanroomSuffix" inputmode="numeric" maxlength="12" pattern="[0-9]+" value="${esc(cleanroomDraft.suffix)}"></label>
      </div>`:`<label class="field">編號<input id="cleanroomEquipmentId" maxlength="40"></label>`}`:''}
    <p id="cleanroomPlacementStatus" class="muted" role="status">${deleting?'點選設備即可移除':''}</p>
-   ${specificType&&canEditCleanroom()&&!areaEditing?`<div class="cleanroom-actions">
+   ${canEditCleanroom()&&!areaEditing?`<div class="cleanroom-actions">
+    <button id="cleanroomOpenSize" type="button">尺寸設定</button>
     ${canDelete?`<button id="cleanroomDelete" type="button" class="danger" aria-pressed="${deleting}">${deleting?'結束刪除':'刪除'}</button>`:''}
-    <button id="cleanroomEdit" type="button" class="primary">${editing?'儲存':'編輯'}</button>
+    ${specificType?`<button id="cleanroomEdit" type="button" class="primary">${editing?'儲存':'編輯'}</button>`:''}
    </div>`:''}
   </section>
   <section class="cleanroom-tools cleanroom-area-tools" aria-labelledby="cleanroomAreaTitle">
-   <h2 id="cleanroomAreaTitle">區域設定</h2>
+   <h2 id="cleanroomAreaTitle">區域</h2>
    <select id="cleanroomAreaType" aria-labelledby="cleanroomAreaTitle" ${areaEditing?'disabled':''}>${cleanroomAreaTypes.map(([key,label])=>`<option value="${key}" ${areaType===key?'selected':''}>${label}</option>`).join('')}</select>
    ${areaEditing?`<label class="field">區域編號<input id="cleanroomAreaId" maxlength="40"></label>
     <p id="cleanroomAreaStatus" role="status" class="muted"></p>`:''}
    ${areaType!=='none'&&canEditCleanroom()&&!editing?`<div class="cleanroom-actions"><button id="cleanroomAreaEdit" type="button" class="primary">${areaEditing?'儲存區域':'編輯區域'}</button></div>`:''}
   </section>
-  ${canEditCleanroom()&&!areaEditing?'<button id="cleanroomOpenSize" type="button">尺寸設定</button>':''}
   </div>
   <figure class="cleanroom-plan"><svg id="cleanroomMap" viewBox="${viewBox}" role="${canPlace||deleting||areaEditing?'group':'img'}" aria-label="${plan.title} 平面外框">
    <image href="${plan.src}" width="${plan.imageWidth}" height="${plan.imageHeight}"/>
@@ -536,7 +540,7 @@ function renderCleanroomPlans(){
     }).join('')}
    </g>
    ${canPlace||areaEditing?`<g id="cleanroomGridLayer" transform="${gridTransform}" tabindex="0" role="button" aria-label="選取格子，使用方向鍵移動">
-    ${[...plan.gridRows].flatMap(([y,runs])=>runs.map(([left,right])=>`<rect class="cleanroom-cell" x="${left}" y="${y}" width="${right-left}" height="1" aria-hidden="true"/>`)).join('')}
+    ${[...gridRows].flatMap(([y,runs])=>runs.map(([left,right])=>`<rect class="cleanroom-cell" x="${left}" y="${y}" width="${right-left}" height="1" aria-hidden="true"/>`)).join('')}
     <rect id="cleanroomSelection" class="cleanroom-selection" visibility="hidden"/>
    </g>`:''}
   </svg></figure>
@@ -682,7 +686,7 @@ function renderCleanroomPlans(){
   suffix.oninput=()=>{cleanroomDraft.suffix=suffix.value;status.textContent=''};
  }else if(input)input.oninput=()=>{status.textContent=''};
  const selection=$('cleanroomSelection'),grid=$('cleanroomGridLayer');
- const [firstRow,firstRuns]=plan.gridRows.entries().next().value;
+ const [firstRow,firstRuns]=gridRows.entries().next().value;
  let activeCell={x:firstRuns[0][0],y:firstRow},drag=null;
  function areaBetween(start,end){
   if(preset&&!areaEditing)return {...start,...size};
@@ -691,7 +695,7 @@ function renderCleanroomPlans(){
  }
  function isInside(area){
   for(let y=area.y;y<area.y+area.height;y++){
-   if(!plan.gridRows.get(y)?.some(([left,right])=>area.x>=left&&area.x+area.width<=right))return false;
+   if(!gridRows.get(y)?.some(([left,right])=>area.x>=left&&area.x+area.width<=right))return false;
   }
   return true;
  }
@@ -711,7 +715,7 @@ function renderCleanroomPlans(){
   const id=placementId();
   if(areaEditing){
    if(!id){status.textContent='請先輸入區域編號';$('cleanroomAreaId').focus();return}
-   if(!isInside(area)){status.textContent='選取範圍須為平面圖內的完整方格';return}
+   if(!isInside(area)){status.textContent='選取範圍須在平面圖內';return}
    cleanroomDraft.areas.push({floor:plan.title,type:areaType,id,...area});
    renderCleanroomPlans();
    $('cleanroomAreaId').focus();

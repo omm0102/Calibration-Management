@@ -939,7 +939,7 @@ body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-notice-list but
 .cleanroom-plan svg{display:block;width:100%;height:min(65vh,750px);min-height:180px}
 
 .cleanroom-layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px}
-.cleanroom-tools{box-sizing:border-box;height:382px;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:16px;background:var(--color-surface);border:1px solid var(--color-border)}
+.cleanroom-tools{box-sizing:border-box;height:426px;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:16px;background:var(--color-surface);border:1px solid var(--color-border)}
 .cleanroom-tools > *{flex-shrink:0}
 .cleanroom-tools h2{margin:0;font-size:16px}
 .cleanroom-tools select{width:100%}
