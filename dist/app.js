@@ -381,10 +381,10 @@ function updateEquipmentSites(keys,category){
 const cleanroomCellSize=40;
 const legacyCleanroomItemSize=80;
 const cleanroomPlans=[
- {title:'2F',src:'cleanroom-2f-layout.png',imageWidth:1165,imageHeight:861,origin:[42,44],span:[1038,755],width:3600,height:1760,bands:[
+ {title:'2F',src:'cleanroom-2f-layout.png',imageWidth:1165,imageHeight:861,origin:[42,44],span:[1038,755],width:3600,height:1760,interior:'M43 45H392V156H852V308H1080V798H43Z',bands:[
   [0,280,0,1200],[280,640,0,2800],[640,1760,0,3600]
  ]},
- {title:'4F',src:'cleanroom-4f-layout.png?v=2',imageWidth:1059,imageHeight:807,origin:[35,36],span:[966,728],width:3840,height:2160,bands:[
+ {title:'4F',src:'cleanroom-4f-layout.png?v=2',imageWidth:1059,imageHeight:807,origin:[35,36],span:[966,728],width:3840,height:2160,interior:'M35 36H334V174H782V321H1001V764H35Z',bands:[
   [0,440,0,1160],[440,880,0,2960],[880,2160,0,3840]
  ]}
 ];
@@ -405,16 +405,32 @@ const cleanroomPillars={
   [70,748,84,767],[184,748,199,767],[332,748,347,767],[479,748,494,767],[626,748,642,767],[772,748,787,767],[866,748,886,767],[985,748,1003,767]
  ]
 };
+// Walls, stairs, elevators and hatched service areas on the source image.
+const cleanroomStructures={
+ '2F':[
+  [42,44,200,60],[198,44,356,112],[352,45,392,65],[351,58,356,204],
+  [811,155,853,173],[811,156,817,353],[360,289,433,343],[511,288,584,343],
+  [908,488,995,799],[658,643,914,799],[245,698,660,799],
+  [42,783,150,799],[1048,782,1081,799]
+ ],
+ '4F':[
+  [35,35,187,52],[185,35,335,87],[319,83,335,132],
+  [333,171,783,189],[774,173,786,322],[781,319,1001,333],
+  [340,265,410,324],[486,265,557,324],[773,312,778,486],[775,482,849,487],
+  [846,447,1001,766],[626,613,867,766],[230,667,628,766],[35,748,138,766]
+ ]
+};
 function cleanroomGridRows(plan){
  const rows=new Map(),[originX,originY]=plan.origin;
+ const obstacles=[...cleanroomPillars[plan.title],...cleanroomStructures[plan.title]];
  const scaleX=plan.span[0]/plan.width,scaleY=plan.span[1]/plan.height;
  for(const [top,bottom,left,right] of plan.bands){
   for(let y=top;y<bottom;y+=cleanroomCellSize){
    const runs=rows.get(y)||[],minY=originY+y*scaleY,maxY=minY+cleanroomCellSize*scaleY;
-   const pillars=cleanroomPillars[plan.title].filter(([,t,,b])=>minY<b+1&&t-1<maxY);
+   const rowObstacles=obstacles.filter(([,t,,b])=>minY<b+1&&t-1<maxY);
    for(let x=left;x<right;x+=cleanroomCellSize){
     const minX=originX+x*scaleX,maxX=minX+cleanroomCellSize*scaleX;
-    if(pillars.some(([l,,r])=>minX<r+1&&l-1<maxX))continue;
+    if(rowObstacles.some(([l,,r])=>minX<r+1&&l-1<maxX))continue;
     const previous=runs.at(-1);
     if(previous?.[1]===x)previous[1]+=cleanroomCellSize;
     else runs.push([x,x+cleanroomCellSize]);
@@ -425,6 +441,11 @@ function cleanroomGridRows(plan){
  return rows;
 }
 for(const plan of cleanroomPlans)plan.gridRows=cleanroomGridRows(plan);
+function cleanroomGridRects(plan,attributes){
+ return [...plan.gridRows].flatMap(([y,runs])=>runs.map(([left,right])=>
+  `<rect x="${left}" y="${y}" width="${right-left}" height="${cleanroomCellSize}" ${attributes}/>`
+ )).join('');
+}
 const cleanroomItemTypes=[['all','全部'],['machine','機台'],['workbench','工作桌'],['rack','料架']];
 const legacyCleanroomStructureTypes=new Set(['column','elevator']);
 let selectedCleanroomPlan=0,selectedCleanroomItemType='all',cleanroomDraft=null;
@@ -537,9 +558,16 @@ function renderCleanroomPlans(){
   </section>
   <figure class="cleanroom-plan"><svg id="cleanroomMap" viewBox="${viewBox}" role="${canPlace||deleting?'group':'img'}" aria-label="${plan.title} 平面外框">
    <image href="${plan.src}" width="${plan.imageWidth}" height="${plan.imageHeight}"/>
+   <defs>
+    <pattern id="cleanroomPlacementGrid" width="${cleanroomCellSize}" height="${cleanroomCellSize}" patternUnits="userSpaceOnUse"><path d="M0 0 H${cleanroomCellSize} M0 0 V${cleanroomCellSize}" class="cleanroom-grid-line"/></pattern>
+    <mask id="cleanroomNonGridArea" maskUnits="userSpaceOnUse" x="0" y="0" width="${plan.imageWidth}" height="${plan.imageHeight}">
+     <path d="${plan.interior}" fill="white"/>
+     <g transform="${transform}">${cleanroomGridRects(plan,'fill="black"')}</g>
+    </mask>
+   </defs>
+   <path d="${plan.interior}" fill="#3e4f5f" fill-opacity=".13" mask="url(#cleanroomNonGridArea)" pointer-events="none"/>
    <g id="cleanroomGridLayer" transform="${transform}">
-    <defs><pattern id="cleanroomPlacementGrid" width="${cleanroomCellSize}" height="${cleanroomCellSize}" patternUnits="userSpaceOnUse"><path d="M0 0 H${cleanroomCellSize} M0 0 V${cleanroomCellSize}" class="cleanroom-grid-line"/></pattern></defs>
-    ${plan.bands.map(([top,bottom,left,right])=>`<rect class="cleanroom-grid-run" x="${left}" y="${top}" width="${right-left}" height="${bottom-top}" fill="url(#cleanroomPlacementGrid)" pointer-events="none"/>`).join('')}
+    ${cleanroomGridRects(plan,'class="cleanroom-grid-run" fill="url(#cleanroomPlacementGrid)" pointer-events="none"')}
     ${cleanroomCellLayers(plan,items,canPlace,deleting)}
     ${canPlace?'<rect id="cleanroomSelection" class="cleanroom-selection" visibility="hidden"/>':''}
    </g>
