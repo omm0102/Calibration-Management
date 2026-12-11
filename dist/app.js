@@ -501,7 +501,8 @@ function renderCleanroomPlans(){
  $('content').innerHTML=`<div class="cleanroom-workspace"><div class="tabs" role="group" aria-label="無塵室樓層">${cleanroomPlans.map(({title},index)=>`<button type="button" class="${index===selectedCleanroomPlan?'active':''}" aria-pressed="${index===selectedCleanroomPlan}" data-cleanroom-plan="${index}">${title}</button>`).join('')}</div>
  <div class="cleanroom-layout">
   <div class="cleanroom-sidebar">
-  <section class="cleanroom-tools" aria-label="平面圖功能區">
+  <section class="cleanroom-tools" aria-labelledby="cleanroomToolsTitle">
+   <h2 id="cleanroomToolsTitle">設備位置設定</h2>
    <select id="cleanroomItemType" aria-label="物件種類">${cleanroomItemTypes.map(([value,label])=>`<option value="${value}" ${value===selectedCleanroomItemType?'selected':''}>${label}</option>`).join('')}</select>
    ${canPlace?`
     ${machine?`
@@ -519,7 +520,7 @@ function renderCleanroomPlans(){
   <section class="cleanroom-area-tools">
    <label class="field">區域設定<select id="cleanroomAreaType" ${areaEditing?'disabled':''}>${cleanroomAreaTypes.map(([key,label])=>`<option value="${key}" ${areaType===key?'selected':''}>${label}</option>`).join('')}</select></label>
    ${areaEditing?`<label class="field">區域編號<input id="cleanroomAreaId" maxlength="40"></label>
-    <p id="cleanroomAreaStatus" role="status" class="muted">輸入區域編號後，拖曳方格選取範圍</p>`:''}
+    <p id="cleanroomAreaStatus" role="status" class="muted"></p>`:''}
    ${areaType!=='none'&&canEditCleanroom()&&!editing?`<button id="cleanroomAreaEdit" type="button" class="primary">${areaEditing?'儲存區域':'編輯區域'}</button>`:''}
   </section>
   ${canEditCleanroom()&&!areaEditing?'<button id="cleanroomOpenSize" type="button">尺寸設定</button>':''}

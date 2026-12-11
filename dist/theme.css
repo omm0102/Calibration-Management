@@ -939,8 +939,9 @@ body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-notice-list but
 .cleanroom-plan svg{display:block;width:100%;height:min(65vh,750px);min-height:180px}
 
 .cleanroom-layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px}
-.cleanroom-tools{box-sizing:border-box;height:352px;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:16px;background:var(--color-surface);border:1px solid var(--color-border)}
+.cleanroom-tools{box-sizing:border-box;height:382px;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:16px;background:var(--color-surface);border:1px solid var(--color-border)}
 .cleanroom-tools > *{flex-shrink:0}
+.cleanroom-tools h2{margin:0;font-size:16px}
 .cleanroom-tools select{width:100%}
 .cleanroom-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .cleanroom-fields input{min-width:0;width:100%}
@@ -970,8 +971,11 @@ body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-notice-list but
 
 .cleanroom-plan.is-panning .cleanroom-selection{visibility:hidden}
 
-.cleanroom-area-tools{display:grid;gap:8px;padding:12px;background:var(--color-surface);border:1px solid var(--color-border)}
+.cleanroom-area-tools{box-sizing:border-box;height:254px;display:flex;flex-direction:column;overflow-y:auto;gap:8px;padding:12px;background:var(--color-surface);border:1px solid var(--color-border)}
+.cleanroom-area-tools > *{flex-shrink:0}
+.cleanroom-area-tools button{margin-top:auto}
 .cleanroom-area-tools p{margin:0}
+#cleanroomAreaStatus:empty{display:none}
 .cleanroom-areas{pointer-events:none}
 .cleanroom-areas rect{fill:none;stroke:#ba272e;stroke-width:1.5px;vector-effect:non-scaling-stroke}
 .cleanroom-areas text{fill:#a91f26;stroke:#fff;stroke-width:.09;paint-order:stroke;text-anchor:end;font-weight:600}
