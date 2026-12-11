@@ -969,3 +969,9 @@ body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-notice-list but
 .cleanroom-plan.is-panning,.cleanroom-plan.is-panning *{cursor:grabbing}
 
 .cleanroom-plan.is-panning .cleanroom-selection{visibility:hidden}
+
+.cleanroom-area-tools{display:grid;gap:8px;padding:12px;background:var(--color-surface);border:1px solid var(--color-border)}
+.cleanroom-area-tools p{margin:0}
+.cleanroom-areas{pointer-events:none}
+.cleanroom-areas rect{fill:none;stroke:#ba272e;stroke-width:1.5px;vector-effect:non-scaling-stroke}
+.cleanroom-areas text{fill:#a91f26;stroke:#fff;stroke-width:.09;paint-order:stroke;text-anchor:end;font-weight:600}
