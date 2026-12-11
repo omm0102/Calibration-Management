@@ -425,7 +425,7 @@ function bindCleanroomViewport(map,plan,view,hasPlacementId){
   map.setAttribute('viewBox',cleanroomViewBox(plan,view));
  }
  surface.addEventListener('wheel',event=>{
-  if(pan||!event.altKey||!event.deltaY)return;
+  if(pan||!event.deltaY)return;
   event.preventDefault();
   const step=event.deltaMode===1?16:event.deltaMode===2?map.clientHeight:1;
   const delta=Math.max(-240,Math.min(240,event.deltaY*step));
@@ -493,29 +493,24 @@ function renderCleanroomPlans(){
  const items=[...saved,...(editing?cleanroomDraft.added:[])].filter(item=>item.floor===plan.title&&!legacyCleanroomStructureTypes.has(item.type));
  $('content').innerHTML=`<div class="cleanroom-workspace"><div class="tabs" role="group" aria-label="無塵室樓層">${cleanroomPlans.map(({title},index)=>`<button type="button" class="${index===selectedCleanroomPlan?'active':''}" aria-pressed="${index===selectedCleanroomPlan}" data-cleanroom-plan="${index}">${title}</button>`).join('')}</div>
  <div class="cleanroom-layout">
+  <div class="cleanroom-sidebar">
   <section class="cleanroom-tools" aria-label="平面圖功能區">
    <select id="cleanroomItemType" aria-label="物件種類">${cleanroomItemTypes.map(([value,label])=>`<option value="${value}" ${value===selectedCleanroomItemType?'selected':''}>${label}</option>`).join('')}</select>
    ${canPlace?`
     ${machine?`
      <label class="field">機台種類<select id="cleanroomMachineType">${cleanroomMachineTypes.map(([key,label])=>`<option value="${key}" ${key===machineType?'selected':''}>${label}</option>`).join('')}</select></label>
      <div class="cleanroom-fields">
-      <label class="field">編號前綴<input id="cleanroomPrefix" maxlength="28" placeholder="TLBT" value="${esc(cleanroomDraft.prefix)}"></label>
-      <label class="field">序號<input id="cleanroomSuffix" inputmode="numeric" maxlength="12" pattern="[0-9]+" placeholder="04" value="${esc(cleanroomDraft.suffix)}"></label>
-     </div>`:`<label class="field">編號<input id="cleanroomEquipmentId" maxlength="40"></label>`}
-    <details class="cleanroom-size-settings" ${cleanroomDraft.sizeOpen?'open':''}>
-     <summary>尺寸設定 · ${size.width} × ${size.height} 格</summary>
-     <div class="cleanroom-fields">
-      <label class="field">寬（格）<input id="cleanroomWidth" type="number" min="1" max="50" step="1" value="${size.width}"></label>
-      <label class="field">高（格）<input id="cleanroomHeight" type="number" min="1" max="50" step="1" value="${size.height}"></label>
-     </div>
-     <button id="cleanroomApplySize" type="button">套用尺寸</button>
-    </details>`:''}
+      <label class="field">編號<input id="cleanroomPrefix" maxlength="28" value="${esc(cleanroomDraft.prefix)}"></label>
+      <label class="field">序號<input id="cleanroomSuffix" inputmode="numeric" maxlength="12" pattern="[0-9]+" value="${esc(cleanroomDraft.suffix)}"></label>
+     </div>`:`<label class="field">編號<input id="cleanroomEquipmentId" maxlength="40"></label>`}`:''}
    <p id="cleanroomPlacementStatus" class="muted" role="status">${deleting?'點選設備即可移除':''}</p>
    ${specificType&&canEditCleanroom()?`<div class="cleanroom-actions">
     ${canDelete?`<button id="cleanroomDelete" type="button" class="danger" aria-pressed="${deleting}">${deleting?'結束刪除':'刪除'}</button>`:''}
     <button id="cleanroomEdit" type="button" class="primary">${editing?'儲存':'編輯'}</button>
    </div>`:''}
   </section>
+  ${canPlace?'<button id="cleanroomOpenSize" type="button">尺寸設定</button>':''}
+  </div>
   <figure class="cleanroom-plan"><svg id="cleanroomMap" viewBox="${viewBox}" role="${canPlace||deleting?'group':'img'}" aria-label="${plan.title} 平面外框">
    <image href="${plan.src}" width="${plan.imageWidth}" height="${plan.imageHeight}"/>
    <g transform="${transform}">${cleanroomMarkers(items,deleting,scaleX,scaleY)}</g>
@@ -550,7 +545,7 @@ function renderCleanroomPlans(){
  const edit=$('cleanroomEdit'),input=$('cleanroomEquipmentId');
  if(edit)edit.onclick=()=>{
   if(!canEditCleanroom())return;
-  if(!editing)cleanroomDraft={added:[],removed:new Set(),deleting:false,prefix:'',suffix:'',sizes:{},sizeOpen:false};
+  if(!editing)cleanroomDraft={added:[],removed:new Set(),deleting:false,prefix:'',suffix:'',sizes:{}};
   else{
    const latest=cleanroomItems().filter(item=>!cleanroomDraft.removed.has(cleanroomItemKey(item)));
    const available=cleanroomDraft.added.filter(item=>!latest.some(existing=>!legacyCleanroomStructureTypes.has(existing.type)&&collides(item,existing)));
@@ -608,19 +603,24 @@ function renderCleanroomPlans(){
   prefix.oninput=()=>{cleanroomDraft.prefix=prefix.value;status.textContent=''};
   suffix.oninput=()=>{cleanroomDraft.suffix=suffix.value;status.textContent=''};
  }else input.oninput=()=>{status.textContent=''};
- const sizeSettings=$('cleanroomApplySize').closest('details');
- sizeSettings.ontoggle=()=>{if(cleanroomDraft&&sizeSettings.isConnected)cleanroomDraft.sizeOpen=sizeSettings.open};
- $('cleanroomApplySize').onclick=()=>{
-  const width=$('cleanroomWidth').valueAsNumber,height=$('cleanroomHeight').valueAsNumber;
-  if(!validCleanroomSize({width,height})){
-   status.textContent='寬與高請輸入 1 到 50 的整數';
-   return;
-  }
-  cleanroomDraft.sizes[sizeKey]={width,height};
-  renderCleanroomPlans();
-  if(input)$('cleanroomEquipmentId').value=input.value;
-  $('cleanroomApplySize').focus();
-  $('cleanroomPlacementStatus').textContent='尺寸已套用，儲存後保留設定';
+ $('cleanroomOpenSize').onclick=()=>{
+  modal('尺寸設定',`<div class="cleanroom-fields">
+   <label class="field">寬（格）<input id="cleanroomWidth" type="number" min="1" max="50" step="1" value="${size.width}"></label>
+   <label class="field">高（格）<input id="cleanroomHeight" type="number" min="1" max="50" step="1" value="${size.height}"></label>
+  </div><p id="cleanroomSizeError" role="alert"></p>`,()=>{
+   if(!canEditCleanroom()||!cleanroomDraft)return;
+   const width=$('cleanroomWidth').valueAsNumber,height=$('cleanroomHeight').valueAsNumber;
+   if(!validCleanroomSize({width,height})){
+    $('cleanroomSizeError').textContent='寬與高請輸入 1 到 50 的整數';
+    return;
+   }
+   cleanroomDraft.sizes[sizeKey]={width,height};
+   closeModal();
+   renderCleanroomPlans();
+   if(input)$('cleanroomEquipmentId').value=input.value;
+   $('cleanroomOpenSize').focus();
+   $('cleanroomPlacementStatus').textContent='尺寸已套用，儲存後保留設定';
+  },'套用尺寸');
  };
  const selection=$('cleanroomSelection'),grid=$('cleanroomGridLayer');
  const [firstRow,firstRuns]=plan.gridRows.entries().next().value;

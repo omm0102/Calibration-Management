@@ -943,8 +943,8 @@ body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-notice-list but
 .cleanroom-tools select{width:100%}
 .cleanroom-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .cleanroom-fields input{min-width:0;width:100%}
-.cleanroom-size-settings summary{cursor:pointer}
-.cleanroom-size-settings .cleanroom-fields{margin:10px 0}
+.cleanroom-sidebar{align-self:start;display:grid;gap:8px}
+#cleanroomSizeError:empty{display:none}
 @media(max-width:700px){.cleanroom-layout{grid-template-columns:minmax(0,1fr)}}
 
 #cleanroomEquipmentId{width:100%}
