@@ -378,106 +378,8 @@ function updateEquipmentSites(keys,category){
  persist();
  $('equipmentSiteRows').innerHTML=equipmentManagementPanels();
 }
-const cleanroomCellSize=40;
 const legacyCleanroomItemSize=80;
-const cleanroomPlans=[
- {title:'2F',src:'cleanroom-2f-layout.png',imageWidth:1165,imageHeight:861,origin:[42,44],span:[1038,755],width:3600,height:1760,wallX:[43,392,852,1080],wallY:[45,156,308,798],bands:[
-  [0,280,0,1200],[280,640,0,2800],[640,1760,0,3600]
- ]},
- {title:'4F',src:'cleanroom-4f-layout.png?v=2',imageWidth:1059,imageHeight:807,origin:[35,36],span:[966,728],width:3840,height:2160,wallX:[35,334,782,1001],wallY:[36,174,321,764],bands:[
-  [0,440,0,1160],[440,880,0,2960],[880,2160,0,3840]
- ]}
-];
-// Column footprints measured on the original floor-plan PNGs.
-const cleanroomPillars={
- '2F':[
-  [80,179,113,207],[198,179,231,207],[351,179,384,207],[505,179,538,207],[658,179,691,207],[806,182,825,197],
-  [80,333,113,360],[198,333,231,360],[351,337,384,357],[505,337,538,357],[658,333,691,360],[810,328,849,355],[908,328,946,355],[1033,328,1070,355],
-  [80,481,113,508],[198,481,231,508],[351,481,384,508],[505,481,538,508],[658,481,691,508],[811,481,849,508],[908,488,928,506],[1033,488,1052,524],
-  [80,640,113,663],[198,640,231,663],[351,640,384,663],[505,640,538,663],[658,644,679,665],[789,644,830,663],[908,644,928,664],[1033,644,1051,677],
-  [79,782,95,801],[198,782,212,801],[351,782,366,802],[505,782,520,802],[658,782,673,802],[812,785,829,802],[908,784,927,802],[1032,786,1051,802]
- ],
- '4F':[
-  [72,166,104,193],[185,166,217,193],[334,172,347,189],[475,172,494,188],[625,172,641,188],[768,171,786,189],
-  [72,314,104,341],[185,314,217,341],[331,318,365,338],[478,318,512,338],[631,314,662,340],[774,313,792,332],[866,318,886,333],[986,318,1003,334],
-  [72,457,104,484],[185,457,217,484],[332,457,364,484],[479,457,511,484],[630,457,662,483],[777,456,809,483],[866,465,885,480],[981,461,1003,476],
-  [72,610,104,633],[185,610,217,633],[332,610,364,633],[479,610,511,633],[624,614,648,634],[754,613,791,629],[866,613,887,628],[985,613,1003,629],
-  [70,748,84,767],[184,748,199,767],[332,748,347,767],[479,748,494,767],[626,748,642,767],[772,748,787,767],[866,748,886,767],[985,748,1003,767]
- ]
-};
-// Walls, stairs, elevators and hatched service areas on the source image.
-const cleanroomStructures={
- '2F':[
-  [42,44,200,60],[198,44,356,112],[352,45,392,65],[351,58,356,204],
-  [811,155,853,173],[811,156,817,353],[360,289,433,343],[511,288,584,343],
-  [908,488,995,799],[658,643,914,799],[245,698,660,799],
-  [42,783,150,799],[1048,782,1081,799]
- ],
- '4F':[
-  [35,35,187,52],[185,35,335,87],[319,83,335,132],
-  [333,171,783,189],[774,173,786,322],[781,319,1001,333],
-  [340,265,410,324],[486,265,557,324],[773,312,778,486],[775,482,849,487],
-  [846,447,1001,766],[626,613,867,766],[230,667,628,766],[35,748,138,766]
- ]
-};
-function prepareCleanroomPlan(plan){
- const [originX,originY]=plan.origin;
- const scaleX=plan.span[0]/plan.width,scaleY=plan.span[1]/plan.height;
- const wallX=[originX,...plan.bands.map(([, , ,right])=>originX+right*scaleX)];
- const wallY=[originY,...plan.bands.map(([,bottom])=>originY+bottom*scaleY)];
- const makeAxis=(size,source,target)=>{
-  const from=[0,...source,size],to=[0,...target,size];
-  return from.slice(0,-1).map((start,i)=>[start,from[i+1],to[i],to[i+1]]);
- };
- const columns=makeAxis(plan.imageWidth,plan.wallX,wallX),lines=makeAxis(plan.imageHeight,plan.wallY,wallY);
- const project=(value,axis)=>{
-  const [start,end,left,right]=axis.find(([,limit])=>value<=limit)||axis.at(-1);
-  return left+(value-start)*(right-left)/(end-start);
- };
- const mapBox=([l,t,r,b])=>[project(l,columns),project(t,lines),project(r,columns),project(b,lines)];
- const toGrid=([l,t,r,b])=>[(l-originX)/scaleX,(t-originY)/scaleY,(r-originX)/scaleX,(b-originY)/scaleY];
- const intersects=([l,t,r,b],[L,T,R,B])=>l<R&&L<r&&t<B&&T<b;
- const structures=cleanroomStructures[plan.title],obstacles=structures.map(box=>toGrid(mapBox(box)));
- const tile=(source,target)=>`<svg x="${target[0]}" y="${target[1]}" width="${target[2]-target[0]}" height="${target[3]-target[1]}" viewBox="${source[0]} ${source[1]} ${source[2]-source[0]} ${source[3]-source[1]}" preserveAspectRatio="none" overflow="hidden"><use href="#cleanroomSource"/></svg>`;
- const tiles=columns.flatMap(([l,r,L,R])=>lines.map(([t,b,T,B])=>tile([l,t,r,b],[L,T,R,B])));
- const patches=[],snap=value=>Math.round(value/cleanroomCellSize)*cleanroomCellSize;
- for(const box of cleanroomPillars[plan.title]){
-  const [l,t,r,b]=box,padded=[l-1,t-1,r+1,b+1],mapped=mapBox(padded),bounds=toGrid(mapped),aligned=bounds.map(snap);
-  const [left,top,right,bottom]=aligned;
-  const isolated=r-l>=18&&b-t>=16&&left<right&&top<bottom&&
-   plan.bands.some(([y,Y,x,X])=>top>=y&&bottom<=Y&&left>=x&&right<=X)&&
-   !structures.some(building=>intersects(padded,building))&&!obstacles.some(building=>intersects(aligned,building));
-  if(!isolated){obstacles.push(bounds);continue}
-  obstacles.push(aligned);
-  const [L,T,R,B]=mapped;
-  patches.push(`<rect x="${L}" y="${T}" width="${R-L}" height="${B-T}" fill="white"/>`,
-   tile(padded,[originX+left*scaleX,originY+top*scaleY,originX+right*scaleX,originY+bottom*scaleY]));
- }
- const rows=new Map();
- for(const [top,bottom,left,right] of plan.bands){
-  for(let y=top;y<bottom;y+=cleanroomCellSize){
-   const runs=[],limit=y+cleanroomCellSize;
-   const rowObstacles=obstacles.filter(([,t,,b])=>y<b&&t<limit);
-   for(let x=left;x<right;x+=cleanroomCellSize){
-    if(rowObstacles.some(([l,,r])=>x<r&&l<x+cleanroomCellSize))continue;
-    const previous=runs.at(-1);
-    if(previous?.[1]===x)previous[1]+=cleanroomCellSize;
-    else runs.push([x,x+cleanroomCellSize]);
-   }
-   rows.set(y,runs);
-  }
- }
- const [l,a,b,r]=wallX,[t,u,v,d]=wallY;
- plan.interior=`M${l} ${t}H${a}V${u}H${b}V${v}H${r}V${d}H${l}Z`;
- plan.gridRows=rows;
- plan.background=tiles.join('')+patches.join('');
-}
-for(const plan of cleanroomPlans)prepareCleanroomPlan(plan);
-function cleanroomGridRects(plan,attributes){
- return [...plan.gridRows].flatMap(([y,runs])=>runs.map(([left,right])=>
-  `<rect x="${left}" y="${y}" width="${right-left}" height="${cleanroomCellSize}" ${attributes}/>`
- )).join('');
-}
+const cleanroomPlans=cleanroomFloorData.map(plan=>({...plan,gridRows:new Map(plan.gridRows)}));
 const cleanroomItemTypes=[['all','全部'],['machine','機台'],['workbench','工作桌'],['rack','料架']];
 const legacyCleanroomStructureTypes=new Set(['column','elevator']);
 let selectedCleanroomPlan=0,selectedCleanroomItemType='all',cleanroomDraft=null;
@@ -486,17 +388,7 @@ function cleanroomItems(){return db.settings.cleanroomItems||[]}
 function cleanroomItemKey(item){
  return JSON.stringify([item.floor,item.type,item.equipmentId,item.x,item.y,item.width??legacyCleanroomItemSize,item.height??legacyCleanroomItemSize]);
 }
-function cleanroomCellLayers(plan,items,canPlace,deleting){
- const cells=[];
- if(canPlace){
-  for(const [y,runs] of plan.gridRows){
-   for(const [left,right] of runs){
-    for(let x=left;x<right;x+=cleanroomCellSize){
-     cells.push(`<rect class="cleanroom-cell" data-x="${x}" data-y="${y}" x="${x}" y="${y}" width="${cleanroomCellSize}" height="${cleanroomCellSize}" tabindex="${cells.length?-1:0}" role="button" aria-label="第 ${y/cleanroomCellSize+1} 列，第 ${x/cleanroomCellSize+1} 欄"></rect>`);
-    }
-   }
-  }
- }
+function cleanroomMarkers(items,deleting){
  const markers=items.map((item,index)=>{
   if(selectedCleanroomItemType!=='all'&&item.type!==selectedCleanroomItemType)return '';
   const type=cleanroomItemTypes.find(([value])=>value===item.type)?.[1];
@@ -505,7 +397,7 @@ function cleanroomCellLayers(plan,items,canPlace,deleting){
   const deleteControl=deleting?` data-delete-item="${index}" role="button" tabindex="0" aria-label="刪除 ${esc(item.equipmentId)}"`:'';
   return `<g class="cleanroom-marker" data-kind="${esc(item.type)}"${deleteControl}><title>${esc(type)} · ${esc(item.equipmentId)}</title><rect x="${item.x+3}" y="${item.y+3}" width="${width-6}" height="${height-6}" rx="5"/><text x="${item.x+width/2}" y="${item.y+height/2}" ${squeeze}>${esc(item.equipmentId)}</text></g>`;
  });
- return markers.join('')+cells.join('');
+ return markers.join('');
 }
 let cleanroomView={x:0,y:0,zoom:1};
 function cleanroomViewBox(plan,view){
@@ -570,7 +462,9 @@ function bindCleanroomViewport(map,plan,view,canPlace){
 function renderCleanroomPlans(){
  const plan=cleanroomPlans[selectedCleanroomPlan];
  const view=cleanroomView,viewBox=cleanroomViewBox(plan,view);
- const transform=`translate(${plan.origin.join(' ')}) scale(${plan.span[0]/plan.width} ${plan.span[1]/plan.height})`;
+ const scaleX=plan.span[0]/plan.width,scaleY=plan.span[1]/plan.height;
+ const transform=`translate(${plan.origin.join(' ')}) scale(${scaleX} ${scaleY})`;
+ const gridTransform=`translate(${plan.gridOrigin.join(' ')}) scale(${plan.gridStep})`;
  const specificType=selectedCleanroomItemType!=='all';
  const editing=canEditCleanroom()&&cleanroomDraft!==null;
  const canDelete=editing&&specificType,deleting=canDelete&&cleanroomDraft.deleting;
@@ -589,20 +483,12 @@ function renderCleanroomPlans(){
    </div>`:''}
   </section>
   <figure class="cleanroom-plan"><svg id="cleanroomMap" viewBox="${viewBox}" role="${canPlace||deleting?'group':'img'}" aria-label="${plan.title} 平面外框">
-   <defs><image id="cleanroomSource" href="${plan.src}" width="${plan.imageWidth}" height="${plan.imageHeight}"/>
-    <pattern id="cleanroomPlacementGrid" width="${cleanroomCellSize}" height="${cleanroomCellSize}" patternUnits="userSpaceOnUse"><path d="M0 0 H${cleanroomCellSize} M0 0 V${cleanroomCellSize}" class="cleanroom-grid-line"/></pattern>
-    <mask id="cleanroomNonGridArea" maskUnits="userSpaceOnUse" x="0" y="0" width="${plan.imageWidth}" height="${plan.imageHeight}">
-     <path d="${plan.interior}" fill="white"/>
-     <g transform="${transform}">${cleanroomGridRects(plan,'fill="black"')}</g>
-    </mask>
-   </defs>
-   <g aria-hidden="true" pointer-events="none">${plan.background}</g>
-   <path d="${plan.interior}" fill="#3e4f5f" fill-opacity=".13" mask="url(#cleanroomNonGridArea)" pointer-events="none"/>
-   <g id="cleanroomGridLayer" transform="${transform}">
-    ${cleanroomGridRects(plan,'class="cleanroom-grid-run" fill="url(#cleanroomPlacementGrid)" pointer-events="none"')}
-    ${cleanroomCellLayers(plan,items,canPlace,deleting)}
-    ${canPlace?'<rect id="cleanroomSelection" class="cleanroom-selection" visibility="hidden"/>':''}
-   </g>
+   <image href="${plan.src}" width="${plan.imageWidth}" height="${plan.imageHeight}"/>
+   <g transform="${transform}">${cleanroomMarkers(items,deleting)}</g>
+   ${canPlace?`<g id="cleanroomGridLayer" transform="${gridTransform}" tabindex="0" role="button" aria-label="選取格子，使用方向鍵移動">
+    ${[...plan.gridRows].flatMap(([y,runs])=>runs.map(([left,right])=>`<rect class="cleanroom-cell" x="${left}" y="${y}" width="${right-left}" height="1" aria-hidden="true"/>`)).join('')}
+    <rect id="cleanroomSelection" class="cleanroom-selection" visibility="hidden"/>
+   </g>`:''}
   </svg></figure>
  </div></div>`;
  const select=$('cleanroomItemType'),status=$('cleanroomPlacementStatus'),map=$('cleanroomMap');
@@ -622,9 +508,10 @@ function renderCleanroomPlans(){
   $('content').querySelector('[data-cleanroom-plan][aria-pressed="true"]').focus();
  };
  function collides(item,existing){
+  const tolerance=1e-6;
   return existing.floor===item.floor&&
-   item.x<existing.x+(existing.width??legacyCleanroomItemSize)&&existing.x<item.x+(item.width??legacyCleanroomItemSize)&&
-   item.y<existing.y+(existing.height??legacyCleanroomItemSize)&&existing.y<item.y+(item.height??legacyCleanroomItemSize);
+   item.x<existing.x+(existing.width??legacyCleanroomItemSize)-tolerance&&existing.x<item.x+(item.width??legacyCleanroomItemSize)-tolerance&&
+   item.y<existing.y+(existing.height??legacyCleanroomItemSize)-tolerance&&existing.y<item.y+(item.height??legacyCleanroomItemSize)-tolerance;
  }
  const edit=$('cleanroomEdit'),input=$('cleanroomEquipmentId');
  if(edit)edit.onclick=()=>{
@@ -677,45 +564,54 @@ function renderCleanroomPlans(){
  }
  if(!canPlace)return;
  input.oninput=()=>{status.textContent=''};
- const selection=$('cleanroomSelection');
- let drag=null;
- const cellPosition=cell=>({x:Number(cell.dataset.x),y:Number(cell.dataset.y)});
+ const selection=$('cleanroomSelection'),grid=$('cleanroomGridLayer');
+ const [firstRow,firstRuns]=plan.gridRows.entries().next().value;
+ let activeCell={x:firstRuns[0][0],y:firstRow},drag=null;
  function areaBetween(start,end){
   return {x:Math.min(start.x,end.x),y:Math.min(start.y,end.y),
-   width:Math.abs(end.x-start.x)+cleanroomCellSize,height:Math.abs(end.y-start.y)+cleanroomCellSize};
+   width:Math.abs(end.x-start.x)+1,height:Math.abs(end.y-start.y)+1};
  }
  function isInside(area){
-  for(let y=area.y;y<area.y+area.height;y+=cleanroomCellSize){
+  for(let y=area.y;y<area.y+area.height;y++){
    if(!plan.gridRows.get(y)?.some(([left,right])=>area.x>=left&&area.x+area.width<=right))return false;
   }
   return true;
+ }
+ function storedArea(area){
+  return {floor:plan.title,
+   x:(plan.gridOrigin[0]+area.x*plan.gridStep-plan.origin[0])/scaleX,
+   y:(plan.gridOrigin[1]+area.y*plan.gridStep-plan.origin[1])/scaleY,
+   width:area.width*plan.gridStep/scaleX,height:area.height*plan.gridStep/scaleY};
+ }
+ function occupied(area){return items.some(item=>collides(storedArea(area),item))}
+ function paintSelection(area){
+  for(const [key,value] of Object.entries(area))selection.setAttribute(key,value);
+  selection.classList.toggle('is-invalid',!isInside(area)||occupied(area));
+  selection.setAttribute('visibility','visible');
  }
  function place(area){
   const equipmentId=input.value.trim();
   if(!equipmentId){status.textContent='請先輸入設備編號';input.focus();return}
   if(!isInside(area)){status.textContent='選取範圍須在平面圖內';return}
-  const item={floor:plan.title,type:selectedCleanroomItemType,equipmentId,...area};
-  if(items.some(existing=>collides(item,existing))){status.textContent='選取範圍已有物件，請選其他方格';return}
-  cleanroomDraft.added.push(item);
+  if(occupied(area)){status.textContent='選取範圍已有物件，請選其他方格';return}
+  cleanroomDraft.added.push({type:selectedCleanroomItemType,equipmentId,...storedArea(area)});
   renderCleanroomPlans();
   $('cleanroomEquipmentId').focus();
  }
  function pointerPosition(event){
-  const point=new DOMPoint(event.clientX,event.clientY).matrixTransform($('cleanroomGridLayer').getScreenCTM().inverse());
-  return {x:Math.floor(point.x/cleanroomCellSize)*cleanroomCellSize,y:Math.floor(point.y/cleanroomCellSize)*cleanroomCellSize};
+  const point=new DOMPoint(event.clientX,event.clientY).matrixTransform(grid.getScreenCTM().inverse());
+  return {x:Math.floor(point.x),y:Math.floor(point.y)};
  }
  map.onpointerdown=event=>{
-  const cell=event.target.closest('.cleanroom-cell');
-  if(!cell||event.button!==0||!event.isPrimary||!input.value.trim())return;
-  drag={id:event.pointerId,start:cellPosition(cell)};
+  if(!event.target.closest('.cleanroom-cell')||event.button!==0||!event.isPrimary||!input.value.trim())return;
+  drag={id:event.pointerId,start:pointerPosition(event)};
   map.setPointerCapture(event.pointerId);
  };
  map.onpointermove=event=>{
-  if(drag?.id!==event.pointerId)return;
-  const area=areaBetween(drag.start,pointerPosition(event));
-  for(const [key,value] of Object.entries(area))selection.setAttribute(key,value);
-  selection.classList.toggle('is-invalid',!isInside(area)||items.some(item=>collides({...area,floor:plan.title},item)));
-  selection.setAttribute('visibility','visible');
+  const point=pointerPosition(event);
+  if(drag?.id===event.pointerId)paintSelection(areaBetween(drag.start,point));
+  else if(event.target.closest('.cleanroom-cell')&&isInside(areaBetween(point,point)))paintSelection(areaBetween(point,point));
+  else selection.setAttribute('visibility','hidden');
  };
  map.onpointerup=event=>{
   if(drag?.id!==event.pointerId)return;
@@ -724,23 +620,22 @@ function renderCleanroomPlans(){
   selection.setAttribute('visibility','hidden');
   place(area);
  };
- map.onlostpointercapture=()=>{
+ map.onlostpointercapture=map.onpointerleave=()=>{
   drag=null;
   selection.setAttribute('visibility','hidden');
  };
- map.onkeydown=event=>{
-  const cell=event.target.closest('.cleanroom-cell');
-  if(!cell)return;
-  if(event.key==='Enter'||event.key===' '){event.preventDefault();const point=cellPosition(cell);place(areaBetween(point,point));return}
+ grid.onfocus=()=>paintSelection(areaBetween(activeCell,activeCell));
+ grid.onblur=()=>selection.setAttribute('visibility','hidden');
+ grid.onkeydown=event=>{
+  if(event.key==='Enter'||event.key===' '){event.preventDefault();place(areaBetween(activeCell,activeCell));return}
   const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[event.key];
   if(!delta)return;
   event.preventDefault();
-  const x=Number(cell.dataset.x)+delta[0]*cleanroomCellSize,y=Number(cell.dataset.y)+delta[1]*cleanroomCellSize;
-  const next=map.querySelector(`[data-x="${x}"][data-y="${y}"]`);
-  if(!next)return;
-  cell.setAttribute('tabindex','-1');
-  next.setAttribute('tabindex','0');
-  next.focus();
+  const point={x:activeCell.x+delta[0],y:activeCell.y+delta[1]},area=areaBetween(point,point);
+  if(!isInside(area))return;
+  activeCell=point;
+  grid.setAttribute('aria-label',`第 ${point.y+1} 列，第 ${point.x+1} 欄`);
+  paintSelection(area);
  };
 }
 function renderEquipmentManagement(){
