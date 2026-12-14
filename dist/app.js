@@ -511,12 +511,11 @@ function renderCleanroomPlans(){
   <label class="field">機台/設備<select id="cleanroomItemType" ${areaEditing?'disabled':''}>${cleanroomItemTypes.map(([value,label])=>`<option value="${value}" ${value===selectedCleanroomItemType?'selected':''}>${label}</option>`).join('')}</select></label>
   <label class="field">區域<select id="cleanroomAreaType" ${editing||areaEditing?'disabled':''}>${cleanroomAreaTypes.map(([key,label])=>`<option value="${key}" ${areaType===key?'selected':''}>${label}</option>`).join('')}</select></label>
   <div class="cleanroom-toolbar-actions">
-   ${canEditCleanroom()&&!editing&&!areaEditing?'<button id="cleanroomOpenSize" type="button">尺寸設定</button>':''}
-   <button id="cleanroomResetView" type="button">回到全圖</button>
+   ${canEditCleanroom()?'<button id="cleanroomOpenSize" type="button">尺寸設定</button>':''}
    ${canEditCleanroom()?`<button id="${editId}" type="button" class="primary">${editing||areaEditing?'儲存':'編輯'}</button>`:''}
   </div>
  </div>
- <div class="cleanroom-layout ${editing||areaEditing?'is-editing':''}">
+ <div class="cleanroom-layout">
   ${editing||areaEditing?`<section class="cleanroom-sidebar cleanroom-tools" aria-label="${areaEditing?'區域':'設備'}">
    <h2>${areaEditing?'區域':'設備'}</h2>
       ${canPlace?`
@@ -529,7 +528,6 @@ function renderCleanroomPlans(){
    <p id="cleanroomPlacementStatus" class="muted" role="status">${deleting?'點選設備即可移除':''}</p>
    ${areaEditing?`<label class="field">區域編號<input id="cleanroomAreaId" maxlength="40"></label>
     <p id="cleanroomAreaStatus" role="status" class="muted"></p>`:`<div class="cleanroom-actions">
-    <button id="cleanroomOpenSize" type="button">尺寸設定</button>
     ${canDelete?`<button id="cleanroomDelete" type="button" class="danger" aria-pressed="${deleting}">${deleting?'結束刪除':'刪除'}</button>`:''}
    </div>`}
   </section>`:''}
@@ -549,10 +547,6 @@ function renderCleanroomPlans(){
   </svg></figure>
  </div></div>`;
  const select=$('cleanroomItemType'),status=$(areaEditing?'cleanroomAreaStatus':'cleanroomPlacementStatus'),map=$('cleanroomMap');
- $('cleanroomResetView').onclick=()=>{
-  Object.assign(view,{x:0,y:0,zoom:1});
-  map.setAttribute('viewBox',cleanroomViewBox(plan,view));
- };
  const placementId=areaEditing?areaInput:equipmentId;
  bindCleanroomViewport(map,plan,view,()=>areaEditing||(canPlace&&!!placementId()));
  $('cleanroomAreaType').onchange=event=>{
@@ -664,20 +658,23 @@ function renderCleanroomPlans(){
     return;
    }
    const key=$('cleanroomSizeType').value;
-   if(draft)draft.sizes[key]={width,height};
+   if(editing)draft.sizes[key]={width,height};
    else{
     db.settings.cleanroomSizes={...db.settings.cleanroomSizes,[key]:{width,height}};
     persist();
    }
+   const areaId=$('cleanroomAreaId')?.value;
    closeModal();
    renderCleanroomPlans();
+   if(areaEditing)$('cleanroomAreaId').value=areaId;
    if(input)$('cleanroomEquipmentId').value=input.value;
    $('cleanroomOpenSize').focus();
-   $('cleanroomPlacementStatus').textContent=draft?'尺寸已套用，儲存後保留設定':'尺寸已儲存';
-  },draft?'套用尺寸':'儲存尺寸');
+   if(editing)$('cleanroomPlacementStatus').textContent='尺寸已套用，儲存後保留設定';
+   else toast('尺寸已儲存');
+  },editing?'套用尺寸':'儲存尺寸');
   const type=$('cleanroomSizeType');
   type.onchange=()=>{
-   const stored=draft?.sizes[type.value]??db.settings.cleanroomSizes?.[type.value];
+   const stored=draft?.sizes?.[type.value]??db.settings.cleanroomSizes?.[type.value];
    const dimensions=validCleanroomSize(stored)?stored:{width:1,height:1};
    $('cleanroomWidth').value=dimensions.width;
    $('cleanroomHeight').value=dimensions.height;
