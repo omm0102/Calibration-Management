@@ -491,7 +491,7 @@ function renderCleanroomPlans(){
  const areaInput=()=>$('cleanroomAreaId').value.trim();
  const visibleAreas=[...(db.settings.cleanroomAreas??[]),...(areaEditing?cleanroomDraft.areas:[])]
   .filter(area=>area.floor===plan.title&&area.type===areaType);
- const canDelete=editing&&specificType,deleting=canDelete&&cleanroomDraft.deleting;
+ const deleting=editing&&cleanroomDraft.deleting;
  const canPlace=editing&&specificType&&!deleting;
  const machine=selectedCleanroomItemType==='machine';
  const machineType=cleanroomDraft?.machineType??cleanroomMachineTypes[0][0];
@@ -512,7 +512,8 @@ function renderCleanroomPlans(){
   <label class="field">區域<select id="cleanroomAreaType" ${editing||areaEditing?'disabled':''}>${cleanroomAreaTypes.map(([key,label])=>`<option value="${key}" ${areaType===key?'selected':''}>${label}</option>`).join('')}</select></label>
   <div class="cleanroom-toolbar-actions">
    ${canEditCleanroom()?'<button id="cleanroomOpenSize" type="button">尺寸設定</button>':''}
-   ${canEditCleanroom()?`<button id="${editId}" type="button" class="primary">${editing||areaEditing?'儲存':'編輯'}</button>`:''}
+   ${canEditCleanroom()?`<button id="cleanroomDelete" type="button" class="danger" aria-pressed="${deleting}" ${areaEditing?'disabled':''}>${deleting?'結束刪除模式':'刪除模式'}</button>`:''}
+   ${canEditCleanroom()?`<button id="${editId}" type="button" class="primary">${editing||areaEditing?'儲存':'編輯模式'}</button>`:''}
   </div>
  </div>
  <div class="cleanroom-layout">
@@ -527,9 +528,7 @@ function renderCleanroomPlans(){
      </div>`:`<label class="field">編號<input id="cleanroomEquipmentId" maxlength="40"></label>`}`:''}
    <p id="cleanroomPlacementStatus" class="muted" role="status">${deleting?'點選設備即可移除':''}</p>
    ${areaEditing?`<label class="field">區域編號<input id="cleanroomAreaId" maxlength="40"></label>
-    <p id="cleanroomAreaStatus" role="status" class="muted"></p>`:`<div class="cleanroom-actions">
-    ${canDelete?`<button id="cleanroomDelete" type="button" class="danger" aria-pressed="${deleting}">${deleting?'結束刪除':'刪除'}</button>`:''}
-   </div>`}
+    <p id="cleanroomAreaStatus" role="status" class="muted"></p>`:''}
   </section>`:''}
   <figure class="cleanroom-plan"><svg id="cleanroomMap" viewBox="${viewBox}" role="${canPlace||deleting||areaEditing?'group':'img'}" aria-label="${plan.title} 平面外框">
    <image href="${plan.src}" width="${plan.imageWidth}" height="${plan.imageHeight}"/>
@@ -571,14 +570,12 @@ function renderCleanroomPlans(){
  select.onchange=()=>{
   selectedCleanroomItemType=select.value;
   cleanroomTool='equipment';
-  if(cleanroomDraft)cleanroomDraft.deleting=false;
   renderCleanroomPlans();
   $('cleanroomItemType').focus();
  };
  $('cleanroomFloor').onchange=event=>{
   cleanroomView={x:0,y:0,zoom:1};
   selectedCleanroomPlan=Number(event.target.value);
-  if(cleanroomDraft)cleanroomDraft.deleting=false;
   renderCleanroomPlans();
   $('cleanroomFloor').focus();
  };
@@ -589,11 +586,12 @@ function renderCleanroomPlans(){
    item.y<existing.y+(existing.height??legacyCleanroomItemSize)-tolerance&&existing.y<item.y+(item.height??legacyCleanroomItemSize)-tolerance;
  }
  const edit=$('cleanroomEdit'),input=$('cleanroomEquipmentId');
+ const startEquipmentDraft=()=>({added:[],removed:new Set(),deleting:false,prefix:'',suffix:'',sizes:{}});
  if(edit)edit.onclick=()=>{
   if(!canEditCleanroom())return;
   if(!editing){
    if(!specificType)selectedCleanroomItemType='machine';
-   cleanroomDraft={added:[],removed:new Set(),deleting:false,prefix:'',suffix:'',sizes:{}};
+   cleanroomDraft=startEquipmentDraft();
   }
   else{
    const latest=cleanroomItems().filter(item=>!cleanroomDraft.removed.has(cleanroomItemKey(item)));
@@ -615,8 +613,11 @@ function renderCleanroomPlans(){
   renderCleanroomPlans();
   $('cleanroomEdit').focus();
  };
- if(canDelete)$('cleanroomDelete').onclick=()=>{
-  if(!canEditCleanroom())return;
+ const deleteMode=$('cleanroomDelete');
+ if(deleteMode)deleteMode.onclick=()=>{
+  if(!canEditCleanroom()||areaEditing)return;
+  cleanroomTool='equipment';
+  cleanroomDraft??=startEquipmentDraft();
   cleanroomDraft.deleting=!deleting;
   renderCleanroomPlans();
   $('cleanroomDelete').focus();
