@@ -517,7 +517,7 @@ function renderCleanroomPlans(){
   </div>
  </div>
  <div class="cleanroom-layout">
-  ${editing||areaEditing?`<section class="cleanroom-sidebar cleanroom-tools" aria-label="${areaEditing?'區域':'設備'}">
+  ${(editing&&!deleting)||areaEditing?`<section class="cleanroom-sidebar cleanroom-tools" aria-label="${areaEditing?'區域':'設備'}">
    <h2>${areaEditing?'區域':'設備'}</h2>
       ${canPlace?`
     ${machine?`
@@ -526,7 +526,7 @@ function renderCleanroomPlans(){
       <label class="field">編號<input id="cleanroomPrefix" maxlength="28" value="${esc(cleanroomDraft.prefix)}"></label>
       <label class="field">序號<input id="cleanroomSuffix" inputmode="numeric" maxlength="12" pattern="[0-9]+" value="${esc(cleanroomDraft.suffix)}"></label>
      </div>`:`<label class="field">編號<input id="cleanroomEquipmentId" maxlength="40"></label>`}`:''}
-   <p id="cleanroomPlacementStatus" class="muted" role="status">${deleting?'點選設備即可移除':''}</p>
+   <p id="cleanroomPlacementStatus" class="muted" role="status"></p>
    ${areaEditing?`<label class="field">區域編號<input id="cleanroomAreaId" maxlength="40"></label>
     <p id="cleanroomAreaStatus" role="status" class="muted"></p>`:''}
   </section>`:''}
@@ -599,7 +599,7 @@ function renderCleanroomPlans(){
    if(available.length!==cleanroomDraft.added.length){
     cleanroomDraft.added=available;
     renderCleanroomPlans();
-    $('cleanroomPlacementStatus').textContent='部分方格已有人使用。請重新放置這些物件，其餘新增項目仍在草稿中。';
+    toast('部分方格已有人使用。請重新放置這些物件，其餘新增項目仍在草稿中。');
     return;
    }
    const sizes=cleanroomDraft.sizes;
@@ -632,7 +632,6 @@ function renderCleanroomPlans(){
    if(draftIndex>=0)cleanroomDraft.added.splice(draftIndex,1);
    else cleanroomDraft.removed.add(cleanroomItemKey(item));
    renderCleanroomPlans();
-   $('cleanroomPlacementStatus').textContent=`已移除 ${item.equipmentId}，儲存後套用`;
    $('cleanroomDelete').focus();
   };
   map.onclick=event=>removeItem(event.target);
@@ -670,8 +669,7 @@ function renderCleanroomPlans(){
    if(areaEditing)$('cleanroomAreaId').value=areaId;
    if(input)$('cleanroomEquipmentId').value=input.value;
    $('cleanroomOpenSize').focus();
-   if(editing)$('cleanroomPlacementStatus').textContent='尺寸已套用，儲存後保留設定';
-   else toast('尺寸已儲存');
+   toast(editing?'尺寸已套用，儲存後保留設定':'尺寸已儲存');
   },editing?'套用尺寸':'儲存尺寸');
   const type=$('cleanroomSizeType');
   type.onchange=()=>{
