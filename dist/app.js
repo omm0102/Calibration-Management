@@ -492,7 +492,8 @@ function renderCleanroomPlans(){
  const visibleAreas=[...(db.settings.cleanroomAreas??[]),...(areaEditing?cleanroomDraft.areas:[])]
   .filter(area=>area.floor===plan.title&&area.type===areaType);
  const deleting=editing&&cleanroomDraft.deleting;
- const canPlace=editing&&specificType&&!deleting;
+ const canEnterEquipment=editing&&specificType&&!deleting;
+ const canPlace=canEnterEquipment&&cleanroomDraft.placing;
  const machine=selectedCleanroomItemType==='machine';
  const machineType=cleanroomDraft?.machineType??cleanroomMachineTypes[0][0];
  const sizeKey=machine?machineType:selectedCleanroomItemType;
@@ -519,13 +520,14 @@ function renderCleanroomPlans(){
  <div class="cleanroom-layout">
   ${(editing&&!deleting)||areaEditing?`<section class="cleanroom-sidebar cleanroom-tools" aria-label="${areaEditing?'區域':'設備'}">
    <h2>${areaEditing?'區域':'設備'}</h2>
-      ${canPlace?`
+      ${canEnterEquipment?`
     ${machine?`
      <label class="field">機台種類<select id="cleanroomMachineType">${cleanroomMachineTypes.map(([key,label])=>`<option value="${key}" ${key===machineType?'selected':''}>${label}</option>`).join('')}</select></label>
      <div class="cleanroom-fields">
       <label class="field">編號<input id="cleanroomPrefix" maxlength="28" value="${esc(cleanroomDraft.prefix)}"></label>
       <label class="field">序號<input id="cleanroomSuffix" inputmode="numeric" maxlength="12" pattern="[0-9]+" value="${esc(cleanroomDraft.suffix)}"></label>
-     </div>`:`<label class="field">編號<input id="cleanroomEquipmentId" maxlength="40"></label>`}`:''}
+     </div>`:`<label class="field">編號<input id="cleanroomEquipmentId" maxlength="40"></label>`}
+    <button id="cleanroomPlacementMode" type="button">${canPlace?'移動':'放置'}</button>`:''}
    <p id="cleanroomPlacementStatus" class="muted" role="status"></p>
    ${areaEditing?`<label class="field">區域編號<input id="cleanroomAreaId" maxlength="40"></label>
     <p id="cleanroomAreaStatus" role="status" class="muted"></p>`:''}
@@ -547,7 +549,7 @@ function renderCleanroomPlans(){
  </div></div>`;
  const select=$('cleanroomItemType'),status=$(areaEditing?'cleanroomAreaStatus':'cleanroomPlacementStatus'),map=$('cleanroomMap');
  const placementId=areaEditing?areaInput:equipmentId;
- bindCleanroomViewport(map,plan,view,()=>areaEditing||(canPlace&&!!placementId()));
+ bindCleanroomViewport(map,plan,view,()=>areaEditing||canPlace);
  $('cleanroomAreaType').onchange=event=>{
   selectedCleanroomAreaType=event.target.value;
   cleanroomTool=selectedCleanroomAreaType==='none'?'equipment':'area';
@@ -586,7 +588,7 @@ function renderCleanroomPlans(){
    item.y<existing.y+(existing.height??legacyCleanroomItemSize)-tolerance&&existing.y<item.y+(item.height??legacyCleanroomItemSize)-tolerance;
  }
  const edit=$('cleanroomEdit'),input=$('cleanroomEquipmentId');
- const startEquipmentDraft=()=>({added:[],removed:new Set(),deleting:false,prefix:'',suffix:'',sizes:{}});
+ const startEquipmentDraft=()=>({added:[],removed:new Set(),deleting:false,placing:false,prefix:'',suffix:'',sizes:{}});
  if(edit)edit.onclick=()=>{
   if(!canEditCleanroom())return;
   if(!editing){
@@ -681,8 +683,15 @@ function renderCleanroomPlans(){
   };
   type.onchange();
  };
- if(!canPlace&&!areaEditing)return;
- if(!areaEditing&&machine){
+ const placementMode=$('cleanroomPlacementMode');
+ if(placementMode)placementMode.onclick=()=>{
+  if(!canEditCleanroom())return;
+  cleanroomDraft.placing=!canPlace;
+  renderCleanroomPlans();
+  if(input)$('cleanroomEquipmentId').value=input.value;
+  $('cleanroomPlacementMode').focus();
+ };
+ if(canEnterEquipment&&machine){
   const kind=$('cleanroomMachineType'),prefix=$('cleanroomPrefix'),suffix=$('cleanroomSuffix');
   kind.onchange=()=>{
    cleanroomDraft.machineType=kind.value;
@@ -692,6 +701,7 @@ function renderCleanroomPlans(){
   prefix.oninput=()=>{cleanroomDraft.prefix=prefix.value;status.textContent=''};
   suffix.oninput=()=>{cleanroomDraft.suffix=suffix.value;status.textContent=''};
  }else if(input)input.oninput=()=>{status.textContent=''};
+ if(!canPlace&&!areaEditing)return;
  const selection=$('cleanroomSelection'),grid=$('cleanroomGridLayer');
  const [firstRow,firstRuns]=gridRows.entries().next().value;
  let activeCell={x:firstRuns[0][0],y:firstRow},drag=null;
@@ -745,7 +755,7 @@ function renderCleanroomPlans(){
   return {x:Math.floor(point.x),y:Math.floor(point.y)};
  }
  map.onpointerdown=event=>{
-  if(!event.target.closest('.cleanroom-cell')||event.button!==0||!event.isPrimary||(!areaEditing&&!placementId()))return;
+  if(!event.target.closest('.cleanroom-cell')||event.button!==0||!event.isPrimary)return;
   drag={id:event.pointerId,start:pointerPosition(event)};
   map.setPointerCapture(event.pointerId);
  };
