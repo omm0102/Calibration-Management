@@ -413,6 +413,15 @@ function cleanroomMarkers(items,deleting,scaleX,scaleY){
  return markers.join('');
 }
 let cleanroomView={x:0,y:0,zoom:1};
+// Equipment codes smaller than this on screen are unreadable, so only the colour block is shown.
+const CLEANROOM_MIN_LABEL_PX=8;
+let cleanroomLabelObserver;
+function syncCleanroomLabels(map){
+ const box=map.viewBox.baseVal,pixelsPerUnit=box?.width?map.getBoundingClientRect().width/box.width:0;
+ if(!pixelsPerUnit)return;
+ for(const text of map.querySelectorAll('.cleanroom-marker text'))
+  text.closest('.cleanroom-marker').classList.toggle('is-label-hidden',parseFloat(text.style.fontSize)*pixelsPerUnit<CLEANROOM_MIN_LABEL_PX);
+}
 function cleanroomViewBox(plan,view){
  return `${plan.origin[0]-16+view.x} ${plan.origin[1]-16+view.y} ${(plan.span[0]+32)/view.zoom} ${(plan.span[1]+32)/view.zoom}`;
 }
@@ -425,7 +434,12 @@ function bindCleanroomViewport(map,plan,view,hasPlacementId){
   view.y=Math.max(-height*.8,Math.min(plan.imageHeight-height*.2,y));
   view.zoom=zoom;
   map.setAttribute('viewBox',cleanroomViewBox(plan,view));
+  syncCleanroomLabels(map);
  }
+ cleanroomLabelObserver?.disconnect();
+ cleanroomLabelObserver=new ResizeObserver(()=>syncCleanroomLabels(map));
+ cleanroomLabelObserver.observe(map);
+ syncCleanroomLabels(map);
  surface.addEventListener('wheel',event=>{
   if(pan||!event.deltaY)return;
   event.preventDefault();

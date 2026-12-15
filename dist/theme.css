@@ -965,6 +965,7 @@ body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-notice-list but
 .cleanroom-marker[data-kind="workbench"] rect{fill:#33695a}
 .cleanroom-marker[data-kind="rack"] rect{fill:#855a25}
 .cleanroom-marker text{fill:#fff;font-weight:400;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.cleanroom-marker.is-label-hidden text{display:none}
 
 .cleanroom-selection{fill:rgb(38 74 111 / 30%);stroke:#375f87;stroke-width:.12;pointer-events:none}
 .cleanroom-selection.is-invalid{fill:rgb(163 45 45 / 28%);stroke:#a32d2d}
