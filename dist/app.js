@@ -414,7 +414,7 @@ function cleanroomMarkers(items,deleting,scaleX,scaleY){
 }
 let cleanroomView={x:0,y:0,zoom:1};
 // Equipment codes smaller than this on screen are unreadable, so only the colour block is shown.
-const CLEANROOM_MIN_LABEL_PX=8;
+const CLEANROOM_MIN_LABEL_PX=12;
 let cleanroomLabelObserver;
 function syncCleanroomLabels(map){
  const box=map.viewBox.baseVal,pixelsPerUnit=box?.width?map.getBoundingClientRect().width/box.width:0;
