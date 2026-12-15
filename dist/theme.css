@@ -635,6 +635,9 @@ body.app-shell[data-page="internal"] main>header{flex:none}
 body.app-shell[data-page="internal"] #content{flex:1;min-height:0;overflow:hidden}
 .internal-progress-workspace{height:100%;min-height:0;display:flex;flex-direction:column}
 .internal-progress-workspace>.toolbar{flex:none}
+.internal-progress-workspace>.internal-site-tabs{flex:none}
+.internal-progress-workspace>.internal-site-section{flex:1}
+.internal-progress-workspace .internal-equipment-table{min-width:720px}
 .internal-site-sections{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .internal-site-section{min-width:0;min-height:0;display:flex;flex-direction:column}
 .internal-site-section h2{font-size:18px;margin:0 0 8px}

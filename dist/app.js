@@ -1207,9 +1207,8 @@ function searchEquipment(input){
   workspace.querySelector('tbody').innerHTML=registryTableRows();
  }else{
   monthlyFilterMemory().internalSearch=query;
-  const list=internalProgressList();
   for(const body of workspace.querySelectorAll('tbody[data-internal-site]')){
-   body.innerHTML=internalProgressTableRows(list.filter(row=>internalProgressSite(row)===body.dataset.internalSite));
+   body.innerHTML=internalProgressTableRows(internalProgressList(body.dataset.internalSite));
   }
  }
  persist();
@@ -1229,9 +1228,10 @@ function closeRegistryFilter(){
 }
 function openRegistryFilter(event,key){
  event.stopPropagation();closeRegistryFilter();
- const label=registryColumns().find(c=>c[0]===key)?.[1];
- const values=[...new Set(rows().filter(r=>tab==='內校'?r.type==='內校':r.type!=='內校').map(r=>String(equipmentValue(r,key)??'')))].sort((a,b)=>a.localeCompare(b,'zh-Hant'));
- const selected=new Set(registryFilters[tab]?.[key]??values),element=document.createElement('div');
+ const internal=page==='internal',scope=registryFilterScope();
+ const label=(internal?INTERNAL_COLUMNS:registryColumns()).find(c=>c[0]===key)?.[1];
+ const values=[...new Set((internal?internalSiteRows():rows().filter(r=>tab==='內校'?r.type==='內校':r.type!=='內校')).map(r=>String(equipmentValue(r,key)??'')))].sort((a,b)=>a.localeCompare(b,'zh-Hant'));
+ const selected=new Set(registryFilters[scope]?.[key]??values),element=document.createElement('div');
  element.id='registry-filter-menu';element.setAttribute('popover','auto');element.setAttribute('role','dialog');element.setAttribute('aria-label',label+'篩選');
  element.innerHTML=`<div class="filter-menu-title">${esc(label)}</div><div class="filter-sort"><button type="button" onclick="sortRegistryFilter(1)">A → Z 升冪</button><button type="button" onclick="sortRegistryFilter(-1)">Z → A 降冪</button></div><button type="button" class="filter-clear" onclick="clearRegistryFilter()">清除這個欄位的篩選</button><input aria-label="搜尋篩選選項" placeholder="搜尋" oninput="searchRegistryFilter(this.value)"><label class="filter-option filter-all"><input type="checkbox" id="registry-filter-all" onchange="selectRegistryFilterAll(this.checked)">全選</label><div class="filter-options">${values.map((value,i)=>`<label class="filter-option" data-option="${i}"><input type="checkbox" data-value-index="${i}" ${selected.has(value)?'checked':''} onchange="selectRegistryFilterValue(${i},this.checked)"><span>${esc(value||'(空白)')}</span></label>`).join('')}</div><div class="filter-no-results" hidden>沒有符合的選項</div><div class="filter-actions"><button type="button" onclick="closeRegistryFilter()">取消</button><button type="button" class="primary" onclick="applyRegistryFilter()">確定</button></div>`;
  registryFilterMenu={key,values,selected,element};
@@ -1260,12 +1260,13 @@ function selectRegistryFilterAll(checked){
 }
 function applyRegistryFilter(){
  const state=registryFilterMenu;if(!state)return;
- registryFilters[tab]??={};const target=registryFilters[tab];
+ const scope=registryFilterScope();registryFilters[scope]??={};const target=registryFilters[scope];
  if(state.selected.size===state.values.length)delete target[state.key];else target[state.key]=[...state.selected];
  closeRegistryFilter();render();
 }
-function clearRegistryFilter(){const key=registryFilterMenu?.key;if(!key)return;delete (registryFilters[tab]||{})[key];closeRegistryFilter();render()}
-function sortRegistryFilter(direction){const key=registryFilterMenu?.key;if(!key)return;sortKey=key;sortDir=direction;closeRegistryFilter();render()}
+function registryFilterScope(){return page==='internal'?internalFilterScope():tab}
+function clearRegistryFilter(){const key=registryFilterMenu?.key;if(!key)return;delete (registryFilters[registryFilterScope()]||{})[key];closeRegistryFilter();render()}
+function sortRegistryFilter(direction){const key=registryFilterMenu?.key;if(!key)return;closeRegistryFilter();if(page==='internal')return sortInternalProgress(key,direction);sortKey=key;sortDir=direction;render()}
 function equipmentMatchesQuery(row,search=query){
  const needle=search.trim().toLowerCase();
  if(!needle)return true;
@@ -1347,17 +1348,30 @@ function deleteEquipment(key){
 }
 function renderProgress(){return page==='external'?renderExternalProgress():renderInternalProgress()}
 function matchesInternalProgressScope(r){return r.type==='內校'&&!inactiveEquipment(r)}
-function internalProgressList(){
- return rows().filter(row=>matchesInternalProgressScope(row)&&equipmentMatchesQuery(row))
-  .sort((a,b)=>Number(complete(a))-Number(complete(b))||
-   String(a.date||a.due||'9999-12-31').localeCompare(String(b.date||b.due||'9999-12-31'))||
-   String(a.id??'').localeCompare(String(b.id??''),'zh-Hant'));
-}
+const INTERNAL_SITES=[['main','本廠設備'],['jingke-cleanroom','精科無塵室']];
+const INTERNAL_COLUMNS=[['id','設備編號',16],['name','設備名稱',26],['unit','保管單位',14],['owner','保管人',12],['due','有效日期',15],['date','預計校驗日',17]];
+function internalSite(){return INTERNAL_SITES.some(([site])=>site===db.settings.internalSite)?db.settings.internalSite:'main'}
+function setInternalSite(site){if(!INTERNAL_SITES.some(([s])=>s===site))return;closeRegistryFilter();db.settings.internalSite=site;render()}
+function internalFilterScope(site=internalSite()){return '內校排程:'+site}
 function internalProgressSite(row){
  return equipmentSite(row)==='jingke-cleanroom'?'jingke-cleanroom':'main';
 }
+function internalSiteRows(site=internalSite()){return rows().filter(row=>matchesInternalProgressScope(row)&&internalProgressSite(row)===site)}
+function internalProgressList(site=internalSite()){
+ const memory=monthlyFilterMemory(),key=memory.internalSortKey,dir=memory.internalSortDir||1;
+ return internalSiteRows(site).filter(row=>equipmentMatchesQuery(row)&&registryMatches(row,null,internalFilterScope(site)))
+  .sort((a,b)=>Number(complete(a))-Number(complete(b))||
+   (key?String(equipmentValue(a,key)||'￿').localeCompare(String(equipmentValue(b,key)||'￿'),'zh-Hant',{numeric:true})*dir:0)||
+   String(a.date||a.due||'9999-12-31').localeCompare(String(b.date||b.due||'9999-12-31'))||
+   String(a.id??'').localeCompare(String(b.id??''),'zh-Hant'));
+}
+function sortInternalProgress(key,direction){
+ const memory=monthlyFilterMemory();
+ memory.internalSortDir=direction??(memory.internalSortKey===key?-(memory.internalSortDir||1):1);
+ memory.internalSortKey=key;render();
+}
 function internalProgressTableRows(list){
- return list.map(r=>`<tr class="${complete(r)?'finished':''}"><td>${esc(r.id)}${equipmentSite(r)==='unassigned'?'<small class="internal-site-unassigned">尚未設定廠區</small>':''}</td><td class="progress-equipment-name">${esc(r.name)}</td><td>${esc(r.due)||'—'}</td><td><button onclick="schedule('${r.key}',0)">${esc(r.date)||'設定日期'}</button></td></tr>`).join('')||'<tr><td colspan="4" class="empty">沒有符合條件的設備</td></tr>';
+ return list.map(r=>`<tr class="${complete(r)?'finished':''}"><td>${esc(r.id)}${equipmentSite(r)==='unassigned'?'<small class="internal-site-unassigned">尚未設定廠區</small>':''}</td><td class="progress-equipment-name">${esc(r.name)}</td><td>${esc(r.unit)||'—'}</td><td>${esc(r.owner)||'—'}</td><td>${esc(r.due)||'—'}</td><td><button onclick="schedule('${r.key}',0)">${esc(r.date)||'設定日期'}</button></td></tr>`).join('')||`<tr><td colspan="${INTERNAL_COLUMNS.length}" class="empty">沒有符合條件的設備</td></tr>`;
 }
 function renderInternalProgress(){
  let initialized=false;
@@ -1366,10 +1380,10 @@ function renderInternalProgress(){
   r.internalDateInitialized=true;initialized=true;
  }
  if(initialized)persist();
- const list=internalProgressList();
- const sections=[['main','本廠設備'],['jingke-cleanroom','精科無塵室']].map(([site,title])=>`
-  <section class="internal-site-section"><h2 id="internal-site-${site}">${title}</h2><div class="tablewrap"><table class="internal-equipment-table" aria-labelledby="internal-site-${site}"><colgroup><col style="width:23%"><col style="width:35%"><col style="width:20%"><col style="width:22%"></colgroup><thead><tr><th>設備編號</th><th>設備名稱</th><th>有效日期</th><th>預計校驗日</th></tr></thead><tbody data-internal-site="${site}">${internalProgressTableRows(list.filter(row=>internalProgressSite(row)===site))}</tbody></table></div></section>`).join('');
- $('content').innerHTML=`<div class="internal-progress-workspace"><div class="toolbar">${registrySearch('內校排程')}</div><div class="internal-site-sections">${sections}</div></div>`;
+ const site=internalSite(),memory=monthlyFilterMemory(),filters=registryFilters[internalFilterScope(site)]||{};
+ const switcher=`<div class="tabs internal-site-tabs">${INTERNAL_SITES.map(([s,title])=>`<button type="button" class="${s===site?'active':''}" aria-pressed="${s===site}" onclick="setInternalSite('${s}')">${title}_${internalSiteRows(s).length}</button>`).join('')}</div>`;
+ const head=INTERNAL_COLUMNS.map(([k,t])=>`<th><div class="registry-column-head"><button type="button" class="registry-column-sort" onclick="sortInternalProgress('${k}')">${esc(t)} <span aria-hidden="true">${memory.internalSortKey===k?((memory.internalSortDir||1)===1?'↑':'↓'):'↕'}</span></button>${REGISTRY_FILTER_FIELDS.has(k)?`<button type="button" class="registry-filter-trigger ${filters[k]?'is-filtered':''}" aria-label="篩選${esc(t)}" aria-haspopup="dialog" onclick="openRegistryFilter(event,'${k}')"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h14l-5.5 6v5l-3-1.5V10z"/></svg></button>`:''}</div></th>`).join('');
+ $('content').innerHTML=`<div class="internal-progress-workspace">${switcher}<div class="toolbar">${registrySearch('內校排程')}</div><section class="internal-site-section"><div class="tablewrap"><table class="internal-equipment-table" aria-label="${esc(INTERNAL_SITES.find(([s])=>s===site)[1])}內校排程"><colgroup>${INTERNAL_COLUMNS.map(c=>`<col style="width:${c[2]}%">`).join('')}</colgroup><thead><tr>${head}</tr></thead><tbody data-internal-site="${site}">${internalProgressTableRows(internalProgressList(site))}</tbody></table></div></section></div>`;
 }
 const externalProgressOpen=new Set();
 const externalDateViews=new Map();
