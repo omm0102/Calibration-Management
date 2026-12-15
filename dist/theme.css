@@ -638,6 +638,8 @@ body.app-shell[data-page="internal"] #content{flex:1;min-height:0;overflow:hidde
 .internal-progress-workspace>.internal-site-tabs{flex:none}
 .internal-progress-workspace>.internal-site-section{flex:1}
 .internal-progress-workspace .internal-equipment-table{min-width:720px}
+.internal-progress-workspace .internal-equipment-table th:nth-child(-n+2){text-align:left}
+.internal-progress-workspace .internal-equipment-table th:nth-child(-n+2) .registry-column-head{justify-content:flex-start}
 .internal-site-sections{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .internal-site-section{min-width:0;min-height:0;display:flex;flex-direction:column}
 .internal-site-section h2{font-size:18px;margin:0 0 8px}
