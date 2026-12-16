@@ -982,5 +982,10 @@ body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-notice-list but
 #cleanroomAreaStatus{margin:0}
 #cleanroomAreaStatus:empty{display:none}
 .cleanroom-areas{pointer-events:none}
-.cleanroom-areas rect{fill:none;stroke:#ba272e;stroke-width:1.5px;vector-effect:non-scaling-stroke}
+.cleanroom-areas rect{fill:none;stroke:#ba272e;stroke-width:4px;vector-effect:non-scaling-stroke}
+.cleanroom-areas rect.cleanroom-area-hit{stroke:transparent;stroke-width:14px}
+.cleanroom-areas.is-deleting .cleanroom-area-hit{pointer-events:stroke;cursor:pointer}
+.cleanroom-areas [data-delete-area]:is(:hover,:focus-visible) rect:not(.cleanroom-area-hit){stroke:#ffb300}
+.cleanroom-areas [data-delete-area]:is(:hover,:focus-visible) text{fill:#b26a00}
+.cleanroom-areas [data-delete-area]:focus{outline:none}
 .cleanroom-areas text{fill:#a91f26;stroke:#fff;stroke-width:.09;paint-order:stroke;text-anchor:end;font-weight:600}
