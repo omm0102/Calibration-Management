@@ -412,17 +412,24 @@ function cleanroomItemKey(item){
 }
 function cleanroomAreaKey(area){return JSON.stringify([area.floor,area.type,area.id,area.x,area.y,area.width,area.height])}
 function cleanroomMarkers(items,deleting,scaleX,scaleY,moving=false){
+ // Every label on the floor uses one size, taken from the typical (median) block so a single
+ // cramped block cannot shrink them all; a label that does not fit its own block is hidden.
+ const labelFit=item=>{
+  const width=item.width??legacyCleanroomItemSize,height=item.height??legacyCleanroomItemSize;
+  return Math.min((height-6)*scaleY*.65,(width-6)*scaleX/Math.max(1,[...item.equipmentId].length)*1.4);
+ };
+ const fits=items.filter(cleanroomItemShown).map(labelFit).sort((a,b)=>a-b);
+ const fontSize=Math.min(9,fits.length?fits[Math.floor((fits.length-1)/2)]:9);
  const markers=items.map((item,index)=>{
   if(!cleanroomItemShown(item))return '';
   const machine=cleanroomMachineTypes.find(([key])=>item.type==='machine'&&key===item.machineType),swatch=cleanroomSwatch(item);
   const type=machine?.[1]??cleanroomItemTypes.find(([value])=>value===item.type)?.[1];
   const width=item.width??legacyCleanroomItemSize,height=item.height??legacyCleanroomItemSize;
-  const fontSize=Math.min(9,(height-6)*scaleY*.65,(width-6)*scaleX/Math.max(1,[...item.equipmentId].length)*1.4);
   const color=swatch?` style="--machine-color:${swatch[2]}"`:'';
   const textPosition=`translate(${item.x+width/2} ${item.y+height/2}) scale(${1/scaleX} ${1/scaleY})`;
   const deleteControl=deleting?` data-delete-item="${index}" role="button" tabindex="0" aria-label="刪除 ${esc(item.equipmentId)}"`:'';
   const moveControl=moving?` data-move-item="${index}" aria-label="移動 ${esc(item.equipmentId)}"`:"";
-  return `<g class="cleanroom-marker" data-kind="${esc(item.type)}"${color}${deleteControl}${moveControl}><title>${esc(type)} · ${esc(item.equipmentId)}</title><rect x="${item.x+3}" y="${item.y+3}" width="${width-6}" height="${height-6}" rx="5"/><text transform="${textPosition}" style="font-size:${fontSize}px">${esc(item.equipmentId)}</text></g>`;
+  return `<g class="cleanroom-marker${labelFit(item)<fontSize?' is-label-overflow':''}" data-kind="${esc(item.type)}"${color}${deleteControl}${moveControl}><title>${esc(type)} · ${esc(item.equipmentId)}</title><rect x="${item.x+3}" y="${item.y+3}" width="${width-6}" height="${height-6}" rx="5"/><text transform="${textPosition}" style="font-size:${fontSize}px">${esc(item.equipmentId)}</text></g>`;
  });
  return markers.join('');
 }
