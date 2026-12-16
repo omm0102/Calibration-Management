@@ -559,7 +559,7 @@ function renderCleanroomPlans(){
     ${[...gridRows].flatMap(([y,runs])=>runs.map(([left,right])=>`<rect class="cleanroom-cell" x="${left}" y="${y}" width="${right-left}" height="1" aria-hidden="true"/>`)).join('')}
     <rect id="cleanroomSelection" class="cleanroom-selection" visibility="hidden"/>
    </g>`:''}
-  </svg></figure>
+  </svg><figcaption class="cleanroom-legend" aria-label="機台顏色">${cleanroomMachineTypes.map(([,label,color])=>`<span><i style="background:${color}" aria-hidden="true"></i>${esc(label)}</span>`).join('')}</figcaption></figure>
  </div></div>`;
  const select=$('cleanroomItemType'),status=$(areaEditing?'cleanroomAreaStatus':'cleanroomPlacementStatus'),map=$('cleanroomMap');
  const placementId=areaEditing?areaInput:equipmentId;

@@ -942,7 +942,10 @@ body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-notice-list but
 .cleanroom-toolbar{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--color-border)}
 .cleanroom-toolbar .field{min-width:min(160px,100%);margin:0}
 .cleanroom-toolbar-actions{display:flex;flex-wrap:wrap;gap:8px;margin-inline-start:auto}
-.cleanroom-plan{cursor:grab;user-select:none;margin:0;padding:8px;background:var(--color-surface);border:1px solid var(--color-border)}
+.cleanroom-plan{position:relative;cursor:grab;user-select:none;margin:0;padding:8px;background:var(--color-surface);border:1px solid var(--color-border)}
+.cleanroom-legend{position:absolute;left:16px;bottom:16px;display:grid;grid-template-columns:repeat(2,auto);gap:6px 16px;padding:10px 12px;background:rgba(255,255,255,.92);border:1px solid var(--color-border);border-radius:6px;font-size:14px;line-height:1.2;color:var(--color-text);pointer-events:none}
+.cleanroom-legend span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.cleanroom-legend i{width:14px;height:14px;border-radius:3px;flex:none}
 .cleanroom-plan svg{display:block;width:100%;height:min(75vh,850px);min-height:180px}
 
 .cleanroom-layout{position:relative}
