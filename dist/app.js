@@ -411,6 +411,8 @@ function cleanroomItemKey(item){
  return JSON.stringify([item.floor,item.type,item.equipmentId,item.x,item.y,item.width??legacyCleanroomItemSize,item.height??legacyCleanroomItemSize]);
 }
 function cleanroomAreaKey(area){return JSON.stringify([area.floor,area.type,area.id,area.x,area.y,area.width,area.height])}
+// Labels are drawn at this fraction of the size that fills a typical block.
+const CLEANROOM_LABEL_SCALE=.75;
 function cleanroomMarkers(items,deleting,scaleX,scaleY,moving=false){
  // Every label on the floor uses one size, taken from the typical (median) block so a single
  // cramped block cannot shrink them all; a label that does not fit its own block is hidden.
@@ -419,7 +421,7 @@ function cleanroomMarkers(items,deleting,scaleX,scaleY,moving=false){
   return Math.min((height-6)*scaleY*.65,(width-6)*scaleX/Math.max(1,[...item.equipmentId].length)*1.4);
  };
  const fits=items.filter(cleanroomItemShown).map(labelFit).sort((a,b)=>a-b);
- const fontSize=Math.min(9,fits.length?fits[Math.floor((fits.length-1)/2)]:9);
+ const fontSize=CLEANROOM_LABEL_SCALE*Math.min(9,fits.length?fits[Math.floor((fits.length-1)/2)]:9);
  const markers=items.map((item,index)=>{
   if(!cleanroomItemShown(item))return '';
   const machine=cleanroomMachineTypes.find(([key])=>item.type==='machine'&&key===item.machineType),swatch=cleanroomSwatch(item);
