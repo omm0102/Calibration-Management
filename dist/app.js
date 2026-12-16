@@ -382,10 +382,22 @@ const legacyCleanroomItemSize=80;
 const cleanroomPlans=cleanroomFloorData.map(plan=>({...plan,gridRows:new Map(plan.gridRows)}));
 const cleanroomItemTypes=[['all','全部'],['machine','機台'],['rack','料架'],['workbench','工作桌']];
 const cleanroomMachineTypes=[
- ['lbt','LBT','#2e506e'],['cleave','劈裂','#854351'],['scribe','畫線','#765120'],
- ['avi','AVI','#514487'],['probe','點測','#216b59'],['sort','分選','#a04727'],
- ['aoi','AOI','#24658a'],['atp','ATP','#6c543b']
+ ['lbt','LBT','#1565c0'],['cleave','劈裂','#c62828'],['scribe','畫線','#d84315'],
+ ['avi','AVI','#6a1b9a'],['probe','點測','#2e7d32'],['sort','分選','#ad1457'],
+ ['aoi','AOI','#00838f'],['atp','ATP','#37474f']
 ];
+const cleanroomOtherSwatches=[['rack','料架','#795548'],['workbench','工作桌','#827717']];
+// [key, label, colour] used for both the marker fill and the legend.
+function cleanroomSwatch(item){
+ return item.type==='machine'?cleanroomMachineTypes.find(([key])=>key===item.machineType):cleanroomOtherSwatches.find(([key])=>key===item.type);
+}
+function cleanroomItemShown(item){return !(cleanroomTool==='equipment'&&selectedCleanroomItemType!=='all'&&item.type!==selectedCleanroomItemType)}
+function cleanroomLegend(items){
+ const present=new Set(items.filter(cleanroomItemShown).map(cleanroomSwatch).filter(Boolean));
+ const entries=[...cleanroomMachineTypes,...cleanroomOtherSwatches].filter(swatch=>present.has(swatch));
+ if(!entries.length)return '';
+ return `<figcaption class="cleanroom-legend" aria-label="設備顏色">${entries.map(([,label,color])=>`<span><i style="background:${color}" aria-hidden="true"></i>${esc(label)}</span>`).join('')}</figcaption>`;
+}
 const cleanroomAreaTypes=[['none','無'],['dust','落塵監控'],['grounding','機台接地']];
 let selectedCleanroomAreaType='none',cleanroomTool='equipment';
 const legacyCleanroomStructureTypes=new Set(['column','elevator']);
@@ -400,12 +412,12 @@ function cleanroomItemKey(item){
 }
 function cleanroomMarkers(items,deleting,scaleX,scaleY){
  const markers=items.map((item,index)=>{
-  if(cleanroomTool==='equipment'&&selectedCleanroomItemType!=='all'&&item.type!==selectedCleanroomItemType)return '';
-  const machine=cleanroomMachineTypes.find(([key])=>item.type==='machine'&&key===item.machineType);
+  if(!cleanroomItemShown(item))return '';
+  const machine=cleanroomMachineTypes.find(([key])=>item.type==='machine'&&key===item.machineType),swatch=cleanroomSwatch(item);
   const type=machine?.[1]??cleanroomItemTypes.find(([value])=>value===item.type)?.[1];
   const width=item.width??legacyCleanroomItemSize,height=item.height??legacyCleanroomItemSize;
   const fontSize=Math.min(9,(height-6)*scaleY*.65,(width-6)*scaleX/Math.max(1,[...item.equipmentId].length)*1.4);
-  const color=machine?` style="--machine-color:${machine[2]}"`:'';
+  const color=swatch?` style="--machine-color:${swatch[2]}"`:'';
   const textPosition=`translate(${item.x+width/2} ${item.y+height/2}) scale(${1/scaleX} ${1/scaleY})`;
   const deleteControl=deleting?` data-delete-item="${index}" role="button" tabindex="0" aria-label="刪除 ${esc(item.equipmentId)}"`:'';
   return `<g class="cleanroom-marker" data-kind="${esc(item.type)}"${color}${deleteControl}><title>${esc(type)} · ${esc(item.equipmentId)}</title><rect x="${item.x+3}" y="${item.y+3}" width="${width-6}" height="${height-6}" rx="5"/><text transform="${textPosition}" style="font-size:${fontSize}px">${esc(item.equipmentId)}</text></g>`;
@@ -559,7 +571,7 @@ function renderCleanroomPlans(){
     ${[...gridRows].flatMap(([y,runs])=>runs.map(([left,right])=>`<rect class="cleanroom-cell" x="${left}" y="${y}" width="${right-left}" height="1" aria-hidden="true"/>`)).join('')}
     <rect id="cleanroomSelection" class="cleanroom-selection" visibility="hidden"/>
    </g>`:''}
-  </svg><figcaption class="cleanroom-legend" aria-label="機台顏色">${cleanroomMachineTypes.map(([,label,color])=>`<span><i style="background:${color}" aria-hidden="true"></i>${esc(label)}</span>`).join('')}</figcaption></figure>
+  </svg>${cleanroomLegend(items)}</figure>
  </div></div>`;
  const select=$('cleanroomItemType'),status=$(areaEditing?'cleanroomAreaStatus':'cleanroomPlacementStatus'),map=$('cleanroomMap');
  const placementId=areaEditing?areaInput:equipmentId;
