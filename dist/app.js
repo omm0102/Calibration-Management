@@ -641,7 +641,7 @@ function renderCleanroomPlans(){
   <label class="field">廠區/樓層<select id="cleanroomFloor">${cleanroomPlans.map(({title},index)=>`<option value="${index}" ${index===selectedCleanroomPlan?'selected':''}>精科廠-${title}</option>`).join('')}</select></label>
   <label class="field">機台/設備<select id="cleanroomItemType" ${areaEditing?'disabled':''}>${cleanroomItemTypes.map(([value,label])=>`<option value="${value}" ${value===selectedCleanroomItemType?'selected':''}>${label}</option>`).join('')}</select></label>
   <label class="field">區域<select id="cleanroomAreaType" ${(editing&&!deleting)||areaEditing?'disabled':''}>${cleanroomAreaTypes.map(([key,label])=>`<option value="${key}" ${areaType===key?'selected':''}>${label}</option>`).join('')}</select></label>
-  ${canEditCleanroom()?`<button id="${editId}" type="button" class="primary cleanroom-edit-start" ${editing||areaEditing?'disabled':''}>編輯</button>`:''}
+  ${canEditCleanroom()&&!editing&&!areaEditing?`<button id="${editId}" type="button" class="primary cleanroom-edit-start">編輯</button>`:''}
   <div class="cleanroom-toolbar-actions">
    ${!editing&&!areaEditing?'<button id="cleanroomExport" type="button" class="cleanroom-export excel-export" title="匯出 Excel" aria-label="匯出 Excel">'+EXCEL_EXPORT_ICON+'</button>':''}
   </div>
