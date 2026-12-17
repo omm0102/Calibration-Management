@@ -808,24 +808,14 @@ function renderCleanroomPlans(){
    width:area.width*plan.gridStep/scaleX,height:area.height*plan.gridStep/scaleY};
  }
  function fitArea(area){
-  // Largest rectangle of plan cells inside a box that may reach past the plan.
-  const heights=Array(area.width).fill(0);let best=null;
-  for(let y=area.y;y<area.y+area.height;y++){
-   const runs=gridRows.get(y)||[];
-   for(let i=0;i<area.width;i++){const x=area.x+i;heights[i]=runs.some(([left,right])=>x>=left&&x<right)?heights[i]+1:0}
-   const stack=[];
-   for(let i=0;i<=area.width;i++){
-    const h=i<area.width?heights[i]:0;let start=i;
-    while(stack.length&&stack.at(-1)[1]>=h){
-     const [index,height]=stack.pop();
-     const width=i-index;
-     if(height&&(!best||width*height>best.width*best.height))best={x:area.x+index,y:y-height+1,width,height};
-     start=index;
-    }
-    stack.push([start,h]);
-   }
+  // Bounding box of the plan cells covered by a box that may reach past the plan.
+  let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity;
+  for(let y=area.y;y<area.y+area.height;y++)for(const [start,end] of gridRows.get(y)||[]){
+   const from=Math.max(start,area.x),to=Math.min(end,area.x+area.width);
+   if(from>=to)continue;
+   left=Math.min(left,from);right=Math.max(right,to);top=Math.min(top,y);bottom=Math.max(bottom,y+1);
   }
-  return best;
+  return left<right?{x:left,y:top,width:right-left,height:bottom-top}:null;
  }
  function occupied(area){return !areaEditing&&items.some(item=>collides(storedArea(area),item))}
  function paintSelection(area){
