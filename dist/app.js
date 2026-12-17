@@ -516,20 +516,23 @@ function bindCleanroomViewport(map,plan,view,hasPlacementId){
 function renderCleanroomPlans(){
  const plan=cleanroomPlans[selectedCleanroomPlan];
  const view=cleanroomView,viewBox=cleanroomViewBox(plan,view);
- const showAreaTools=cleanroomTool==='area'&&selectedCleanroomAreaType!=='none';
  const scaleX=plan.span[0]/plan.width,scaleY=plan.span[1]/plan.height;
  const transform=`translate(${plan.origin.join(' ')}) scale(${scaleX} ${scaleY})`;
  const gridTransform=`translate(${plan.gridOrigin.join(' ')}) scale(${plan.gridStep})`;
- const areaEditing=canEditCleanroom()&&!!cleanroomDraft?.areas;
- const editing=canEditCleanroom()&&cleanroomDraft!==null&&!areaEditing;
+ // One draft covers both targets; the sidebar switches between equipment and areas.
+ const drafting=canEditCleanroom()&&cleanroomDraft!==null;
+ const areaEditing=drafting&&cleanroomDraft.target==='area';
+ const editing=drafting&&!areaEditing;
+ const areaDeleting=areaEditing&&!!cleanroomDraft.areaDeleting;
+ const areaDrawing=areaEditing&&!areaDeleting;
  const areaType=selectedCleanroomAreaType;
  // Areas can span gaps between usable cells, including columns.
  const gridRows=areaEditing
   ? new Map([...plan.gridRows].map(([row,runs])=>[row,[[runs[0][0],runs.at(-1)[1]]]]))
   : plan.gridRows;
  const areaInput=()=>$('cleanroomAreaId').value.trim();
- const visibleAreas=[...(db.settings.cleanroomAreas??[]),...(areaEditing?cleanroomDraft.areas:[])]
-  .filter(area=>area.floor===plan.title&&area.type===areaType&&!(editing&&cleanroomDraft.removedAreas?.has(cleanroomAreaKey(area))));
+ const visibleAreas=[...(db.settings.cleanroomAreas??[]).filter(area=>!(drafting&&cleanroomDraft.removedAreas.has(cleanroomAreaKey(area)))),...(drafting?cleanroomDraft.areas:[])]
+  .filter(area=>area.floor===plan.title&&area.type===areaType);
  const deleting=editing&&cleanroomDraft.deleting;
  const moving=editing&&!!cleanroomDraft.moving;
  const canPlace=editing&&!deleting&&!moving&&cleanroomDraft.placing;
@@ -542,22 +545,24 @@ function renderCleanroomPlans(){
  const equipmentId=()=>machine
   ? (/^\d+$/.test(cleanroomDraft.suffix)?cleanroomDraft.prefix.trim()+cleanroomDraft.suffix:'')
   : $('cleanroomEquipmentId').value.trim();
- const saved=cleanroomItems().filter(item=>!editing||!cleanroomDraft.removed.has(cleanroomItemKey(item)));
- const items=[...saved,...(editing?cleanroomDraft.added:[])].filter(item=>item.floor===plan.title&&!legacyCleanroomStructureTypes.has(item.type));
- const editId=showAreaTools?'cleanroomAreaEdit':'cleanroomEdit';
+ const saved=cleanroomItems().filter(item=>!drafting||!cleanroomDraft.removed.has(cleanroomItemKey(item)));
+ const items=[...saved,...(drafting?cleanroomDraft.added:[])].filter(item=>item.floor===plan.title&&!legacyCleanroomStructureTypes.has(item.type));
  $('content').innerHTML=`<div class="cleanroom-workspace">
  <div class="cleanroom-toolbar">
   <label class="field">廠區/樓層<select id="cleanroomFloor">${cleanroomPlans.map(({title},index)=>`<option value="${index}" ${index===selectedCleanroomPlan?'selected':''}>精科廠-${title}</option>`).join('')}</select></label>
   <label class="field">機台/設備<select id="cleanroomItemType" ${areaEditing?'disabled':''}>${cleanroomItemTypes.map(([value,label])=>`<option value="${value}" ${value===selectedCleanroomItemType?'selected':''}>${label}</option>`).join('')}</select></label>
-  <label class="field">區域<select id="cleanroomAreaType" ${(editing&&!deleting)||areaEditing?'disabled':''}>${cleanroomAreaTypes.map(([key,label])=>`<option value="${key}" ${areaType===key?'selected':''}>${label}</option>`).join('')}</select></label>
-  ${canEditCleanroom()&&!editing&&!areaEditing?`<button id="${editId}" type="button" class="primary cleanroom-edit-start">編輯</button>`:''}
+  <label class="field">區域<select id="cleanroomAreaType" ${editing?'disabled':''}>${cleanroomAreaTypes.map(([key,label])=>`<option value="${key}" ${areaType===key?'selected':''}>${label}</option>`).join('')}</select></label>
+  ${canEditCleanroom()&&!drafting?`<button id="cleanroomEdit" type="button" class="primary cleanroom-edit-start">編輯</button>`:''}
   <div class="cleanroom-toolbar-actions">
-   ${!editing&&!areaEditing?'<button id="cleanroomExport" type="button" class="cleanroom-export excel-export" title="匯出 Excel" aria-label="匯出 Excel">'+EXCEL_EXPORT_ICON+'</button>':''}
+   ${!drafting?'<button id="cleanroomExport" type="button" class="cleanroom-export excel-export" title="匯出 Excel" aria-label="匯出 Excel">'+EXCEL_EXPORT_ICON+'</button>':''}
   </div>
  </div>
  <div class="cleanroom-layout">
-  ${editing||areaEditing?`<section class="cleanroom-sidebar cleanroom-tools" aria-label="${areaEditing?'區域':'設備'}">
-   <h2>${areaEditing?'區域':'設備'}</h2>
+  ${drafting?`<section class="cleanroom-sidebar cleanroom-tools" aria-label="編輯">
+   <div class="tabs cleanroom-targets" role="group" aria-label="編輯對象">
+    <button id="cleanroomTargetEquipment" type="button" class="${editing?'active':''}" aria-pressed="${editing}">設備</button>
+    <button id="cleanroomTargetArea" type="button" class="${areaEditing?'active':''}" aria-pressed="${areaEditing}">區域</button>
+   </div>
       ${editing?`
     ${machine?`
      <label class="field">機台種類<select id="cleanroomMachineType">${cleanroomMachineTypes.map(([key,label])=>`<option value="${key}" ${key===machineType?'selected':''}>${label}</option>`).join('')}</select></label>
@@ -570,53 +575,58 @@ function renderCleanroomPlans(){
      <button id="cleanroomMove" type="button" aria-pressed="${moving}">移動</button>
      <button id="cleanroomDelete" type="button" aria-pressed="${deleting}">刪除</button>
     </div>`:''}
-   <p id="cleanroomPlacementStatus" class="muted" role="status"></p>
-   ${areaEditing?`<label class="field">區域編號<input id="cleanroomAreaId" maxlength="40"></label>
-    <p id="cleanroomAreaStatus" role="status" class="muted"></p>`:''}
-   <button id="${areaEditing?'cleanroomAreaSave':'cleanroomSave'}" type="button" class="primary cleanroom-save">儲存</button>
+   ${areaEditing?`<label class="field">區域編號<input id="cleanroomAreaId" maxlength="40" value="${esc(cleanroomDraft.areaId??'')}"></label>
+    <div class="cleanroom-modes" role="group" aria-label="區域動作">
+     <button id="cleanroomAreaDelete" type="button" aria-pressed="${areaDeleting}">刪除</button>
+    </div>`:''}
+   <button id="cleanroomSave" type="button" class="primary cleanroom-save">儲存</button>
   </section>`:''}
   <figure class="cleanroom-plan"><svg id="cleanroomMap" viewBox="${viewBox}" role="${canPlace||deleting||moving||areaEditing?'group':'img'}" aria-label="${plan.title} 平面外框">
    <image href="${plan.src}" width="${plan.imageWidth}" height="${plan.imageHeight}"/>
    <g transform="${transform}">${cleanroomMarkers(items,deleting,scaleX,scaleY,moving)}</g>
-   <g class="cleanroom-areas${deleting?' is-deleting':''}" transform="${gridTransform}">
+   <g class="cleanroom-areas${areaDeleting?' is-deleting':''}" transform="${gridTransform}">
     ${visibleAreas.map(({x,y,width,height,id},index)=>{
      const fontSize=Math.min(1.6,height*.68,width/(Math.max(1,[...id].length)*.75+.4));
-     const deleteControl=deleting?` data-delete-area="${index}" role="button" tabindex="0" aria-label="刪除區域 ${esc(id)}"`:'';
-     const hit=deleting?`<rect class="cleanroom-area-hit" x="${x}" y="${y}" width="${width}" height="${height}"/>`:'';
+     const deleteControl=areaDeleting?` data-delete-area="${index}" role="button" tabindex="0" aria-label="刪除區域 ${esc(id)}"`:'';
+     const hit=areaDeleting?`<rect class="cleanroom-area-hit" x="${x}" y="${y}" width="${width}" height="${height}"/>`:'';
      return `<g${deleteControl}><title>${esc(id)}</title><rect x="${x}" y="${y}" width="${width}" height="${height}"/>${hit}<text x="${x+width-.15}" y="${y+height-.12}" font-size="${fontSize}">${esc(id)}</text></g>`;
     }).join('')}
    </g>
-   ${canPlace||areaEditing?`<g id="cleanroomGridLayer" transform="${gridTransform}" tabindex="0" role="button" aria-label="選取格子，使用方向鍵移動">
+   ${canPlace||areaDrawing?`<g id="cleanroomGridLayer" transform="${gridTransform}" tabindex="0" role="button" aria-label="選取格子，使用方向鍵移動">
     ${[...gridRows].flatMap(([y,runs])=>runs.map(([left,right])=>`<rect class="cleanroom-cell" x="${left}" y="${y}" width="${right-left}" height="1" aria-hidden="true"/>`)).join('')}
     <rect id="cleanroomSelection" class="cleanroom-selection" visibility="hidden"/>
    </g>`:''}
   </svg>${cleanroomLegend(items)}</figure>
  </div></div>`;
  if($('cleanroomExport'))$('cleanroomExport').onclick=()=>openCleanroomExport();
- const select=$('cleanroomItemType'),status=$(areaEditing?'cleanroomAreaStatus':'cleanroomPlacementStatus'),map=$('cleanroomMap');
+ const select=$('cleanroomItemType'),map=$('cleanroomMap');
  const placementId=areaEditing?areaInput:equipmentId;
- bindCleanroomViewport(map,plan,view,()=>areaEditing||canPlace);
+ bindCleanroomViewport(map,plan,view,()=>areaDrawing||canPlace);
  $('cleanroomAreaType').onchange=event=>{
   selectedCleanroomAreaType=event.target.value;
-  // In delete mode the toolbar keeps saving through the equipment draft, so stay on the equipment tool.
-  cleanroomTool=selectedCleanroomAreaType==='none'||deleting?'equipment':'area';
+  if(areaEditing&&selectedCleanroomAreaType==='none')Object.assign(cleanroomDraft,{target:'equipment',areaDeleting:false});
+  cleanroomTool=selectedCleanroomAreaType==='none'?'equipment':'area';
   renderCleanroomPlans();
   $('cleanroomAreaType').focus();
  };
- const areaEdit=()=>{
-  if(!canEditCleanroom()||editing)return;
-  if(areaEditing){
-   if(cleanroomDraft.areas.length){
-    db.settings.cleanroomAreas=[...(db.settings.cleanroomAreas??[]),...cleanroomDraft.areas];
-    persist();
-   }
-   cleanroomDraft=null;
-  }else cleanroomDraft={areas:[]};
+ const setTarget=target=>{
+  if(!canEditCleanroom()||!drafting)return;
+  Object.assign(cleanroomDraft,{target,placing:false,moving:false,deleting:false,areaDeleting:false});
+  if(target==='area'&&selectedCleanroomAreaType==='none')selectedCleanroomAreaType=cleanroomAreaTypes[1][0];
+  cleanroomTool=target==='area'?'area':'equipment';
   renderCleanroomPlans();
-  $(areaEditing?'cleanroomAreaEdit':'cleanroomAreaId').focus();
+  $(target==='area'?'cleanroomTargetArea':'cleanroomTargetEquipment').focus();
  };
- if($('cleanroomAreaEdit'))$('cleanroomAreaEdit').onclick=areaEdit;
- if($('cleanroomAreaSave'))$('cleanroomAreaSave').onclick=areaEdit;
+ if($('cleanroomTargetEquipment'))$('cleanroomTargetEquipment').onclick=()=>setTarget('equipment');
+ if($('cleanroomTargetArea'))$('cleanroomTargetArea').onclick=()=>setTarget('area');
+ const areaInputField=$('cleanroomAreaId');
+ if(areaInputField)areaInputField.oninput=()=>{cleanroomDraft.areaId=areaInputField.value};
+ const areaDeleteMode=$('cleanroomAreaDelete');
+ if(areaDeleteMode)areaDeleteMode.onclick=()=>{
+  cleanroomDraft.areaDeleting=!areaDeleting;
+  renderCleanroomPlans();
+  $('cleanroomAreaDelete').focus();
+ };
  select.onchange=()=>{
   selectedCleanroomItemType=select.value;
   cleanroomTool='equipment';
@@ -636,11 +646,12 @@ function renderCleanroomPlans(){
    item.y<existing.y+(existing.height??legacyCleanroomItemSize)-tolerance&&existing.y<item.y+(item.height??legacyCleanroomItemSize)-tolerance;
  }
  const input=$('cleanroomEquipmentId');
- const startEquipmentDraft=()=>({added:[],removed:new Set(),removedAreas:new Set(),deleting:false,placing:false,prefix:'',suffix:'',sizes:{}});
+ const startEquipmentDraft=()=>({target:'equipment',added:[],removed:new Set(),areas:[],removedAreas:new Set(),areaId:'',deleting:false,areaDeleting:false,placing:false,prefix:'',suffix:'',sizes:{}});
  const toggleEdit=()=>{
   if(!canEditCleanroom())return;
-  if(!editing){
+  if(!drafting){
    cleanroomDraft=startEquipmentDraft();
+   if(cleanroomTool==='area'&&selectedCleanroomAreaType!=='none')cleanroomDraft.target='area';
   }
   else{
    const latest=cleanroomItems().filter(item=>!cleanroomDraft.removed.has(cleanroomItemKey(item)));
@@ -653,16 +664,16 @@ function renderCleanroomPlans(){
    }
    const sizes=cleanroomDraft.sizes;
    if(Object.keys(sizes).length)db.settings.cleanroomSizes={...db.settings.cleanroomSizes,...sizes};
-   const removedAreas=cleanroomDraft.removedAreas;
-   if(removedAreas.size)db.settings.cleanroomAreas=(db.settings.cleanroomAreas??[]).filter(area=>!removedAreas.has(cleanroomAreaKey(area)));
-   if(cleanroomDraft.added.length||cleanroomDraft.removed.size||removedAreas.size||Object.keys(sizes).length){
+   const removedAreas=cleanroomDraft.removedAreas,newAreas=cleanroomDraft.areas;
+   if(removedAreas.size||newAreas.length)db.settings.cleanroomAreas=[...(db.settings.cleanroomAreas??[]).filter(area=>!removedAreas.has(cleanroomAreaKey(area))),...newAreas];
+   if(cleanroomDraft.added.length||cleanroomDraft.removed.size||removedAreas.size||newAreas.length||Object.keys(sizes).length){
     db.settings.cleanroomItems=[...latest,...cleanroomDraft.added];
     persist();
    }
    cleanroomDraft=null;
   }
   renderCleanroomPlans();
-  (editing?$('cleanroomEdit'):$('cleanroomPlacementMode'))?.focus();
+  (drafting?$('cleanroomEdit'):$('cleanroomPlacementMode'))?.focus();
  };
  if($('cleanroomEdit'))$('cleanroomEdit').onclick=toggleEdit;
  if($('cleanroomSave'))$('cleanroomSave').onclick=toggleEdit;
@@ -738,15 +749,17 @@ function renderCleanroomPlans(){
   map.onpointerup=finish;
   map.onpointercancel=event=>{if(move?.id===event.pointerId){move=null;renderCleanroomPlans()}};
  }
- if(deleting){
+ if(deleting||areaDeleting){
   const removeItem=target=>{
    const areaControl=target.closest('[data-delete-area]');
    if(areaControl&&canEditCleanroom()){
     const area=visibleAreas[Number(areaControl.dataset.deleteArea)];
     if(!area)return;
-    cleanroomDraft.removedAreas.add(cleanroomAreaKey(area));
+    const draftIndex=cleanroomDraft.areas.indexOf(area);
+    if(draftIndex>=0)cleanroomDraft.areas.splice(draftIndex,1);
+    else cleanroomDraft.removedAreas.add(cleanroomAreaKey(area));
     renderCleanroomPlans();
-    $('cleanroomDelete').focus();
+    $('cleanroomAreaDelete').focus();
     return;
    }
    const marker=target.closest('[data-delete-item]');
@@ -783,10 +796,10 @@ function renderCleanroomPlans(){
    renderCleanroomPlans();
    $('cleanroomMachineType').focus();
   };
-  prefix.oninput=()=>{cleanroomDraft.prefix=prefix.value;status.textContent=''};
-  suffix.oninput=()=>{cleanroomDraft.suffix=suffix.value;status.textContent=''};
- }else if(input)input.oninput=()=>{status.textContent=''};
- if(!canPlace&&!areaEditing)return;
+  prefix.oninput=()=>{cleanroomDraft.prefix=prefix.value};
+  suffix.oninput=()=>{cleanroomDraft.suffix=suffix.value};
+ }
+ if(!canPlace&&!areaDrawing)return;
  const selection=$('cleanroomSelection'),grid=$('cleanroomGridLayer');
  const [firstRow,firstRuns]=gridRows.entries().next().value;
  let activeCell={x:firstRuns[0][0],y:firstRow},drag=null;
@@ -826,18 +839,30 @@ function renderCleanroomPlans(){
  function place(area){
   const id=placementId();
   if(areaEditing){
-   if(!id){status.textContent='請先輸入區域編號';$('cleanroomAreaId').focus();return}
+   if(!id){toast('請先輸入區域編號');$('cleanroomAreaId').focus();return}
    area=fitArea(area);
-   if(!area){status.textContent='選取範圍須包含平面圖';return}
-   cleanroomDraft.areas.push({floor:plan.title,type:areaType,id,...area});
+   if(!area)return;
+   // Boxes with the same ID that overlap become one box covering both.
+   let merged={floor:plan.title,type:areaType,id,...area},overlap;
+   const overlaps=other=>other.id===id&&other.x<merged.x+merged.width&&merged.x<other.x+other.width&&other.y<merged.y+merged.height&&merged.y<other.y+other.height;
+   while((overlap=visibleAreas.find(other=>!other.merged&&overlaps(other)))){
+    overlap.merged=true;
+    const draftIndex=cleanroomDraft.areas.indexOf(overlap);
+    if(draftIndex>=0)cleanroomDraft.areas.splice(draftIndex,1);
+    else cleanroomDraft.removedAreas.add(cleanroomAreaKey(overlap));
+    const right=Math.max(merged.x+merged.width,overlap.x+overlap.width),bottom=Math.max(merged.y+merged.height,overlap.y+overlap.height);
+    merged={...merged,x:Math.min(merged.x,overlap.x),y:Math.min(merged.y,overlap.y)};
+    merged.width=right-merged.x;merged.height=bottom-merged.y;
+   }
+   for(const other of visibleAreas)delete other.merged;
+   cleanroomDraft.areas.push(merged);
    renderCleanroomPlans();
    $('cleanroomAreaId').focus();
-   $('cleanroomAreaStatus').textContent='已畫出區域，按「儲存」保留';
    return;
   }
-  if(!id){status.textContent=machine?'請輸入數字序號':'請先輸入編號';$(machine?'cleanroomSuffix':'cleanroomEquipmentId').focus();return}
-  if(!isInside(area)){status.textContent='選取範圍須在平面圖內';return}
-  if(occupied(area)){status.textContent='選取範圍已有物件，請選其他方格';return}
+  if(!id){toast(machine?'請輸入數字序號':'請先輸入編號');$(machine?'cleanroomSuffix':'cleanroomEquipmentId').focus();return}
+  if(!isInside(area)){toast('選取範圍須在平面圖內');return}
+  if(occupied(area)){toast('選取範圍已有物件，請選其他方格');return}
   cleanroomDraft.added.push({type:selectedCleanroomItemType,equipmentId:id,...(machine?{machineType}:{}),...storedArea(area)});
   if(machine){
    const next=String(BigInt(cleanroomDraft.suffix)+1n).padStart(cleanroomDraft.suffix.length,'0');

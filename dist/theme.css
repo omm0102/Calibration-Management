@@ -929,7 +929,8 @@ body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-notice-list but
 
 .cleanroom-layout{position:relative}
 .cleanroom-tools{box-sizing:border-box;display:flex;flex-direction:column;gap:16px;padding:16px}
-.cleanroom-tools h2{margin:0;font-size:16px}
+.cleanroom-tools .cleanroom-targets{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:0}
+.cleanroom-tools .cleanroom-targets button{padding:8px 0}
 .cleanroom-tools > *{flex-shrink:0}
 .cleanroom-tools select{width:100%}
 .cleanroom-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -938,8 +939,6 @@ body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-notice-list but
 #cleanroomSizeError:empty{display:none}
 
 #cleanroomEquipmentId{width:100%}
-#cleanroomPlacementStatus{margin:0}
-#cleanroomPlacementStatus:empty{display:none}
 .cleanroom-actions{margin-top:auto;display:grid;gap:8px}
 .cleanroom-actions button{width:100%}
 .cleanroom-cell{fill:transparent;cursor:pointer;touch-action:none}
@@ -962,7 +961,7 @@ body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-notice-list but
 .cleanroom-modes button{padding:8px 0}
 body.app-shell #cleanroomPlacementMode[aria-pressed="true"]{background:var(--color-primary);color:var(--color-surface);border-color:var(--color-primary)}
 body.app-shell #cleanroomMove[aria-pressed="true"]{background:var(--color-cleanroom-highlight);color:var(--color-manual);border-color:var(--color-cleanroom-highlight)}
-body.app-shell #cleanroomDelete[aria-pressed="true"]{background:var(--color-danger);color:white;border-color:var(--color-danger)}
+body.app-shell :is(#cleanroomDelete,#cleanroomAreaDelete)[aria-pressed="true"]{background:var(--color-danger);color:white;border-color:var(--color-danger)}
 .cleanroom-tools .cleanroom-save{width:100%;margin-top:8px}
 .cleanroom-toolbar .cleanroom-edit-start{align-self:end}
 
@@ -970,8 +969,6 @@ body.app-shell #cleanroomDelete[aria-pressed="true"]{background:var(--color-dang
 
 .cleanroom-plan.is-panning .cleanroom-selection{visibility:hidden}
 
-#cleanroomAreaStatus{margin:0}
-#cleanroomAreaStatus:empty{display:none}
 .cleanroom-areas{pointer-events:none}
 .cleanroom-areas rect{fill:none;stroke:var(--color-cleanroom-area);stroke-width:4px;vector-effect:non-scaling-stroke}
 .cleanroom-areas rect.cleanroom-area-hit{stroke:transparent;stroke-width:14px}
