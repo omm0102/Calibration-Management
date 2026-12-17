@@ -493,7 +493,7 @@ function cleanroomAreaKey(area){return JSON.stringify([area.floor,area.type,area
 const CLEANROOM_LABEL_SCALE=.85;
 function cleanroomMarkers(items,deleting,scaleX,scaleY,moving=false){
  // Every label on the floor uses one size, taken from the typical (median) block so a single
- // cramped block cannot shrink them all; a label that does not fit its own block is hidden.
+ // cramped block cannot shrink them all; a label too long for its own block is narrowed to fit (fitCleanroomLabels).
  const labelFit=item=>{
   const width=item.width??legacyCleanroomItemSize,height=item.height??legacyCleanroomItemSize;
   return Math.min((height-6)*scaleY*.65,(width-6)*scaleX/Math.max(1,[...item.equipmentId].length)*1.4);
@@ -509,7 +509,7 @@ function cleanroomMarkers(items,deleting,scaleX,scaleY,moving=false){
   const textPosition=`translate(${item.x+width/2} ${item.y+height/2}) scale(${1/scaleX} ${1/scaleY})`;
   const deleteControl=deleting?` data-delete-item="${index}" role="button" tabindex="0" aria-label="刪除 ${esc(item.equipmentId)}"`:'';
   const moveControl=moving?` data-move-item="${index}" aria-label="移動 ${esc(item.equipmentId)}"`:"";
-  return `<g class="cleanroom-marker${labelFit(item)<fontSize?' is-label-overflow':''}" data-kind="${esc(item.type)}"${color}${deleteControl}${moveControl}><title>${esc(type)} · ${esc(item.equipmentId)}</title><rect x="${item.x+3}" y="${item.y+3}" width="${width-6}" height="${height-6}" rx="5"/><text transform="${textPosition}" style="font-size:${fontSize}px">${esc(item.equipmentId)}</text></g>`;
+  return `<g class="cleanroom-marker" data-kind="${esc(item.type)}"${color}${deleteControl}${moveControl}><title>${esc(type)} · ${esc(item.equipmentId)}</title><rect x="${item.x+3}" y="${item.y+3}" width="${width-6}" height="${height-6}" rx="5"/><text transform="${textPosition}" style="font-size:${fontSize}px" data-fit-width="${((width-6)*scaleX*.88).toFixed(2)}">${esc(item.equipmentId)}</text></g>`;
  });
  return markers.join('');
 }
@@ -517,11 +517,26 @@ let cleanroomView={x:0,y:0,zoom:1};
 // Equipment codes smaller than this on screen are unreadable, so only the colour block is shown.
 const CLEANROOM_MIN_LABEL_PX=14;
 let cleanroomLabelObserver;
+// Labels wider than their block are squeezed horizontally to the block's width, keeping the shared letter height;
+// past CLEANROOM_LABEL_MIN_SQUEEZE the font is made smaller as well, so no label has to be hidden.
+const CLEANROOM_LABEL_MIN_SQUEEZE=.6;
+function fitCleanroomLabels(map){
+ for(const text of map.querySelectorAll('.cleanroom-marker text[data-fit-width]:not([data-fitted])')){
+  const available=parseFloat(text.dataset.fitWidth);let length=text.getComputedTextLength();
+  if(!length)continue;
+  text.dataset.fitted='';
+  if(length<=available)continue;
+  if(available/length<CLEANROOM_LABEL_MIN_SQUEEZE){text.style.fontSize=parseFloat(text.style.fontSize)*available/length/CLEANROOM_LABEL_MIN_SQUEEZE+'px';length=text.getComputedTextLength()}
+  if(length>available){text.setAttribute('textLength',available);text.setAttribute('lengthAdjust','spacingAndGlyphs')}
+ }
+}
 function syncCleanroomLabels(map){
  const box=map.viewBox.baseVal,pixelsPerUnit=box?.width?map.getBoundingClientRect().width/box.width:0;
  if(!pixelsPerUnit)return;
- for(const text of map.querySelectorAll('.cleanroom-marker text'))
-  text.closest('.cleanroom-marker').classList.toggle('is-label-hidden',parseFloat(text.style.fontSize)*pixelsPerUnit<CLEANROOM_MIN_LABEL_PX);
+ const hide=()=>{for(const text of map.querySelectorAll('.cleanroom-marker text'))
+  text.closest('.cleanroom-marker').classList.toggle('is-label-hidden',parseFloat(text.style.fontSize)*pixelsPerUnit<CLEANROOM_MIN_LABEL_PX)};
+ // Fit the labels on show, hide the unreadable ones, then fit any label that has just become visible.
+ fitCleanroomLabels(map);hide();fitCleanroomLabels(map);hide();
 }
 function cleanroomViewBox(plan,view){
  return `${plan.origin[0]-16+view.x} ${plan.origin[1]-16+view.y} ${(plan.span[0]+32)/view.zoom} ${(plan.span[1]+32)/view.zoom}`;

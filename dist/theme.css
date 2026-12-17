@@ -945,7 +945,7 @@ body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-notice-list but
 .cleanroom-cell{fill:transparent;cursor:pointer;touch-action:none}
 .cleanroom-marker rect{fill:var(--machine-color,var(--machine-lbt))}
 .cleanroom-marker text{fill:#fff;font-weight:400;text-anchor:middle;dominant-baseline:central;pointer-events:none}
-.cleanroom-marker:is(.is-label-hidden,.is-label-overflow) text{display:none}
+.cleanroom-marker.is-label-hidden text{display:none}
 
 .cleanroom-selection{fill:rgb(38 74 111 / 30%);stroke:var(--color-cleanroom-selection);stroke-width:.12;pointer-events:none}
 .cleanroom-selection.is-invalid{fill:rgb(163 45 45 / 28%);stroke:var(--color-cleanroom-invalid)}
