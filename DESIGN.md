@@ -40,7 +40,7 @@ calendar-categories:
   manual: "#222222"          # 其他事項
   done: "#FDF5E6"            # 完成（優先於以上所有顏色）
 
-cleanroom-machines:          # 無塵室平面圖機台色塊與圖例
+cleanroom-machines:          # 無塵室平面圖機台色塊與圖例（CSS token：--machine-lbt 等）
   LBT: "#1565C0"
   劈裂: "#C62828"
   畫線: "#D84315"
@@ -56,22 +56,24 @@ cleanroom-machines:          # 無塵室平面圖機台色塊與圖例
 
 typography:
   font-family: "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft JhengHei', sans-serif"
-  page-title: { fontSize: 29px, fontWeight: 650, letterSpacing: 0.3px }
+  scale: [12, 16, 20, 24, 28, 32, 40]   # 字級一律是 4 的倍數
+  page-title: { fontSize: 28px, fontWeight: 600, letterSpacing: 0.3px }
   section-title: { fontSize: 20px, fontWeight: 600 }
-  body: { fontSize: 17px, fontWeight: 400, lineHeight: 1.55 }
+  body: { fontSize: 16px, fontWeight: 400, lineHeight: 1.55 }
   table-cell: { fontSize: 16px }
-  table-head: { fontSize: 15px, fontWeight: 500 }
-  small: { fontSize: 14px }
-  eyebrow: { fontSize: 13px, letterSpacing: 2.2px, textTransform: uppercase }
+  table-head: { fontSize: 16px, fontWeight: 500 }
+  small: { fontSize: 12px }
+  eyebrow: { fontSize: 12px, letterSpacing: 2.2px, textTransform: uppercase }
+  weights: [400, 500, 600, 700]
 
 rounded:
   all: 0px                   # 全站直角（theme.css 以 !important 強制）
   exceptions: [圓形進度環, 月報預覽內部]
 
 spacing:
-  page-padding: "24px 28px"
-  header-gap: 20px
-  scale: [4, 8, 12, 16, 24, 32]   # 建議；目前程式裡還有 5、6、9、10、14、18 等零散值
+  scale: [4, 8, 12, 16, 24, 32]   # gap / padding / margin 只用這幾個值；超過 32 用 8 的倍數；1–3px 細線例外
+  page-padding: "24px 32px"
+  table-cell-padding: "12px 16px"
 
 elevation:
   card: "0 6px 22px rgba(40,59,84,.06)"
@@ -134,22 +136,24 @@ viewport:
 - 字型使用系統字：Windows 是 Segoe UI 加微軟正黑體。不載入網路字型，開啟速度快，也不怕字型抓不到。
 - 字級階層：
 
+字級只用 4 的倍數：**12、16、20、24、28、32、40px**；字重只用 **400、500、600、700**。
+
 | 層級 | 大小 | 字重 | 範例 |
 |---|---|---|---|
-| 頁面標題 h1 | 29px | 650 | 「無塵室平面圖」 |
+| 頁面標題 h1 | 28px | 600 | 「無塵室平面圖」 |
 | 區塊標題 h2 | 20px | 600 | 「帳號與權限」 |
-| 內文 | 17px | 400 | 一般文字、按鈕 |
-| 表格內容 | 16px | 400 | 清冊每一列 |
-| 表頭、欄位標籤 | 15px | 500 | 「設備編號」 |
-| 小字 | 14px | 400 | 圖例、提示 |
-| Eyebrow | 13px，字距 2.2px，全大寫 | 400 | CALIBRATION WORKSPACE |
+| 內文、按鈕、表格 | 16px | 400 | 一般文字、清冊每一列 |
+| 表頭、欄位標籤 | 16px | 500（`muted` 色） | 「設備編號」 |
+| 小字 | 12px | 400 | 圖例數量、輔助說明 |
+| Eyebrow | 12px，字距 2.2px，全大寫 | 400 | CALIBRATION WORKSPACE |
+| 大數字 | 24／32／40px | 600–700 | 儀表板統計 |
 
 - 表格的「設備編號」「設備名稱」靠左對齊，數字欄靠右。
 - 平面圖設備編號：同一層所有設備字一樣大，以典型色塊為準縮到 85%。畫面上小於 14px 就隱藏，只留色塊。
 
 ## Layout
 
-- **外框**：左側 76px 圖示側邊欄（滑過顯示深藍提示），右側主內容區，內距 24px 28px。
+- **外框**：左側 76px 圖示側邊欄（滑過顯示深藍提示），右側主內容區，內距 24px 32px。
 - **頁首**：eyebrow 加頁面標題，右邊可以放月份選擇。
 - **工具列**：篩選和搜尋放左邊，操作按鈕放右邊（中間用彈性空白推開）。
 - **整頁等比縮放**：以 1920×1080 為基準，寬度大於 1100px 時整頁一起縮小（最多到 50%）。頁面本身不捲動。內容放不下時，只讓表格或清單在自己的框裡捲動。
@@ -175,7 +179,7 @@ viewport:
 
 ### 表格
 - 外框是白色卡片。表頭用 `soft` 底、`muted` 色字，固定在頂端；第一欄固定在左側。
-- 每列內距 12px 14px，列與列之間用 `divider` 細線，滑過時整列變 `soft`。
+- 每列內距 12px 16px，列與列之間用 `divider` 細線，滑過時整列變 `soft`。
 - 表頭可以點擊排序，篩選用漏斗圖示（跟清冊的篩選方式一樣）。
 
 ### 分頁（Tabs）
@@ -196,7 +200,8 @@ viewport:
 ## Do's and Don'ts
 
 ### Do
-- 新顏色先加到 `theme.css` 的 `:root` 變成 token，再在其他地方用 `var(--color-…)` 引用。
+- 新顏色先加到 `theme.css` 的 `:root` 變成 token，再在其他地方用 `var(--color-…)` 引用（平面圖機台色用 `var(--machine-…)`）。
+- 字級只用 12、16、20、24、28、32、40px；間距只用 4、8、12、16、24、32px。
 - 狀態一律用上方的狀態色。完成狀態優先於其他顏色。
 - 新頁面沿用「頁首、工具列、白色卡片」三段式排版，資料表沿用清冊的表格和篩選方式。
 - 新的按鈕、輸入框直接用現有的 class，不要另外寫一套樣式。
@@ -204,16 +209,14 @@ viewport:
 - 一次改一個畫面，讓使用者確認後再改下一個。
 
 ### Don't
-- 不要加圓角，就算 4px 也會破壞全站直角的一致感。
+- 不要加圓角，就算 4px 也會破壞全站直角的一致感（CSS 裡也不要留 `border-radius:Npx`）。
+- 不要用 650、750 之類的非標準字重，也不要在 CSS 或 JS 裡直接寫色碼。
 - 不要加第二個主色，也不要拿狀態色來裝飾（例如藍色卡片底）。
 - 不要讓整個頁面出現捲軸，內容放不下就讓表格框內捲動。
 - 不要在 CSS 裡直接寫 `100vh` / `100vw`，要用 `var(--app-h)` / `var(--app-w)`，否則整頁縮放時尺寸會錯。
 - 不要加介紹配色或功能的說明文字，也不要自行全面重新設計。
 - 不要直接用 `getBoundingClientRect()` 的值去設定元素位置，要用 `el.uiRect()`，否則縮放後會跑位。
 
-## Known Gaps（目前不一致的地方，見下方建議）
-- 字級種類偏多：程式裡同時有 11、12、13、14、15、16、17、18、20、24、25、26、30、32、38px。
-- 字重有 650、750 這種非標準值。
-- 間距散落 5、6、9、10、14、18px 等值，沒有固定級距。
-- 平面圖機台色、區域紅線、移動模式黃色直接寫在 `app.js` / CSS 裡，沒有放進 `:root` token。
-- 對話框和提示框的 CSS 還寫著 16px、7px 圓角，實際上被全站直角規則蓋掉了，屬於沒用到的殘留設定。
+## Known Gaps
+- 月報（`report.html` 與月報預覽區）是固定版面的列印畫面，字級和間距維持原樣，沒有套用上面的級距。
+- 行事曆、儀表板部分數值由程式依畫面大小計算（例如外校金額表字級用 `clamp()`），不在固定級距內。

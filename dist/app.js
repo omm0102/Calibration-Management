@@ -460,11 +460,11 @@ const legacyCleanroomItemSize=80;
 const cleanroomPlans=cleanroomFloorData.map(plan=>({...plan,gridRows:new Map(plan.gridRows)}));
 const cleanroomItemTypes=[['all','全部'],['machine','機台'],['rack','料架'],['workbench','工作桌']];
 const cleanroomMachineTypes=[
- ['lbt','LBT','#1565c0'],['cleave','劈裂','#c62828'],['scribe','畫線','#d84315'],
- ['avi','AVI','#6a1b9a'],['probe','點測','#2e7d32'],['sort','分選','#ad1457'],
- ['aoi','AOI','#00838f'],['atp','ATP','#37474f']
+ ['lbt','LBT','var(--machine-lbt)'],['cleave','劈裂','var(--machine-cleave)'],['scribe','畫線','var(--machine-scribe)'],
+ ['avi','AVI','var(--machine-avi)'],['probe','點測','var(--machine-probe)'],['sort','分選','var(--machine-sort)'],
+ ['aoi','AOI','var(--machine-aoi)'],['atp','ATP','var(--machine-atp)']
 ];
-const cleanroomOtherSwatches=[['rack','料架','#795548'],['workbench','工作桌','#827717']];
+const cleanroomOtherSwatches=[['rack','料架','var(--machine-rack)'],['workbench','工作桌','var(--machine-workbench)']];
 // [key, label, colour] used for both the marker fill and the legend.
 function cleanroomSwatch(item){
  return item.type==='machine'?cleanroomMachineTypes.find(([key])=>key===item.machineType):cleanroomOtherSwatches.find(([key])=>key===item.type);
