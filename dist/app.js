@@ -169,31 +169,71 @@ function render(){
  if(page==='dashboard'&&previousPage!==page)animateDashboardEntrance();
  if(previousPage&&previousPage!==page&&page!=='report')revealPageTransition();
 }
-let pageTransitionCover=null,pageSlideAnimation=null,pageLoadTasks=[],pageTransitionToken=0;
-// While a newly opened page is still loading, a skeleton covers it; the page shows once everything it needs has arrived.
-const PAGE_SKELETON_MIN_MS=300,PAGE_SKELETON_MAX_MS=8000;
-function clearPageTransition(){pageTransitionToken++;pageTransitionCover?.remove();pageTransitionCover=null;pageLoadTasks=[];document.querySelector('main')?.removeAttribute('aria-busy')}
-// Keeps the skeleton up until an asynchronous load started by the page has settled.
+let pageTransitionCover=null,pageSlideAnimation=null,pageLoadTasks=[],pageTransitionToken=0,pageSkeletonTimer=0;
+// When a newly opened page takes longer than PAGE_SKELETON_DELAY_MS to load, a skeleton drawn from that page's own layout
+// covers it until everything it needs has arrived.
+const PAGE_SKELETON_DELAY_MS=500,PAGE_SKELETON_MAX_MS=8000;
+function clearPageTransition(){pageTransitionToken++;clearTimeout(pageSkeletonTimer);pageTransitionCover?.remove();pageTransitionCover=null;pageLoadTasks=[];document.querySelector('main')?.removeAttribute('aria-busy')}
+// Keeps the page covered until an asynchronous load started by the page has settled.
 function trackPageLoad(promise){if(pageTransitionCover)pageLoadTasks.push(Promise.resolve(promise).catch(()=>{}));return promise}
-function pageSkeletonBody(target){
- const sk=(cls,style='')=>`<i class="sk ${cls}"${style?` style="${style}"`:''}></i>`;
- const lines=(count,widths=[92,78,86,64,88,72])=>Array.from({length:count},(_,i)=>sk('sk-line',`width:${widths[i%widths.length]}%`)).join('');
- const toolbar=(controls,buttons)=>`<div class="sk-row">${sk('sk-ctl').repeat(controls)}<span class="sk-spacer"></span>${sk('sk-btn').repeat(buttons)}</div>`;
- if(target==='dashboard')return `<div class="sk-dashboard">${Array.from({length:6},(_,i)=>`<div class="sk-card sk-dash-${i}">${sk('sk-heading')}${i===2?`<div class="sk-rings">${sk('sk-ring').repeat(3)}</div>`:lines(4)}</div>`).join('')}</div>`;
- if(target==='calendar')return `${toolbar(1,2)}<div class="sk-card sk-calendar">${Array.from({length:35},()=>`<div>${sk('sk-daynum')}</div>`).join('')}</div>`;
- if(target==='cleanroom')return `${toolbar(3,4)}<div class="sk-card sk-fill">${sk('sk-block')}</div>`;
- if(target==='report')return `<div class="sk-report"><div class="sk-report-side">${sk('sk-ctl')}${lines(3,[80,72,76])}${sk('sk-block')}</div><div class="sk-card">${sk('sk-heading','width:40%;align-self:center')}<div class="sk-report-grid">${sk('sk-block').repeat(4)}</div></div></div>`;
- if(target==='import')return `<div class="sk-card">${sk('sk-heading')}${sk('sk-block','height:220px')}${lines(2)}</div>`;
- return `${toolbar(2,1)}<div class="sk-card sk-fill sk-table">${sk('sk-thead')}${lines(14)}</div>`;
+// A copy of <main> fixed over it, so what is under it can change unseen.
+function coverOfMain(){
+ const main=document.querySelector('main'),rect=main.uiRect(),cover=main.cloneNode(true);
+ const layout=getComputedStyle(main);cover.style.display=layout.display;cover.style.flexDirection=layout.flexDirection;
+ const header=main.querySelector('header'),headerCopy=cover.querySelector('header');if(header&&headerCopy){const style=getComputedStyle(header);for(const key of ['display','gridTemplateColumns','gap','paddingLeft','minHeight'])headerCopy.style[key]=style[key]}
+ cover.removeAttribute('id');cover.querySelectorAll('[id]').forEach(el=>{if(el.id!=='content')el.removeAttribute('id')});cover.setAttribute('aria-hidden','true');cover.inert=true;
+ cover.className='page-transition-cover';
+ Object.assign(cover.style,{position:'fixed',inset:'auto',left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px',margin:'0',overflow:'hidden',zIndex:'40',pointerEvents:'none',background:'var(--color-canvas)'});
+ return cover;
 }
 function holdPageTransition(){
  clearPageTransition();pageSlideAnimation?.cancel();pageSlideAnimation=null;
- const main=document.querySelector('main'),rect=main.uiRect(),style=getComputedStyle(main);
- const cover=document.createElement('div');cover.className='page-skeleton';cover.setAttribute('aria-hidden','true');cover.dataset.page=page;
- Object.assign(cover.style,{left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px',padding:style.padding});
- cover.innerHTML=`<div class="sk-head"><i class="sk sk-eyebrow"></i><i class="sk sk-title"></i></div>${pageSkeletonBody(page)}`;
- cover.startedAt=performance.now();
- document.body.append(cover);pageTransitionCover=cover;main.setAttribute('aria-busy','true');
+ const cover=coverOfMain();cover.querySelector('#content')?.removeAttribute('id');
+ document.body.append(cover);pageTransitionCover=cover;
+ const token=pageTransitionToken;
+ pageSkeletonTimer=setTimeout(()=>{if(token===pageTransitionToken&&pageTransitionCover)showPageSkeleton()},PAGE_SKELETON_DELAY_MS);
+}
+// The monthly report is drawn inside its own frame, so its skeleton follows the report's layout by hand.
+function reportSkeleton(){
+ const t=(width,height=14)=>`<i class="sk-t" style="width:${width};height:${height}px"></i>`;
+ return `<div class="sk-report">
+  <div class="sk-report-side">${t('70px',12)}<i class="sk-fill" style="height:40px"></i>
+   ${`<div class="sk-report-group">${t('130px',16)}${t('32px',12)}</div>`.repeat(3)}
+   <div class="sk-report-other"><i class="sk-fill" style="height:34px"></i><i class="sk-fill" style="height:180px"></i></div>
+   <i class="sk-fill" style="height:44px;margin-top:auto"></i></div>
+  <div class="sk-report-stage"><div class="sk-report-paper">
+   <div class="sk-report-head">${t('320px',30)}${t('90px',16)}</div>
+   <div class="sk-report-row">
+    <section class="sk-report-card sk-report-overview">${t('110px',16)}${t('120px',40)}<div class="sk-report-split"><div>${t('50px',12)}${t('70px',20)}</div><div>${t('90px',12)}${t('60px',20)}</div></div></section>
+    <section class="sk-report-card sk-report-results"><i class="sk-ring"></i><div>${`<div class="sk-report-num">${t('90px',14)}${t('50px',22)}</div>`.repeat(3)}</div></section>
+   </div>
+   <div class="sk-report-row sk-report-details">${`<section class="sk-report-card"><div class="sk-report-bar">${t('130px',16)}</div><div class="sk-report-empty">${t('140px',16)}</div></section>`.repeat(2)}</div>
+  </div></div></div>`;
+}
+// Turns a copy of the new page into its skeleton: text becomes bars as long as the text, controls and pictures become blocks of their own size.
+function skeletonFromPage(cover){
+ const content=$('content'),copy=cover.querySelector('#content');if(!content||!copy)return;
+ copy.removeAttribute('id');
+ const layout=getComputedStyle(content);Object.assign(copy.style,{display:layout.display,flexDirection:layout.flexDirection,flex:layout.flex,minHeight:'0',overflow:'hidden'});
+ if(page==='report'){copy.innerHTML=reportSkeleton();return}
+ const media='svg,img,canvas,video,iframe',top=list=>list.filter(el=>!el.parentElement.closest(media));
+ const originals=top([...content.querySelectorAll(media)]),copies=top([...copy.querySelectorAll(media)]);
+ copies.forEach((el,index)=>{
+  const original=originals[index],block=document.createElement('i');block.className='sk-media';
+  if(original?.matches('svg')&&original.querySelector('circle')&&!original.querySelector('rect,path,image,line,polygon'))block.classList.add('sk-ring');
+  if(original){const rect=original.uiRect(),style=getComputedStyle(original);Object.assign(block.style,{width:rect.width+'px',height:rect.height+'px',display:style.display==='inline'?'inline-block':style.display,flex:'none'})}
+  el.replaceWith(block);
+ });
+ copy.querySelectorAll('button,input,select,textarea,.event,.dashboard-event,[style*="background"]').forEach(el=>el.classList.add('sk-fill'));
+ const walker=document.createTreeWalker(copy,NodeFilter.SHOW_TEXT,{acceptNode:node=>node.nodeValue.trim()&&!node.parentElement.closest('.sk-fill,option,style,script')?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT});
+ const texts=[];while(walker.nextNode())texts.push(walker.currentNode);
+ for(const node of texts){const bar=document.createElement('span');bar.className='sk-t';node.replaceWith(bar);bar.append(node)}
+ copy.querySelectorAll('.tablewrap').forEach(wrap=>{if(!wrap.querySelector('tbody tr'))wrap.insertAdjacentHTML('beforeend',`<div class="sk-rows">${'<span class="sk-t"></span>'.repeat(8)}</div>`)});
+}
+function showPageSkeleton(){
+ const cover=coverOfMain();cover.classList.add('page-skeleton');skeletonFromPage(cover);
+ pageTransitionCover.replaceWith(cover);pageTransitionCover=cover;
+ document.querySelector('main').setAttribute('aria-busy','true');
 }
 // Images (including the floor plan drawn in SVG) and web fonts the new page uses.
 function pageAssetsReady(){
@@ -206,13 +246,14 @@ function pageAssetsReady(){
 function revealPageTransition(){
  const cover=pageTransitionCover;if(!cover)return;
  const token=pageTransitionToken,wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
- const ready=Promise.all([pageAssetsReady(),...pageLoadTasks,wait(Math.max(0,PAGE_SKELETON_MIN_MS-(performance.now()-cover.startedAt)))]);
- Promise.race([ready,wait(PAGE_SKELETON_MAX_MS)]).then(()=>{
+ Promise.race([Promise.all([pageAssetsReady(),...pageLoadTasks]),wait(PAGE_SKELETON_MAX_MS)]).then(()=>{
   if(token!==pageTransitionToken)return;
-  pageTransitionCover=null;pageLoadTasks=[];
+  clearTimeout(pageSkeletonTimer);
+  const current=pageTransitionCover;pageTransitionCover=null;pageLoadTasks=[];
   const main=document.querySelector('main');main.removeAttribute('aria-busy');
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches){cover.remove();return}
-  cover.classList.add('is-leaving');cover.addEventListener('transitionend',()=>cover.remove(),{once:true});setTimeout(()=>cover.remove(),500);
+  if(!current.classList.contains('page-skeleton')||matchMedia('(prefers-reduced-motion: reduce)').matches)current.remove();
+  else{current.classList.add('is-leaving');current.addEventListener('transitionend',()=>current.remove(),{once:true});setTimeout(()=>current.remove(),500)}
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   pageSlideAnimation=main.animate([{transform:'translateY(8px)'},{transform:'translateY(0)'}],{duration:800,easing:'cubic-bezier(.2,.7,.2,1)'});
  });
 }

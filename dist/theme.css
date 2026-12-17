@@ -1009,35 +1009,40 @@ html{zoom:var(--ui-zoom,1)}
  .cleanroom-plan{flex:1;min-height:0;display:flex}
  .cleanroom-plan svg{flex:1;height:auto;min-height:0}
 }
-/* Page skeleton shown while a newly opened page loads (holdPageTransition / revealPageTransition in app.js). */
-.page-skeleton{position:fixed;z-index:40;box-sizing:border-box;display:flex;flex-direction:column;gap:18px;overflow:hidden;pointer-events:none;background:var(--color-canvas);transition:opacity .22s ease}
+/* Page skeleton, drawn from the opening page's own layout (showPageSkeleton in app.js) when it loads slowly. */
+.page-skeleton{transition:opacity .22s ease}
 .page-skeleton.is-leaving{opacity:0}
-.page-skeleton .sk{display:block;flex:none;border-radius:4px;background:linear-gradient(90deg,var(--color-muted-surface) 30%,#F8F9FB 50%,var(--color-muted-surface) 70%);background-size:300% 100%;animation:sk-shimmer 1.4s ease-in-out infinite}
-@keyframes sk-shimmer{from{background-position:100% 0}to{background-position:0 0}}
-.sk-head{display:flex;flex-direction:column;gap:12px;flex:none;margin-bottom:4px}
-.page-skeleton .sk-eyebrow{width:190px;height:12px}
-.page-skeleton .sk-title{width:220px;height:30px}
-.sk-row{display:flex;gap:12px;flex:none;align-items:center}
-.page-skeleton .sk-ctl{width:170px;height:40px}
-.page-skeleton .sk-btn{width:110px;height:40px}
-.sk-spacer{flex:1}
-.sk-card{display:flex;flex-direction:column;gap:14px;min-height:0;overflow:hidden;padding:20px;background:var(--color-surface);border:1px solid var(--color-border)}
-.sk-fill{flex:1}
-.page-skeleton .sk-line{height:14px}
-.page-skeleton .sk-heading{width:140px;height:20px}
-.page-skeleton .sk-thead{height:34px;width:100%}
-.sk-table{gap:22px}
-.page-skeleton .sk-block{flex:1;min-height:120px;width:100%}
-.sk-calendar{flex:1;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(5,1fr);gap:0;padding:0}
-.sk-calendar>div{border-right:1px solid var(--color-divider);border-bottom:1px solid var(--color-divider);padding:12px}
-.page-skeleton .sk-daynum{width:22px;height:16px}
-.sk-dashboard{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr 1fr 1fr;grid-template-rows:1fr 1fr;gap:14px}
-.sk-dash-0{grid-row:span 2}
-.sk-dash-2{grid-column:span 2}
-.sk-rings{flex:1;display:flex;justify-content:space-around;align-items:center}
-.page-skeleton .sk-ring{width:150px;height:150px;border-radius:50%!important;mask:radial-gradient(circle,transparent 58%,#000 59%)}
-.sk-report{flex:1;min-height:0;display:grid;grid-template-columns:230px 1fr;gap:28px}
-.sk-report-side{display:flex;flex-direction:column;gap:16px}
-.sk-report-grid{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 2fr;gap:12px}
-@media(prefers-reduced-motion:reduce){.page-skeleton .sk{animation:none}.page-skeleton{transition:none}}
-@media(max-width:650px){.sk-dashboard{grid-template-columns:1fr;grid-template-rows:none}.sk-dash-2{grid-column:auto}.sk-report{grid-template-columns:1fr}.page-skeleton .sk-ctl{width:120px}}
+.page-skeleton>div:not(header) *,.page-skeleton>div:not(header) ::placeholder{color:transparent!important;text-shadow:none!important;caret-color:transparent}
+.page-skeleton :is(.sk-t,.sk-media,.sk-fill,.sk-ring){background:linear-gradient(100deg,var(--color-muted-surface) 40%,#F8F9FB 50%,var(--color-muted-surface) 60%) fixed!important;background-size:200% 100%!important;animation:sk-shimmer 1.5s linear infinite;border-color:transparent!important;box-shadow:none!important}
+.page-skeleton .sk-t{border-radius:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.page-skeleton .sk-fill :is(.sk-t,.sk-media){background:none!important;animation:none}
+.page-skeleton i.sk-t,.page-skeleton i.sk-fill{display:block;flex:none}
+.page-skeleton .sk-rows{display:flex;flex-direction:column;gap:26px;padding:22px 16px}
+.page-skeleton .sk-rows .sk-t{display:block;height:16px}
+.page-skeleton .sk-rows .sk-t:nth-child(odd){width:86%}.page-skeleton .sk-rows .sk-t:nth-child(even){width:72%}
+@keyframes sk-shimmer{from{background-position:100% 0}to{background-position:-100% 0}}
+.sk-report{height:100%;display:grid;grid-template-columns:340px minmax(0,1fr);gap:24px}
+.sk-report-side{display:flex;flex-direction:column;gap:14px;padding:6px 31px 0 6px}
+.sk-report-group{display:flex;justify-content:space-between;align-items:center;height:60px;border-bottom:1px solid var(--color-divider)}
+.sk-report-other{display:flex;flex-direction:column;gap:8px;padding-top:10px}
+.sk-report-stage{min-height:0;padding:20px;display:flex;justify-content:center;align-items:flex-start}
+.sk-report-paper{width:100%;aspect-ratio:1382/777;max-height:100%;display:flex;flex-direction:column;gap:14px;padding:21px;background:var(--color-surface);box-shadow:var(--shadow-card)}
+.sk-report-head{display:flex;flex-direction:column;align-items:center;gap:10px;flex:none}
+.sk-report-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;min-height:0}
+.sk-report-row:not(.sk-report-details){flex:0 0 26%}
+.sk-report-details{flex:1}
+.sk-report-card{display:flex;flex-direction:column;min-height:0;border:1px solid var(--color-border);padding:18px 20px;gap:12px}
+.sk-report-overview{align-items:center}
+.sk-report-split{align-self:stretch;margin-top:auto;display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--color-divider);padding-top:10px}
+.sk-report-split>div{display:flex;flex-direction:column;align-items:center;gap:8px}
+.sk-report-results{flex-direction:row;align-items:center;gap:24px}
+.sk-report-results>div{flex:1;display:flex;flex-direction:column;gap:14px}
+.sk-report-num{display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--color-divider)}
+.page-skeleton .sk-ring{border-radius:50%!important;mask:radial-gradient(circle,transparent 60%,#000 61%)}
+.sk-report .sk-ring{width:134px;height:134px;flex:none}
+.page-skeleton input.sk-fill{appearance:none}
+.page-skeleton .calendar-focus-frame{display:none}
+.sk-report-details .sk-report-card{padding:0;gap:0}
+.sk-report-bar{height:48px;display:flex;align-items:center;padding:0 16px;background:var(--color-muted-surface)}
+.sk-report-empty{flex:1;display:grid;place-items:center}
+@media(prefers-reduced-motion:reduce){.page-skeleton :is(.sk-t,.sk-media,.sk-fill,.sk-ring){animation:none}.page-skeleton{transition:none}}
