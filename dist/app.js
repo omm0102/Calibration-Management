@@ -135,13 +135,12 @@ function sidebarIcon(id){
  };
  return `<svg class="sidebar-icon" viewBox="0 0 32 32" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shapes[id==='external'?'internal':id]||''}</svg>`;
 }
-function updateSidebarIndicator(previous){
+function updateSidebarIndicator(){
  const nav=$('nav'),active=nav.querySelector('button.active');if(!active)return;
  nav.querySelector('.sidebar-active-indicator')?.remove();
  const indicator=document.createElement('span');indicator.className='sidebar-active-indicator';indicator.setAttribute('aria-hidden','true');nav.prepend(indicator);
  const bounds=active.uiRect(),base=nav.uiRect();
  Object.assign(indicator.style,{left:(bounds.left-base.left+nav.scrollLeft)+'px',top:(bounds.top-base.top+nav.scrollTop)+'px',width:bounds.width+'px',height:bounds.height+'px'});
- if(previous&&!matchMedia('(prefers-reduced-motion: reduce)').matches){indicator.animate([{transform:`translate(${previous.left-bounds.left}px,${previous.top-bounds.top}px)`,width:previous.width+'px',height:previous.height+'px'},{transform:'translate(0,0)',width:bounds.width+'px',height:bounds.height+'px'}],{duration:200,easing:'ease-in-out'})}
 }
 function capturePageScroll(){
  const positions=[];
@@ -165,98 +164,8 @@ function render(){
  saveMonthlyFilters();persist();
  const previousPage=document.body.dataset.page;
  const scroll=previousPage===page?capturePageScroll():null;
- if(previousPage&&previousPage!==page)holdPageTransition()
  renderPage();if(scroll)restorePageScroll(scroll);
  if(page==='dashboard'&&previousPage!==page)animateDashboardEntrance();
- if(previousPage&&previousPage!==page&&page!=='report')revealPageTransition();
-}
-let pageTransitionCover=null,pageSlideAnimation=null,pageLoadTasks=[],pageTransitionToken=0,pageSkeletonTimer=0;
-// When a newly opened page takes longer than PAGE_SKELETON_DELAY_MS to load, a skeleton drawn from that page's own layout
-// covers it until everything it needs has arrived.
-const PAGE_SKELETON_DELAY_MS=500,PAGE_SKELETON_MAX_MS=8000;
-function clearPageTransition(){pageTransitionToken++;clearTimeout(pageSkeletonTimer);pageTransitionCover?.remove();pageTransitionCover=null;pageLoadTasks=[];document.querySelector('main')?.removeAttribute('aria-busy')}
-// Keeps the page covered until an asynchronous load started by the page has settled.
-function trackPageLoad(promise){if(pageTransitionCover)pageLoadTasks.push(Promise.resolve(promise).catch(()=>{}));return promise}
-// A copy of <main> fixed over it, so what is under it can change unseen.
-function coverOfMain(){
- const main=document.querySelector('main'),rect=main.uiRect(),cover=main.cloneNode(true);
- const layout=getComputedStyle(main);cover.style.display=layout.display;cover.style.flexDirection=layout.flexDirection;
- const header=main.querySelector('header'),headerCopy=cover.querySelector('header');if(header&&headerCopy){const style=getComputedStyle(header);for(const key of ['display','gridTemplateColumns','gap','paddingLeft','minHeight'])headerCopy.style[key]=style[key]}
- cover.removeAttribute('id');cover.querySelectorAll('[id]').forEach(el=>{if(el.id!=='content')el.removeAttribute('id')});cover.setAttribute('aria-hidden','true');cover.inert=true;
- cover.className='page-transition-cover';
- Object.assign(cover.style,{position:'fixed',inset:'auto',left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px',margin:'0',overflow:'hidden',zIndex:'40',pointerEvents:'none',background:'var(--color-canvas)'});
- return cover;
-}
-function holdPageTransition(){
- clearPageTransition();pageSlideAnimation?.cancel();pageSlideAnimation=null;
- const cover=coverOfMain();cover.querySelector('#content')?.removeAttribute('id');
- document.body.append(cover);pageTransitionCover=cover;
- const token=pageTransitionToken;
- pageSkeletonTimer=setTimeout(()=>{if(token===pageTransitionToken&&pageTransitionCover)showPageSkeleton()},PAGE_SKELETON_DELAY_MS);
-}
-// The monthly report is drawn inside its own frame, so its skeleton follows the report's layout by hand.
-function reportSkeleton(){
- const t=(width,height=14)=>`<i class="sk-t" style="width:${width};height:${height}px"></i>`;
- return `<div class="sk-report">
-  <div class="sk-report-side">${t('70px',12)}<i class="sk-fill" style="height:40px"></i>
-   ${`<div class="sk-report-group">${t('130px',16)}${t('32px',12)}</div>`.repeat(3)}
-   <div class="sk-report-other"><i class="sk-fill" style="height:34px"></i><i class="sk-fill" style="height:180px"></i></div>
-   <i class="sk-fill" style="height:44px;margin-top:auto"></i></div>
-  <div class="sk-report-stage"><div class="sk-report-paper">
-   <div class="sk-report-head">${t('320px',30)}${t('90px',16)}</div>
-   <div class="sk-report-row">
-    <section class="sk-report-card sk-report-overview">${t('110px',16)}${t('120px',40)}<div class="sk-report-split"><div>${t('50px',12)}${t('70px',20)}</div><div>${t('90px',12)}${t('60px',20)}</div></div></section>
-    <section class="sk-report-card sk-report-results"><i class="sk-ring"></i><div>${`<div class="sk-report-num">${t('90px',14)}${t('50px',22)}</div>`.repeat(3)}</div></section>
-   </div>
-   <div class="sk-report-row sk-report-details">${`<section class="sk-report-card"><div class="sk-report-bar">${t('130px',16)}</div><div class="sk-report-empty">${t('140px',16)}</div></section>`.repeat(2)}</div>
-  </div></div></div>`;
-}
-// Turns a copy of the new page into its skeleton: text becomes bars as long as the text, controls and pictures become blocks of their own size.
-function skeletonFromPage(cover){
- const content=$('content'),copy=cover.querySelector('#content');if(!content||!copy)return;
- copy.removeAttribute('id');
- const layout=getComputedStyle(content);Object.assign(copy.style,{display:layout.display,flexDirection:layout.flexDirection,flex:layout.flex,minHeight:'0',overflow:'hidden'});
- if(page==='report'){copy.innerHTML=reportSkeleton();return}
- const media='svg,img,canvas,video,iframe',top=list=>list.filter(el=>!el.parentElement.closest(media));
- const originals=top([...content.querySelectorAll(media)]),copies=top([...copy.querySelectorAll(media)]);
- copies.forEach((el,index)=>{
-  const original=originals[index],block=document.createElement('i');block.className='sk-media';
-  if(original?.matches('svg')&&original.querySelector('circle')&&!original.querySelector('rect,path,image,line,polygon'))block.classList.add('sk-ring');
-  if(original){const rect=original.uiRect(),style=getComputedStyle(original);Object.assign(block.style,{width:rect.width+'px',height:rect.height+'px',display:style.display==='inline'?'inline-block':style.display,flex:'none'})}
-  el.replaceWith(block);
- });
- copy.querySelectorAll('button,input,select,textarea,.event,.dashboard-event,[style*="background"]').forEach(el=>el.classList.add('sk-fill'));
- const walker=document.createTreeWalker(copy,NodeFilter.SHOW_TEXT,{acceptNode:node=>node.nodeValue.trim()&&!node.parentElement.closest('.sk-fill,option,style,script')?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT});
- const texts=[];while(walker.nextNode())texts.push(walker.currentNode);
- for(const node of texts){const bar=document.createElement('span');bar.className='sk-t';node.replaceWith(bar);bar.append(node)}
- copy.querySelectorAll('.tablewrap').forEach(wrap=>{if(!wrap.querySelector('tbody tr'))wrap.insertAdjacentHTML('beforeend',`<div class="sk-rows">${'<span class="sk-t"></span>'.repeat(8)}</div>`)});
-}
-function showPageSkeleton(){
- const cover=coverOfMain();cover.classList.add('page-skeleton');skeletonFromPage(cover);
- pageTransitionCover.replaceWith(cover);pageTransitionCover=cover;
- document.querySelector('main').setAttribute('aria-busy','true');
-}
-// Images (including the floor plan drawn in SVG) and web fonts the new page uses.
-function pageAssetsReady(){
- const content=$('content'),waits=[];
- content.querySelectorAll('img').forEach(img=>{if(!img.complete)waits.push(new Promise(resolve=>{img.addEventListener('load',resolve,{once:true});img.addEventListener('error',resolve,{once:true})}))});
- content.querySelectorAll('svg image').forEach(image=>{const href=image.getAttribute('href')||image.getAttribute('xlink:href');if(href){const img=new Image();img.src=new URL(href,location.href).href;waits.push(img.decode().catch(()=>{}))}});
- if(document.fonts?.ready)waits.push(document.fonts.ready);
- return Promise.all(waits);
-}
-function revealPageTransition(){
- const cover=pageTransitionCover;if(!cover)return;
- const token=pageTransitionToken,wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
- Promise.race([Promise.all([pageAssetsReady(),...pageLoadTasks]),wait(PAGE_SKELETON_MAX_MS)]).then(()=>{
-  if(token!==pageTransitionToken)return;
-  clearTimeout(pageSkeletonTimer);
-  const current=pageTransitionCover;pageTransitionCover=null;pageLoadTasks=[];
-  const main=document.querySelector('main');main.removeAttribute('aria-busy');
-  if(!current.classList.contains('page-skeleton')||matchMedia('(prefers-reduced-motion: reduce)').matches)current.remove();
-  else{current.classList.add('is-leaving');current.addEventListener('transitionend',()=>current.remove(),{once:true});setTimeout(()=>current.remove(),500)}
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  pageSlideAnimation=main.animate([{transform:'translateY(8px)'},{transform:'translateY(0)'}],{duration:800,easing:'cubic-bezier(.2,.7,.2,1)'});
- });
 }
 function hideNavigationTooltip(){const tooltip=$('navigationTooltip');if(tooltip)tooltip.hidden=true}
 function showNavigationTooltip(button){const tooltip=$('navigationTooltip'),rect=button.uiRect();tooltip.textContent=button.dataset.tooltip;tooltip.hidden=false;tooltip.style.left=(rect.right+12)+'px';tooltip.style.top=Math.max(8,Math.min(uiViewH()-tooltip.offsetHeight-8,rect.top+(rect.height-tooltip.offsetHeight)/2))+'px'}
@@ -1008,7 +917,7 @@ function renderUserManagement(){
  content.innerHTML=`<section class="panel"><div class="toolbar"><span class="spacer"></span><button id="addCalibrationUser" class="primary" type="button">新增使用者</button></div><p id="calibrationUsersStatus" role="status">載入帳號中…</p><div id="calibrationUsersTable" class="tablewrap"></div></section>`;
  const status=$('calibrationUsersStatus'),table=$('calibrationUsersTable'),add=$('addCalibrationUser');
  add.onclick=()=>editCalibrationAccount();
- trackPageLoad(Cloud.users()).then(users=>{
+ Cloud.users().then(users=>{
   if(!table.isConnected||!canManageUsers())return;
   status.textContent=users.length?'':'目前沒有帳號';
   if(!users.length)return;
@@ -1074,7 +983,7 @@ async function submitCalibrationUser(form,action){
  }catch(error){if(form.isConnected)form.querySelector('[data-user-error]').textContent=Cloud.userManagementError(error)}
  finally{button.disabled=false}
 }
-function renderPage(){const showUserManagement=canManageUsers();if(page==='settings'&&!showUserManagement)page='dashboard';const previousNavRect=$('nav').querySelector('button.active')?.uiRect();document.body.dataset.page=page;closeRegistryFilter();let ms=months();if(!['report','dashboard','vendors','reminders','users','equipment','cleanroom','settings'].includes(page)&&!ms.includes(month))month=ms.includes(today().slice(0,7))?today().slice(0,7):ms.at(-1)||'';if(filterMemoryMonth!==month){saveMonthlyFilters();loadMonthlyFilters()}$('nav').innerHTML=nav.map(([g,items])=>`<div class="navgroup"><label>${g}</label>${items.filter(([id])=>id!=='settings'||showUserManagement).map(([id,t])=>`<button class="${page===id?'active':''} ${id==='registry'?'registry-nav-button':''}" aria-label="${esc(t)}" data-tooltip="${esc(t)}" ${page===id?'aria-current="page"':''} onclick="go('${id}')">${sidebarIcon(id)}<span class="sidebar-label">${t}</span>${id==='registry'&&hasMissingExternalVendor()?`<span class="registry-warning-badge" role="img" aria-label="${esc(missingExternalVendorNotice())}" title="${esc(missingExternalVendorNotice())}">!!!</span>`:''}</button>`).join('')}</div>`).join('');updateSidebarIndicator(previousNavRect);$('title').textContent=nav.flatMap(n=>n[1]).find(n=>n[0]===page)[1];if(page==='registry'&&hasMissingRegistryData())$('title').insertAdjacentHTML('beforeend',titleWarning('本月外校設備未填寫廠商'));$('monthbox').innerHTML=page==='dashboard'?'':!['calendar','import','registry','report','external','internal','vendors','reminders','users','equipment','cleanroom','settings'].includes(page)?`<select onchange="month=this.value;render()" ${ms.length?'':'disabled'}>${[...new Set([...ms,month])].filter(Boolean).sort().map(m=>`<option ${m===month?'selected':''}>${m}</option>`).join('')}</select>`:'';({dashboard:renderDashboard,calendar:renderCalendar,registry:renderRegistry,external:renderProgress,internal:renderProgress,vendors:renderVendorInfo,reminders:renderCalibrationReminders,users:renderUserManagement,equipment:renderEquipmentManagement,cleanroom:renderCleanroomPlans,report:renderReport,import:renderImport,settings:renderSettings}[page])()}
+function renderPage(){const showUserManagement=canManageUsers();if(page==='settings'&&!showUserManagement)page='dashboard';document.body.dataset.page=page;closeRegistryFilter();let ms=months();if(!['report','dashboard','vendors','reminders','users','equipment','cleanroom','settings'].includes(page)&&!ms.includes(month))month=ms.includes(today().slice(0,7))?today().slice(0,7):ms.at(-1)||'';if(filterMemoryMonth!==month){saveMonthlyFilters();loadMonthlyFilters()}$('nav').innerHTML=nav.map(([g,items])=>`<div class="navgroup"><label>${g}</label>${items.filter(([id])=>id!=='settings'||showUserManagement).map(([id,t])=>`<button class="${page===id?'active':''} ${id==='registry'?'registry-nav-button':''}" aria-label="${esc(t)}" data-tooltip="${esc(t)}" ${page===id?'aria-current="page"':''} onclick="go('${id}')">${sidebarIcon(id)}<span class="sidebar-label">${t}</span>${id==='registry'&&hasMissingExternalVendor()?`<span class="registry-warning-badge" role="img" aria-label="${esc(missingExternalVendorNotice())}" title="${esc(missingExternalVendorNotice())}">!!!</span>`:''}</button>`).join('')}</div>`).join('');updateSidebarIndicator();$('title').textContent=nav.flatMap(n=>n[1]).find(n=>n[0]===page)[1];if(page==='registry'&&hasMissingRegistryData())$('title').insertAdjacentHTML('beforeend',titleWarning('本月外校設備未填寫廠商'));$('monthbox').innerHTML=page==='dashboard'?'':!['calendar','import','registry','report','external','internal','vendors','reminders','users','equipment','cleanroom','settings'].includes(page)?`<select onchange="month=this.value;render()" ${ms.length?'':'disabled'}>${[...new Set([...ms,month])].filter(Boolean).sort().map(m=>`<option ${m===month?'selected':''}>${m}</option>`).join('')}</select>`:'';({dashboard:renderDashboard,calendar:renderCalendar,registry:renderRegistry,external:renderProgress,internal:renderProgress,vendors:renderVendorInfo,reminders:renderCalibrationReminders,users:renderUserManagement,equipment:renderEquipmentManagement,cleanroom:renderCleanroomPlans,report:renderReport,import:renderImport,settings:renderSettings}[page])()}
 // Fixed monthly tasks start in the month this feature is first enabled.
 function taiwanCalendarDay(date){
  const calendar=window.TAIWAN_OFFICE_CALENDAR,covered=!!calendar?.years.includes(Number(date.slice(0,4))),record=calendar?.days[date],weekday=new Date(date+'T12:00:00').getDay();
@@ -1848,7 +1757,7 @@ function renderReport(){
  const failed=error=>{
   if(!frame.isConnected)return;
   if(error.name==='SecurityError'&&!retried){retried=true;const url=new URL('report.html',location.href);url.searchParams.set('v','20261208-206');url.searchParams.set('retry',Date.now());frame.src=url.href;return}
-  clearPageTransition();frame.classList.remove('report-initializing');
+  frame.classList.remove('report-initializing');
   $('content').innerHTML='<section class="panel"><h2>月報暫時無法載入</h2><p>請重新載入月報；若持續發生，請重新整理網頁後再試。</p><button class="primary" onclick="renderReport()">重新載入月報</button></section>';
   toast(error.name==='SecurityError'?'月報頁面存取遭瀏覽器阻擋，請重試':'月報載入失敗：'+error.message);
  };
@@ -1870,7 +1779,7 @@ function renderReport(){
    if(window.Cloud&&!Cloud.canWrite('report')){w.document.querySelectorAll('input,textarea,select,button').forEach(el=>{if(!['monthInput','exportPdfBtn'].includes(el.id))el.disabled=true})}
    Promise.resolve(w.document.fonts.ready).then(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
     if(!frame.isConnected)return;
-    try{w.fitSingleReport();fit();frame.classList.remove('report-initializing');revealPageTransition()}catch(error){failed(error)}
+    try{w.fitSingleReport();fit();frame.classList.remove('report-initializing')}catch(error){failed(error)}
    }))).catch(failed);
   }catch(error){failed(error)}
  };
