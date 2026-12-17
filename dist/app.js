@@ -10,7 +10,7 @@ const uiViewW=()=>innerWidth/uiZoom,uiViewH=()=>innerHeight/uiZoom;
 const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10), today=()=>iso(new Date()), add=(s,n)=>{let d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return iso(d)}, uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
 const KEY='aming-calibration-demo-v1';let page='dashboard',month=today().slice(0,7),tab='內校',query='',status='all',offset=0,calendarMonth='',selectedWeek=false;
-const nav=[['量測設備校驗管理',[['dashboard','總覽儀表板','▦'],['calendar','行事曆','▦'],['registry','設備管理清冊','▤'],['report','設備管理月報','▧']]],['外校管理',[['external','外校進度','◷'],['vendors','外校廠商資訊','▤'],['reminders','設備校驗通知','']]],['內校管理',[['internal','內校排程','◴'],['cleanroom','無塵室平面圖','']]],['其他功能',[['users','使用者管理',''],['equipment','設備管理',''],['import','資料匯入管理','↥'],['settings','設定','']]]];
+const nav=[['量測設備校驗管理',[['dashboard','總覽儀表板','▦'],['calendar','行事曆','▦'],['registry','設備管理清冊','▤'],['report','設備管理月報','▧']]],['外校管理',[['external','外校進度','◷'],['vendors','外校廠商資訊','▤'],['reminders','設備校驗通知','']]],['內校管理',[['internal','內校排程','◴'],['cleanroom','無塵室平面圖','']]],['其他功能',[['settings','設定','']]]];
 const SAMPLE_VERSION='real-20261022';
 function seed(){
  const rows=structuredClone(CALIBRATION_SAMPLE).map(r=>({...r,key:uid()}));
@@ -82,7 +82,7 @@ function persist(){if(window.Cloud)Cloud.persistData(db);else localStorage.setIt
 const rows=()=>db.rows.filter(r=>r.month===month);const months=()=>[...new Set(db.rows.map(r=>r.month))].sort();const complete=r=>r.type==='內校'?!!r.p[2]:!!r.calibrationDate;const stages=r=>r.type==='內校'?['預計校驗日','收件確認','已完成']:r.type==='外校'?['報價單','請購單','外送單','設備確認','寄出／收件時間','校驗日期']:['報價單','請購單','遊校日期','校驗日期'];
 tab=db.settings.registryTab||tab;
 function canManageUsers(){return window.Cloud?.isAdmin()===true}
-function go(p){if(p==='users'&&!canManageUsers())return;if(page==='registry'&&p!=='registry')registryPinnedObserver?.disconnect();if(['calendar','dashboard'].includes(p))window.Cloud?.refreshSchedules?.();page=p;hideNavigationTooltip();query=p==='registry'?(monthlyFilterMemory().registrySearches[tab]||''):p==='internal'?(monthlyFilterMemory().internalSearch||''):'';status='all';render()}window.go=go;
+function go(p){if(SETTINGS_PAGES.includes(p)){settingsSection=p;p='settings'}if(p==='settings'&&!canManageUsers())return;if(page==='registry'&&p!=='registry')registryPinnedObserver?.disconnect();if(['calendar','dashboard'].includes(p))window.Cloud?.refreshSchedules?.();page=p;hideNavigationTooltip();query=p==='registry'?(monthlyFilterMemory().registrySearches[tab]||''):p==='internal'?(monthlyFilterMemory().internalSearch||''):'';status='all';render()}window.go=go;
 function missingExternalVendorMonths(){return [...new Set(db.rows.filter(r=>['外校','遊校'].includes(r.type)&&!String(r.vendor??'').trim()).map(r=>String(r.month||'')))].sort()}
 function hasMissingExternalVendor(){return missingExternalVendorMonths().length>0}
 function formatNoticeMonth(month){
@@ -644,7 +644,6 @@ function renderCleanroomPlans(){
   <label class="field">區域<select id="cleanroomAreaType" ${(editing&&!deleting)||areaEditing?'disabled':''}>${cleanroomAreaTypes.map(([key,label])=>`<option value="${key}" ${areaType===key?'selected':''}>${label}</option>`).join('')}</select></label>
   <div class="cleanroom-toolbar-actions">
    ${!editing&&!areaEditing?'<button id="cleanroomExport" type="button" class="cleanroom-export excel-export" title="匯出 Excel" aria-label="匯出 Excel">'+EXCEL_EXPORT_ICON+'</button>':''}
-   ${canEditCleanroom()?'<button id="cleanroomOpenSize" type="button">尺寸設定</button>':''}
    ${canEditCleanroom()?`<button id="cleanroomMove" type="button" aria-pressed="${moving}" ${areaEditing?"disabled":""}>${moving?"結束移動模式":"移動模式"}</button>`:""}
    ${canEditCleanroom()?`<button id="cleanroomDelete" type="button" class="danger" aria-pressed="${deleting}" ${areaEditing?'disabled':''}>${deleting?'結束刪除模式':'刪除模式'}</button>`:''}
    ${canEditCleanroom()?`<button id="${editId}" type="button" class="primary">${editing||areaEditing?'儲存':'編輯模式'}</button>`:''}
@@ -852,46 +851,6 @@ function renderCleanroomPlans(){
    removeItem(event.target);
   };
  }
- const openSize=$('cleanroomOpenSize');
- if(openSize)openSize.onclick=()=>{
-  const options=[...cleanroomMachineTypes,...cleanroomItemTypes.filter(([key])=>key==='workbench'||key==='rack')];
-  const initialKey=sizeKey;
-  const draft=cleanroomDraft;
-  modal('尺寸設定',`<label class="field">種類<select id="cleanroomSizeType">${options.map(([key,label])=>`<option value="${key}" ${key===initialKey?'selected':''}>${label}</option>`).join('')}</select></label>
-  <div class="cleanroom-fields">
-   <label class="field">寬（格）<input id="cleanroomWidth" type="number" min="1" max="50" step="1"></label>
-   <label class="field">高（格）<input id="cleanroomHeight" type="number" min="1" max="50" step="1"></label>
-  </div><p id="cleanroomSizeError" role="alert"></p>`,()=>{
-   if(!canEditCleanroom()||cleanroomDraft!==draft)return;
-   const width=$('cleanroomWidth').valueAsNumber,height=$('cleanroomHeight').valueAsNumber;
-   if(!validCleanroomSize({width,height})){
-    $('cleanroomSizeError').textContent='寬與高請輸入 1 到 50 的整數';
-    return;
-   }
-   const key=$('cleanroomSizeType').value;
-   if(editing)draft.sizes[key]={width,height};
-   else{
-    db.settings.cleanroomSizes={...db.settings.cleanroomSizes,[key]:{width,height}};
-    persist();
-   }
-   const areaId=$('cleanroomAreaId')?.value;
-   closeModal();
-   renderCleanroomPlans();
-   if(areaEditing)$('cleanroomAreaId').value=areaId;
-   if(input)$('cleanroomEquipmentId').value=input.value;
-   $('cleanroomOpenSize').focus();
-   toast(editing?'尺寸已套用，儲存後保留設定':'尺寸已儲存');
-  },editing?'套用尺寸':'儲存尺寸');
-  const type=$('cleanroomSizeType');
-  type.onchange=()=>{
-   const stored=draft?.sizes?.[type.value]??db.settings.cleanroomSizes?.[type.value];
-   const dimensions=validCleanroomSize(stored)?stored:{width:1,height:1};
-   $('cleanroomWidth').value=dimensions.width;
-   $('cleanroomHeight').value=dimensions.height;
-   $('cleanroomSizeError').textContent='';
-  };
-  type.onchange();
- };
  const placementMode=$('cleanroomPlacementMode');
  if(placementMode)placementMode.onclick=()=>{
   if(!canEditCleanroom())return;
@@ -1038,7 +997,7 @@ function renderEquipmentManagement(){
 }
 function renderUserManagement(){
  const content=$('content');
- content.innerHTML=`<section class="panel"><div class="toolbar"><h2>帳號與權限</h2><span class="spacer"></span><button id="addCalibrationUser" class="primary" type="button">新增使用者</button></div><p id="calibrationUsersStatus" role="status">載入帳號中…</p><div id="calibrationUsersTable" class="tablewrap"></div></section>`;
+ content.innerHTML=`<section class="panel"><div class="toolbar"><span class="spacer"></span><button id="addCalibrationUser" class="primary" type="button">新增使用者</button></div><p id="calibrationUsersStatus" role="status">載入帳號中…</p><div id="calibrationUsersTable" class="tablewrap"></div></section>`;
  const status=$('calibrationUsersStatus'),table=$('calibrationUsersTable'),add=$('addCalibrationUser');
  add.onclick=()=>editCalibrationAccount();
  trackPageLoad(Cloud.users()).then(users=>{
@@ -1103,11 +1062,11 @@ async function submitCalibrationUser(form,action){
  const button=$('modalSave');button.disabled=true;
  try{
   await action();
-  if(form.isConnected){closeModal();renderUserManagement();toast('已儲存')}
+  if(form.isConnected){closeModal();render();toast('已儲存')}
  }catch(error){if(form.isConnected)form.querySelector('[data-user-error]').textContent=Cloud.userManagementError(error)}
  finally{button.disabled=false}
 }
-function renderPage(){const showUserManagement=canManageUsers();if(page==='users'&&!showUserManagement)page='dashboard';const previousNavRect=$('nav').querySelector('button.active')?.uiRect();document.body.dataset.page=page;closeRegistryFilter();let ms=months();if(!['report','dashboard','vendors','reminders','users','equipment','cleanroom','settings'].includes(page)&&!ms.includes(month))month=ms.includes(today().slice(0,7))?today().slice(0,7):ms.at(-1)||'';if(filterMemoryMonth!==month){saveMonthlyFilters();loadMonthlyFilters()}$('nav').innerHTML=nav.map(([g,items])=>`<div class="navgroup"><label>${g}</label>${items.filter(([id])=>id!=='users'||showUserManagement).map(([id,t])=>`<button class="${page===id?'active':''} ${id==='registry'?'registry-nav-button':''}" aria-label="${esc(t)}" data-tooltip="${esc(t)}" ${page===id?'aria-current="page"':''} onclick="go('${id}')">${sidebarIcon(id)}<span class="sidebar-label">${t}</span>${id==='registry'&&hasMissingExternalVendor()?`<span class="registry-warning-badge" role="img" aria-label="${esc(missingExternalVendorNotice())}" title="${esc(missingExternalVendorNotice())}">!!!</span>`:''}</button>`).join('')}</div>`).join('');updateSidebarIndicator(previousNavRect);$('title').textContent=nav.flatMap(n=>n[1]).find(n=>n[0]===page)[1];if(page==='registry'&&hasMissingRegistryData())$('title').insertAdjacentHTML('beforeend',titleWarning('本月外校設備未填寫廠商'));$('monthbox').innerHTML=page==='dashboard'?'':!['calendar','import','registry','report','external','internal','vendors','reminders','users','equipment','cleanroom','settings'].includes(page)?`<select onchange="month=this.value;render()" ${ms.length?'':'disabled'}>${[...new Set([...ms,month])].filter(Boolean).sort().map(m=>`<option ${m===month?'selected':''}>${m}</option>`).join('')}</select>`:'';({dashboard:renderDashboard,calendar:renderCalendar,registry:renderRegistry,external:renderProgress,internal:renderProgress,vendors:renderVendorInfo,reminders:renderCalibrationReminders,users:renderUserManagement,equipment:renderEquipmentManagement,cleanroom:renderCleanroomPlans,report:renderReport,import:renderImport,settings:renderSettings}[page])()}
+function renderPage(){const showUserManagement=canManageUsers();if(page==='settings'&&!showUserManagement)page='dashboard';const previousNavRect=$('nav').querySelector('button.active')?.uiRect();document.body.dataset.page=page;closeRegistryFilter();let ms=months();if(!['report','dashboard','vendors','reminders','users','equipment','cleanroom','settings'].includes(page)&&!ms.includes(month))month=ms.includes(today().slice(0,7))?today().slice(0,7):ms.at(-1)||'';if(filterMemoryMonth!==month){saveMonthlyFilters();loadMonthlyFilters()}$('nav').innerHTML=nav.map(([g,items])=>`<div class="navgroup"><label>${g}</label>${items.filter(([id])=>id!=='settings'||showUserManagement).map(([id,t])=>`<button class="${page===id?'active':''} ${id==='registry'?'registry-nav-button':''}" aria-label="${esc(t)}" data-tooltip="${esc(t)}" ${page===id?'aria-current="page"':''} onclick="go('${id}')">${sidebarIcon(id)}<span class="sidebar-label">${t}</span>${id==='registry'&&hasMissingExternalVendor()?`<span class="registry-warning-badge" role="img" aria-label="${esc(missingExternalVendorNotice())}" title="${esc(missingExternalVendorNotice())}">!!!</span>`:''}</button>`).join('')}</div>`).join('');updateSidebarIndicator(previousNavRect);$('title').textContent=nav.flatMap(n=>n[1]).find(n=>n[0]===page)[1];if(page==='registry'&&hasMissingRegistryData())$('title').insertAdjacentHTML('beforeend',titleWarning('本月外校設備未填寫廠商'));$('monthbox').innerHTML=page==='dashboard'?'':!['calendar','import','registry','report','external','internal','vendors','reminders','users','equipment','cleanroom','settings'].includes(page)?`<select onchange="month=this.value;render()" ${ms.length?'':'disabled'}>${[...new Set([...ms,month])].filter(Boolean).sort().map(m=>`<option ${m===month?'selected':''}>${m}</option>`).join('')}</select>`:'';({dashboard:renderDashboard,calendar:renderCalendar,registry:renderRegistry,external:renderProgress,internal:renderProgress,vendors:renderVendorInfo,reminders:renderCalibrationReminders,users:renderUserManagement,equipment:renderEquipmentManagement,cleanroom:renderCleanroomPlans,report:renderReport,import:renderImport,settings:renderSettings}[page])()}
 // Fixed monthly tasks start in the month this feature is first enabled.
 function taiwanCalendarDay(date){
  const calendar=window.TAIWAN_OFFICE_CALENDAR,covered=!!calendar?.years.includes(Number(date.slice(0,4))),record=calendar?.days[date],weekday=new Date(date+'T12:00:00').getDay();
@@ -1472,7 +1431,7 @@ function registryTableRows(vc=visibleCols()){
 let registryPinnedObserver;
 // One icon for every "export to Excel" button (registry and cleanroom plan).
 const EXCEL_EXPORT_ICON='<svg viewBox="0 0 32 32" width="27" height="27" aria-hidden="true"><path d="M13 5h15a2 2 0 0 1 2 2v18a2 2 0 0 1-2 2H13z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19 10h7m-7 6h7m-7 6h7" stroke="currentColor" stroke-width="2"/><path d="M2 5 18 2v28L2 27z" fill="currentColor"/><path d="m6 10 7 12m0-12L6 22" stroke="white" stroke-width="2.5"/></svg>';
-function renderRegistry(){const exportButton=`<button type="button" class="registry-export excel-export" aria-label="匯出 Excel" title="匯出 Excel" onclick="exportExcel()">${EXCEL_EXPORT_ICON}</button>`;const vc=visibleCols(),canEdit=!window.Cloud||Cloud.canWrite('registry');const pinName=tab!=='內校'&&vc[0]?.[0]==='id'&&vc[1]?.[0]==='name';$('content').innerHTML=`<div class="registry-workspace"><div class="tabs">${['內校','外校／遊校'].map(t=>`<button class="${tab===t?'active':''}" onclick="tab='${t}';render()">${t}_${rows().filter(r=>!inactiveEquipment(r)&&(t==='內校'?r.type==='內校':r.type!=='內校')).length}</button>`).join('')}</div><div class="toolbar">${registrySearch('清冊',exportButton)}${hasMissingExternalVendor()?`<span class="registry-vendor-warning" role="status">!!! ${esc(missingExternalVendorNotice())} !!!</span>`:''}<span class="spacer"></span>${canEdit?`<button onclick="columnsDialog()">欄位設定</button><button class="primary" onclick="editEquipment()">＋ 新增設備</button>`:''}</div><div class="tablewrap"><table ${pinName?'class="registry-pinned-name"':''}><thead><tr>${vc.map(([k,t])=>`<th><div class="registry-column-head"><button type="button" class="registry-column-sort" onclick="sortDir=sortKey==='${k}'?-sortDir:1;sortKey='${k}';render()">${esc(t)} <span aria-hidden="true">${sortKey===k?(sortDir===1?'↑':'↓'):'↕'}</span></button>${REGISTRY_FILTER_FIELDS.has(k)?`<button type="button" class="registry-filter-trigger ${registryFilters[tab]?.[k]?'is-filtered':''}" aria-label="篩選${esc(t)}" aria-haspopup="dialog" onclick="openRegistryFilter(event,'${k}')"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h14l-5.5 6v5l-3-1.5V10z"/></svg></button>`:''}</div></th>`).join('')}${canEdit?'<th aria-label="操作"></th>':''}</tr></thead><tbody>${registryTableRows(vc)}</tbody></table></div></div>`
+function renderRegistry(){const exportButton=`<button type="button" class="registry-export excel-export" aria-label="匯出 Excel" title="匯出 Excel" onclick="exportExcel()">${EXCEL_EXPORT_ICON}</button>`;const vc=visibleCols(),canEdit=!window.Cloud||Cloud.canWrite('registry');const pinName=tab!=='內校'&&vc[0]?.[0]==='id'&&vc[1]?.[0]==='name';$('content').innerHTML=`<div class="registry-workspace"><div class="tabs">${['內校','外校／遊校'].map(t=>`<button class="${tab===t?'active':''}" onclick="tab='${t}';render()">${t}_${rows().filter(r=>!inactiveEquipment(r)&&(t==='內校'?r.type==='內校':r.type!=='內校')).length}</button>`).join('')}</div><div class="toolbar">${registrySearch('清冊',exportButton)}${hasMissingExternalVendor()?`<span class="registry-vendor-warning" role="status">!!! ${esc(missingExternalVendorNotice())} !!!</span>`:''}<span class="spacer"></span>${canEdit?`<button class="primary" onclick="editEquipment()">＋ 新增設備</button>`:''}</div><div class="tablewrap"><table ${pinName?'class="registry-pinned-name"':''}><thead><tr>${vc.map(([k,t])=>`<th><div class="registry-column-head"><button type="button" class="registry-column-sort" onclick="sortDir=sortKey==='${k}'?-sortDir:1;sortKey='${k}';render()">${esc(t)} <span aria-hidden="true">${sortKey===k?(sortDir===1?'↑':'↓'):'↕'}</span></button>${REGISTRY_FILTER_FIELDS.has(k)?`<button type="button" class="registry-filter-trigger ${registryFilters[tab]?.[k]?'is-filtered':''}" aria-label="篩選${esc(t)}" aria-haspopup="dialog" onclick="openRegistryFilter(event,'${k}')"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h14l-5.5 6v5l-3-1.5V10z"/></svg></button>`:''}</div></th>`).join('')}${canEdit?'<th aria-label="操作"></th>':''}</tr></thead><tbody>${registryTableRows(vc)}</tbody></table></div></div>`
  registryPinnedObserver?.disconnect();
  if(pinName){
   const table=$('content').querySelector('.registry-pinned-name');
@@ -1482,18 +1441,6 @@ function renderRegistry(){const exportButton=`<button type="button" class="regis
   registryPinnedObserver=new ResizeObserver(positionName);
   registryPinnedObserver.observe(idHeader);
  }
-}
-function columnsDialog(){
- modal('欄位顯示 · '+tab,`<div class="registry-column-options">${registryColumns().map(([k,t])=>`<label class="checkrow">${esc(t)}<input type="checkbox" data-col="${k}" ${columnVisible(k)?'checked':''}></label>`).join('')}</div>`,()=>{
-  const inputs=[...document.querySelectorAll('[data-col]')];
-  if(!inputs.some(x=>x.checked))return toast('請至少保留一個顯示欄位');
-  db.settings.registryColumnsV3??={};db.settings.registryColumnsV3[tab]=inputs.filter(x=>x.checked).map(x=>x.dataset.col);
-  closeModal();save();
- });
- $('dialog').classList.add('registry-columns-dialog');
- const reset=document.createElement('button');reset.type='button';reset.className='registry-restore';reset.textContent='恢復預設';
- reset.onclick=()=>{const defaults=registryDefaultKeys();document.querySelectorAll('[data-col]').forEach(el=>el.checked=defaults.includes(el.dataset.col));toast('已恢復欄位預設，按儲存套用')};
- document.querySelector('.modal-actions').prepend(reset);
 }
 function hasEquipmentActivity(r){return (r.p||[]).some(Boolean)||!!r.date||!!r.completed||!!r.calibrationDate||!!r.receiptDate||Object.values(db.events).some(state=>state.done&&state.signature?.split(',').includes(r.key))}
 function equipmentVendorControl(r){
@@ -1963,8 +1910,62 @@ function removeImportData(id){
  db.imports=db.imports.filter(i=>i.id!==id);
  for(const m of affected)delete (db.settings.monthFilterMemory||{})[m];loadMonthlyFilters();save();toast('檔案及相關資料已刪除');
 }
-// Settings page: intentionally empty for now; options will be added here later.
-function renderSettings(){$('content').innerHTML='<div class="settings-page"></div>'}
+// Settings page: a section list on the left, the chosen section on the right.
+// Users, equipment and import keep their own render functions; their output is moved into the panel.
+const SETTINGS_PAGES=['users','equipment','import'];
+let settingsSection='columns',settingsColumnTab='內校';
+function settingsSections(){
+ return [
+  ['columns','清冊欄位',!window.Cloud||Cloud.canWrite('registry')],
+  ['sizes','平面圖尺寸',canEditCleanroom()],
+  ['users','使用者管理',canManageUsers()],
+  ['equipment','設備管理',true],
+  ['import','資料匯入管理',true]
+ ].filter(([,,allowed])=>allowed);
+}
+function renderSettings(){
+ const sections=settingsSections();
+ if(!sections.some(([key])=>key===settingsSection))settingsSection=sections[0][0];
+ ({columns:renderColumnSettings,sizes:renderCleanroomSizeSettings,users:renderUserManagement,equipment:renderEquipmentManagement,import:renderImport})[settingsSection]();
+ const content=$('content'),nodes=[...content.childNodes];
+ const current=sections.find(([key])=>key===settingsSection)[1];
+ content.innerHTML=`<div class="settings-layout"><nav class="settings-nav" aria-label="設定項目">${sections.map(([key,label])=>`<button type="button" data-settings-section="${key}" ${key===settingsSection?'class="active" aria-current="page"':''}>${label}</button>`).join('')}</nav><div id="settingsPanel" class="settings-panel"><h2 class="settings-title">${current}</h2></div></div>`;
+ $('settingsPanel').append(...nodes);
+ content.querySelectorAll('[data-settings-section]').forEach(button=>{button.onclick=()=>{settingsSection=button.dataset.settingsSection;render()}});
+}
+function renderColumnSettings(){
+ const type=settingsColumnTab,defaults=registryDefaultKeys(type);
+ $('content').innerHTML=`<section class="panel settings-section">
+  <div class="tabs settings-tabs">${['內校','外校／遊校'].map(name=>`<button type="button" data-column-tab="${name}" class="${name===type?'active':''}">${name}</button>`).join('')}</div>
+  <div class="settings-column-options">${registryColumns().map(([key,label])=>`<label><input type="checkbox" data-col="${key}" ${columnVisible(key,type)?'checked':''}>${esc(label)}</label>`).join('')}</div>
+  <div class="settings-actions"><button type="button" id="settingsColumnsReset" class="registry-restore">恢復預設</button><button type="button" id="settingsColumnsSave" class="primary">儲存</button></div></section>`;
+ const inputs=()=>[...document.querySelectorAll('[data-col]')];
+ document.querySelectorAll('[data-column-tab]').forEach(button=>{button.onclick=()=>{settingsColumnTab=button.dataset.columnTab;render()}});
+ $('settingsColumnsReset').onclick=()=>{inputs().forEach(input=>input.checked=defaults.includes(input.dataset.col));toast('已恢復欄位預設，按儲存套用')};
+ $('settingsColumnsSave').onclick=()=>{
+  const checked=inputs().filter(input=>input.checked);
+  if(!checked.length)return toast('請至少保留一個顯示欄位');
+  db.settings.registryColumnsV3??={};db.settings.registryColumnsV3[type]=checked.map(input=>input.dataset.col);
+  save();toast(`${type}欄位已儲存`);
+ };
+}
+function renderCleanroomSizeSettings(){
+ const options=[...cleanroomMachineTypes,...cleanroomOtherSwatches];
+ const sizeOf=key=>{const stored=db.settings.cleanroomSizes?.[key];return validCleanroomSize(stored)?stored:{width:1,height:1}};
+ $('content').innerHTML=`<section class="panel settings-section"><p class="muted settings-hint">新增設備時預設的寬與高，單位為平面圖格數（1 到 50）。</p>
+  <div class="settings-size-list">${options.map(([key,label,color])=>{const size=sizeOf(key);return `<div class="settings-size-row"><span class="settings-size-name"><span class="settings-swatch" style="background:${color}"></span>${label}</span><label>寬<input type="number" min="1" max="50" step="1" data-size-key="${key}" data-size-side="width" value="${size.width}" aria-label="${label} 寬"></label><span class="settings-size-times" aria-hidden="true">×</span><label>高<input type="number" min="1" max="50" step="1" data-size-key="${key}" data-size-side="height" value="${size.height}" aria-label="${label} 高"></label></div>`}).join('')}</div>
+  <p id="settingsSizeError" class="settings-error" role="alert"></p>
+  <div class="settings-actions"><button type="button" id="settingsSizesSave" class="primary">儲存</button></div></section>`;
+ $('settingsSizesSave').onclick=()=>{
+  const sizes={};
+  for(const input of document.querySelectorAll('[data-size-key]'))(sizes[input.dataset.sizeKey]??={})[input.dataset.sizeSide]=input.valueAsNumber;
+  const invalid=options.find(([key])=>!validCleanroomSize(sizes[key]));
+  if(invalid){$('settingsSizeError').textContent=`${invalid[1]}：寬與高請輸入 1 到 50 的整數`;return}
+  $('settingsSizeError').textContent='';
+  db.settings.cleanroomSizes={...db.settings.cleanroomSizes,...sizes};
+  persist();toast('尺寸已儲存');
+ };
+}
 function renderImport(){
  ensureImportLinks();persist();
  $('content').innerHTML=`<div class="import-workspace"><div class="upload"><div class="import-upload-icon" aria-hidden="true"><svg viewBox="0 0 64 64" width="62" height="62" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M32 39V8M19 21 32 8l13 13M9 40v16h46V40"/></svg></div><button class="primary" onclick="document.getElementById('excelFile').click()">選擇 Excel 檔案</button><input id="excelFile" type="file" accept=".xlsx" hidden onchange="importExcel(this.files[0]);this.value=''"/></div><h2>匯入紀錄</h2><div class="tablewrap"><table><thead><tr><th>來源檔案</th><th>月份</th><th>設備數</th><th>匯入時間</th><th></th></tr></thead><tbody>${db.imports.map(i=>`<tr><td>${esc(i.file)}</td><td>${i.months.map(esc).join('、')}</td><td>${i.count}</td><td>${esc(i.at)}</td><td><button class="registry-delete" aria-label="刪除 ${esc(i.file)}" title="刪除" onclick="deleteImport('${i.id}')"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button></td></tr>`).join('')||'<tr><td colspan="5" class="muted">尚無匯入紀錄</td></tr>'}</tbody></table></div></div>`;

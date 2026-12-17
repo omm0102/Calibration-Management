@@ -230,7 +230,7 @@ window.Cloud=(()=>{
   if(!force&&session&&role!=='viewer'&&cacheRecord?.pending){gate('仍有尚未同步的修改',`<p>修改會保留於此瀏覽器，重新登入同一帳號後可繼續處理。請先下載備份。</p><button onclick="Cloud.exportPending()">下載未同步備份</button><button onclick="Cloud.signOut(true)">仍要登出</button><button onclick="Cloud.cancelReload()">返回</button>`);return}
   clearTimeout(timer);if(session?.access_token){try{await request('/auth/v1/logout',{},true,false)}catch{}}
   cleanroomDraft=null;
-  session=null;displayName='';schedules=[];scheduleUser='';scheduleRead++;sessionStorage.removeItem(SESSION);role='';permissions=[];dataActive=false;if(page==='users')go('dashboard');loginGate();
+  session=null;displayName='';schedules=[];scheduleUser='';scheduleRead++;sessionStorage.removeItem(SESSION);role='';permissions=[];dataActive=false;if(page==='settings')go('dashboard');loginGate();
  }
  function reportKey(key){return key+':cloud:'+config.workspace+':'+identity()}
  function persistData(data){if(workingKey===KEY)localStorage.setItem(KEY,JSON.stringify(data));changed(data)}
