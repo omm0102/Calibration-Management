@@ -13,7 +13,7 @@
  --radius-card:0px;--radius-control:0px;--shadow-card:0 6px 22px rgba(40,59,84,.06);--shadow-dialog:0 20px 64px rgba(40,59,84,.2);
  --color-tour:#4D9970;--color-tour-tint:#8BC34A;--color-manual-managed:#59636E;--color-total-ring:#68717D;--color-surface-muted:#E8EEF6;--color-shimmer:#F8F9FB;
  --color-cleanroom-area:#BA272E;--color-cleanroom-area-text:#A91F26;--color-cleanroom-highlight:#FFB300;--color-cleanroom-highlight-text:#B26A00;--color-cleanroom-selection:#375F87;--color-cleanroom-invalid:#A32D2D;
- --machine-lbt:#1565C0;--machine-cleave:#C62828;--machine-scribe:#D84315;--machine-avi:#6A1B9A;--machine-probe:#2E7D32;--machine-sort:#AD1457;--machine-aoi:#00838F;--machine-atp:#37474F;--machine-rack:#795548;--machine-workbench:#827717;
+ --machine-lbt:#1565C0;--machine-cleave:#C62828;--machine-scribe:#EF6C00;--machine-avi:#6A1B9A;--machine-probe:#2E7D32;--machine-sort:#AD1457;--machine-aoi:#00838F;--machine-atp:#37474F;--machine-rack:#795548;--machine-workbench:#827717;
 
  --ink:var(--color-text);--muted:var(--color-muted);--line:var(--color-border);--bg:var(--color-canvas);
 }

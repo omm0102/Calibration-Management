@@ -43,7 +43,7 @@ calendar-categories:
 cleanroom-machines:          # 無塵室平面圖機台色塊與圖例（CSS token：--machine-lbt 等）
   LBT: "#1565C0"
   劈裂: "#C62828"
-  畫線: "#D84315"
+  畫線: "#EF6C00"
   AVI: "#6A1B9A"
   點測: "#2E7D32"
   分選: "#AD1457"
