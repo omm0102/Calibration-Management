@@ -642,7 +642,7 @@ function renderCleanroomPlans(){
   <label class="field">機台/設備<select id="cleanroomItemType" ${areaEditing?'disabled':''}>${cleanroomItemTypes.map(([value,label])=>`<option value="${value}" ${value===selectedCleanroomItemType?'selected':''}>${label}</option>`).join('')}</select></label>
   <label class="field">區域<select id="cleanroomAreaType" ${(editing&&!deleting)||areaEditing?'disabled':''}>${cleanroomAreaTypes.map(([key,label])=>`<option value="${key}" ${areaType===key?'selected':''}>${label}</option>`).join('')}</select></label>
   <div class="cleanroom-toolbar-actions">
-   ${!editing&&!areaEditing?'<button id="cleanroomExport" type="button" class="cleanroom-export">匯出 Excel</button>':''}
+   ${!editing&&!areaEditing?'<button id="cleanroomExport" type="button" class="cleanroom-export" title="匯出 Excel" aria-label="匯出 Excel"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M8 4h11a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M14 8h4M14 12h4M14 16h4" stroke="currentColor" stroke-width="1.6"/><rect x="3" y="6.5" width="10" height="11" rx="1" fill="currentColor"/><path d="m5.6 9.2 4.8 5.6m0-5.6-4.8 5.6" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg></button>':''}
    ${canEditCleanroom()?'<button id="cleanroomOpenSize" type="button">尺寸設定</button>':''}
    ${canEditCleanroom()?`<button id="cleanroomMove" type="button" aria-pressed="${moving}" ${areaEditing?"disabled":""}>${moving?"結束移動模式":"移動模式"}</button>`:""}
    ${canEditCleanroom()?`<button id="cleanroomDelete" type="button" class="danger" aria-pressed="${deleting}" ${areaEditing?'disabled':''}>${deleting?'結束刪除模式':'刪除模式'}</button>`:''}
