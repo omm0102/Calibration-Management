@@ -929,7 +929,7 @@ body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-notice-list but
 
 .cleanroom-layout{position:relative}
 .cleanroom-tools{box-sizing:border-box;display:flex;flex-direction:column;gap:16px;padding:16px}
-.cleanroom-tools .cleanroom-targets{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:0}
+.cleanroom-tools .cleanroom-targets{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:0}
 .cleanroom-tools .cleanroom-targets button{padding:8px 0}
 .cleanroom-tools > *{flex-shrink:0}
 .cleanroom-tools select{width:100%}
@@ -960,9 +960,9 @@ body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-notice-list but
 .cleanroom-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .cleanroom-modes button{padding:8px 0}
 .cleanroom-modes.cleanroom-area-modes{grid-template-columns:repeat(2,minmax(0,1fr))}
-body.app-shell :is(#cleanroomPlacementMode,#cleanroomAreaDraw)[aria-pressed="true"]{background:var(--color-primary);color:var(--color-surface);border-color:var(--color-primary)}
+body.app-shell :is(#cleanroomPlacementMode,#cleanroomAreaDraw,#cleanroomPointPlace)[aria-pressed="true"]{background:var(--color-primary);color:var(--color-surface);border-color:var(--color-primary)}
 body.app-shell #cleanroomMove[aria-pressed="true"]{background:var(--color-cleanroom-highlight);color:var(--color-manual);border-color:var(--color-cleanroom-highlight)}
-body.app-shell :is(#cleanroomDelete,#cleanroomAreaDelete)[aria-pressed="true"]{background:var(--color-danger);color:white;border-color:var(--color-danger)}
+body.app-shell :is(#cleanroomDelete,#cleanroomAreaDelete,#cleanroomPointDelete)[aria-pressed="true"]{background:var(--color-danger);color:white;border-color:var(--color-danger)}
 .cleanroom-tools .cleanroom-save{width:100%;margin-top:8px}
 .cleanroom-toolbar .cleanroom-edit-start{align-self:end}
 
@@ -971,6 +971,14 @@ body.app-shell :is(#cleanroomDelete,#cleanroomAreaDelete)[aria-pressed="true"]{b
 .cleanroom-plan.is-panning .cleanroom-selection{visibility:hidden}
 
 .cleanroom-areas{pointer-events:none}
+/* Dust points: a red grid cell with its ID in solid red to the right. */
+.cleanroom-points{pointer-events:none}
+.cleanroom-points rect{fill:var(--color-cleanroom-area)}
+.cleanroom-points text{fill:var(--color-cleanroom-area);stroke:#fff;stroke-width:.12;paint-order:stroke;dominant-baseline:central;font-weight:600}
+.cleanroom-points.is-deleting [data-delete-point]{pointer-events:all;cursor:pointer}
+.cleanroom-points [data-delete-point]:is(:hover,:focus-visible) rect{fill:var(--color-cleanroom-highlight)}
+.cleanroom-points [data-delete-point]:is(:hover,:focus-visible) text{fill:var(--color-cleanroom-highlight-text)}
+.cleanroom-points [data-delete-point]:focus{outline:none}
 .cleanroom-areas path{fill:none;stroke:var(--color-cleanroom-area);stroke-width:6px;stroke-linecap:square;vector-effect:non-scaling-stroke}
 .cleanroom-areas path.cleanroom-area-hit{stroke:transparent;stroke-width:14px}
 .cleanroom-areas.is-deleting .cleanroom-area-hit{pointer-events:stroke;cursor:pointer}

@@ -44,9 +44,13 @@ async function planSvg(plan,areas,chosen,viewBox,kinds){
    return `${fill}<path d="${area.path}" fill="none" stroke="${areaColor}" stroke-width="${picked?9:6}" stroke-linecap="square" vector-effect="non-scaling-stroke"/>
     <text x="${label.x+label.width-.5}" y="${label.y+label.height-.45}" font-size="${fontSize}" font-weight="600" text-anchor="end" fill="${areaText}" stroke="#ffffff" stroke-width=".09" paint-order="stroke" opacity=".6" font-family="${xml(token('--font-ui'))}">${xml(area.id)}</text>`;
   }).join('');
+  // Dust points go with the dust-monitoring areas: a red cell with its ID to the right.
+  const points=chosen.type==='dust'?(db.settings.cleanroomPoints??[]).filter(point=>point.floor===plan.title):[];
+  const pointMarkup=points.map(({x,y,id})=>`<rect x="${x}" y="${y}" width="1" height="1" fill="${areaColor}"/>
+    <text x="${x+1.3}" y="${y+.5}" font-size="${Math.min(2.4,maxLabel)}" font-weight="600" dominant-baseline="central" fill="${areaColor}" stroke="#ffffff" stroke-width=".12" paint-order="stroke" font-family="${xml(token('--font-ui'))}">${xml(id)}</text>`).join('');
   return `<svg xmlns="${SVG_NS}" viewBox="${viewBox}"><rect x="-100000" y="-100000" width="200000" height="200000" fill="#ffffff"/>
    <image href="${background}" width="${plan.imageWidth}" height="${plan.imageHeight}"/>${markers}
-   <g transform="translate(${plan.gridOrigin.join(' ')}) scale(${plan.gridStep})">${areaMarkup}</g></svg>`;
+   <g transform="translate(${plan.gridOrigin.join(' ')}) scale(${plan.gridStep})">${areaMarkup}${pointMarkup}</g></svg>`;
  }finally{host.remove()}
 }
 
