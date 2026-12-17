@@ -399,6 +399,31 @@ function cleanroomItemKey(item){
  return JSON.stringify([item.floor,item.type,item.equipmentId,item.x,item.y,item.width??legacyCleanroomItemSize,item.height??legacyCleanroomItemSize]);
 }
 function cleanroomAreaKey(area){return JSON.stringify([area.floor,area.type,area.id,area.x,area.y,area.width,area.height])}
+// Boxes with the same ID that overlap or touch are drawn as one outline (their union), labelled once at the lowest-right box.
+function cleanroomAreaShapes(areas){
+ const touches=(a,b)=>a.x<=b.x+b.width&&b.x<=a.x+a.width&&a.y<=b.y+b.height&&b.y<=a.y+a.height;
+ const shapes=[],seen=new Set();
+ for(const start of areas){
+  if(seen.has(start))continue;
+  const members=[start];seen.add(start);
+  for(let i=0;i<members.length;i++)for(const other of areas)
+   if(!seen.has(other)&&other.floor===start.floor&&other.type===start.type&&other.id===start.id&&touches(members[i],other)){seen.add(other);members.push(other)}
+  const x=Math.min(...members.map(a=>a.x)),y=Math.min(...members.map(a=>a.y));
+  const width=Math.max(...members.map(a=>a.x+a.width))-x,height=Math.max(...members.map(a=>a.y+a.height))-y;
+  const filled=(cx,cy)=>members.some(a=>cx>=a.x&&cx<a.x+a.width&&cy>=a.y&&cy<a.y+a.height);
+  const segments=[];
+  // Horizontal edges where a cell and the one above differ; vertical edges likewise, joined into runs.
+  for(let row=y;row<=y+height;row++){let from=null;
+   for(let col=x;col<=x+width;col++){const edge=col<x+width&&filled(col,row)!==filled(col,row-1);
+    if(edge&&from===null)from=col;if(!edge&&from!==null){segments.push(`M${from} ${row}H${col}`);from=null}}}
+  for(let col=x;col<=x+width;col++){let from=null;
+   for(let row=y;row<=y+height;row++){const edge=row<y+height&&filled(col,row)!==filled(col-1,row);
+    if(edge&&from===null)from=row;if(!edge&&from!==null){segments.push(`M${col} ${from}V${row}`);from=null}}}
+  const label=members.reduce((best,a)=>a.y+a.height>best.y+best.height||a.y+a.height===best.y+best.height&&a.x+a.width>best.x+best.width?a:best);
+  shapes.push({floor:start.floor,type:start.type,id:start.id,x,y,width,height,members,label,path:segments.join('')});
+ }
+ return shapes;
+}
 // Labels are drawn at this fraction of the size that fills a typical block.
 const CLEANROOM_LABEL_SCALE=.85;
 function cleanroomMarkers(items,deleting,scaleX,scaleY,moving=false,shown=cleanroomItemShown){
@@ -533,6 +558,7 @@ function renderCleanroomPlans(){
  const areaInput=()=>$('cleanroomAreaId').value.trim();
  const visibleAreas=[...(db.settings.cleanroomAreas??[]).filter(area=>!(drafting&&cleanroomDraft.removedAreas.has(cleanroomAreaKey(area)))),...(drafting?cleanroomDraft.areas:[])]
   .filter(area=>area.floor===plan.title&&area.type===areaType);
+ const areaShapes=cleanroomAreaShapes(visibleAreas);
  const deleting=editing&&cleanroomDraft.deleting;
  const moving=editing&&!!cleanroomDraft.moving;
  const canPlace=editing&&!deleting&&!moving&&cleanroomDraft.placing;
@@ -585,11 +611,11 @@ function renderCleanroomPlans(){
    <image href="${plan.src}" width="${plan.imageWidth}" height="${plan.imageHeight}"/>
    <g transform="${transform}">${cleanroomMarkers(items,deleting,scaleX,scaleY,moving)}</g>
    <g class="cleanroom-areas${areaDeleting?' is-deleting':''}" transform="${gridTransform}">
-    ${visibleAreas.map(({x,y,width,height,id},index)=>{
+    ${areaShapes.map(({id,path,label:{x,y,width,height}},index)=>{
      const fontSize=Math.min(1.6,height*.68,width/(Math.max(1,[...id].length)*.75+.4));
      const deleteControl=areaDeleting?` data-delete-area="${index}" role="button" tabindex="0" aria-label="刪除區域 ${esc(id)}"`:'';
-     const hit=areaDeleting?`<rect class="cleanroom-area-hit" x="${x}" y="${y}" width="${width}" height="${height}"/>`:'';
-     return `<g${deleteControl}><title>${esc(id)}</title><rect x="${x}" y="${y}" width="${width}" height="${height}"/>${hit}<text x="${x+width-.15}" y="${y+height-.12}" font-size="${fontSize}">${esc(id)}</text></g>`;
+     const hit=areaDeleting?`<path class="cleanroom-area-hit" d="${path}"/>`:'';
+     return `<g${deleteControl}><title>${esc(id)}</title><path d="${path}"/>${hit}<text x="${x+width-.15}" y="${y+height-.12}" font-size="${fontSize}">${esc(id)}</text></g>`;
     }).join('')}
    </g>
    ${canPlace||areaDrawing?`<g id="cleanroomGridLayer" transform="${gridTransform}" tabindex="0" role="button" aria-label="選取格子，使用方向鍵移動">
@@ -753,11 +779,13 @@ function renderCleanroomPlans(){
   const removeItem=target=>{
    const areaControl=target.closest('[data-delete-area]');
    if(areaControl&&canEditCleanroom()){
-    const area=visibleAreas[Number(areaControl.dataset.deleteArea)];
-    if(!area)return;
-    const draftIndex=cleanroomDraft.areas.indexOf(area);
-    if(draftIndex>=0)cleanroomDraft.areas.splice(draftIndex,1);
-    else cleanroomDraft.removedAreas.add(cleanroomAreaKey(area));
+    const shape=areaShapes[Number(areaControl.dataset.deleteArea)];
+    if(!shape)return;
+    for(const area of shape.members){
+     const draftIndex=cleanroomDraft.areas.indexOf(area);
+     if(draftIndex>=0)cleanroomDraft.areas.splice(draftIndex,1);
+     else cleanroomDraft.removedAreas.add(cleanroomAreaKey(area));
+    }
     renderCleanroomPlans();
     $('cleanroomAreaDelete').focus();
     return;
@@ -842,20 +870,9 @@ function renderCleanroomPlans(){
    if(!id){toast('請先輸入區域編號');$('cleanroomAreaId').focus();return}
    area=fitArea(area);
    if(!area)return;
-   // Boxes with the same ID that overlap become one box covering both.
-   let merged={floor:plan.title,type:areaType,id,...area},overlap;
-   const overlaps=other=>other.id===id&&other.x<merged.x+merged.width&&merged.x<other.x+other.width&&other.y<merged.y+merged.height&&merged.y<other.y+other.height;
-   while((overlap=visibleAreas.find(other=>!other.merged&&overlaps(other)))){
-    overlap.merged=true;
-    const draftIndex=cleanroomDraft.areas.indexOf(overlap);
-    if(draftIndex>=0)cleanroomDraft.areas.splice(draftIndex,1);
-    else cleanroomDraft.removedAreas.add(cleanroomAreaKey(overlap));
-    const right=Math.max(merged.x+merged.width,overlap.x+overlap.width),bottom=Math.max(merged.y+merged.height,overlap.y+overlap.height);
-    merged={...merged,x:Math.min(merged.x,overlap.x),y:Math.min(merged.y,overlap.y)};
-    merged.width=right-merged.x;merged.height=bottom-merged.y;
-   }
-   for(const other of visibleAreas)delete other.merged;
-   cleanroomDraft.areas.push(merged);
+   const box={floor:plan.title,type:areaType,id,...area};
+   // Overlapping boxes with the same ID are kept as separate boxes and drawn as one outline.
+   if(!visibleAreas.some(other=>other.id===id&&other.x<=box.x&&other.y<=box.y&&other.x+other.width>=box.x+box.width&&other.y+other.height>=box.y+box.height))cleanroomDraft.areas.push(box);
    renderCleanroomPlans();
    $('cleanroomAreaId').focus();
    return;

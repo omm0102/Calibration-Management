@@ -9,7 +9,7 @@ const xml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;
 const cssVar=value=>{const match=/^var\((--[\w-]+)\)$/.exec(String(value).trim());return match?getComputedStyle(document.documentElement).getPropertyValue(match[1]).trim():value};
 const token=name=>getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
-function floorAreas(plan,type){return (db.settings.cleanroomAreas??[]).filter(area=>area.floor===plan.title&&area.type===type)}
+function floorAreas(plan,type){return cleanroomAreaShapes((db.settings.cleanroomAreas??[]).filter(area=>area.floor===plan.title&&area.type===type))}
 function areaTypeLabel(type){return cleanroomAreaTypes.find(([key])=>key===type)?.[1]??type}
 
 // The plan as a self-contained SVG (background embedded, colours and fonts written inline), for one viewBox.
@@ -38,9 +38,11 @@ async function planSvg(plan,areas,chosen,viewBox,kinds){
   // Area IDs are sized in grid cells like on screen, but never taller than 4% of the picture, so a zoomed-in area stays readable.
   const maxLabel=Number(viewBox.split(' ')[3])*.04/plan.gridStep;
   const areaMarkup=areas.map(area=>{
-   const picked=area===chosen,fontSize=Math.min(1.6,maxLabel,area.height*.68,area.width/(Math.max(1,[...area.id].length)*.75+.4));
-   return `<rect x="${area.x}" y="${area.y}" width="${area.width}" height="${area.height}" fill="${picked?'rgba(186,39,46,.08)':'none'}" stroke="${areaColor}" stroke-width="${picked?7:4}" vector-effect="non-scaling-stroke"/>
-    <text x="${area.x+area.width-.15}" y="${area.y+area.height-.12}" font-size="${fontSize}" font-weight="600" text-anchor="end" fill="${areaText}" stroke="#ffffff" stroke-width=".09" paint-order="stroke" font-family="${xml(token('--font-ui'))}">${xml(area.id)}</text>`;
+   const picked=area.path===chosen.path,{label}=area,fontSize=Math.min(1.6,maxLabel,label.height*.68,label.width/(Math.max(1,[...area.id].length)*.75+.4));
+   // Group opacity tints the union once, so overlapping boxes don't look darker.
+   const fill=picked?`<g opacity=".08">${area.members.map(box=>`<rect x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}" fill="rgb(186,39,46)"/>`).join('')}</g>`:'';
+   return `${fill}<path d="${area.path}" fill="none" stroke="${areaColor}" stroke-width="${picked?7:4}" stroke-linecap="square" vector-effect="non-scaling-stroke"/>
+    <text x="${label.x+label.width-.15}" y="${label.y+label.height-.12}" font-size="${fontSize}" font-weight="600" text-anchor="end" fill="${areaText}" stroke="#ffffff" stroke-width=".09" paint-order="stroke" font-family="${xml(token('--font-ui'))}">${xml(area.id)}</text>`;
   }).join('');
   return `<svg xmlns="${SVG_NS}" viewBox="${viewBox}"><rect x="-100000" y="-100000" width="200000" height="200000" fill="#ffffff"/>
    <image href="${background}" width="${plan.imageWidth}" height="${plan.imageHeight}"/>${markers}

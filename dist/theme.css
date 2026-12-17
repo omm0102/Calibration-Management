@@ -970,10 +970,10 @@ body.app-shell :is(#cleanroomDelete,#cleanroomAreaDelete)[aria-pressed="true"]{b
 .cleanroom-plan.is-panning .cleanroom-selection{visibility:hidden}
 
 .cleanroom-areas{pointer-events:none}
-.cleanroom-areas rect{fill:none;stroke:var(--color-cleanroom-area);stroke-width:4px;vector-effect:non-scaling-stroke}
-.cleanroom-areas rect.cleanroom-area-hit{stroke:transparent;stroke-width:14px}
+.cleanroom-areas path{fill:none;stroke:var(--color-cleanroom-area);stroke-width:4px;stroke-linecap:square;vector-effect:non-scaling-stroke}
+.cleanroom-areas path.cleanroom-area-hit{stroke:transparent;stroke-width:14px}
 .cleanroom-areas.is-deleting .cleanroom-area-hit{pointer-events:stroke;cursor:pointer}
-.cleanroom-areas [data-delete-area]:is(:hover,:focus-visible) rect:not(.cleanroom-area-hit){stroke:var(--color-cleanroom-highlight)}
+.cleanroom-areas [data-delete-area]:is(:hover,:focus-visible) path:not(.cleanroom-area-hit){stroke:var(--color-cleanroom-highlight)}
 .cleanroom-areas [data-delete-area]:is(:hover,:focus-visible) text{fill:var(--color-cleanroom-highlight-text)}
 .cleanroom-areas [data-delete-area]:focus{outline:none}
 .cleanroom-areas text{fill:var(--color-cleanroom-area-text);stroke:#fff;stroke-width:.09;paint-order:stroke;text-anchor:end;font-weight:600}
