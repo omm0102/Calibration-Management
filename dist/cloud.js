@@ -156,7 +156,7 @@ window.Cloud=(()=>{
    const cached=await readCache();
    if(cached?.pending&&validData(cached.data)){
     if(revision===cached.revision){applyData(cached.data);baseline=JSON.stringify(shared(record.data||cached.data));mode='ready';openApp();markDailyRead();baseline='';changed(db);return}
-    gate('有尚未同步的修改',`<p>本機保留的修改與雲端版本不同，請先下載本機備份，再載入最新雲端資料。</p><button onclick="Cloud.exportPending()">下載本機未同步備份</button><button class="primary" onclick="Cloud.discardPending()">保留備份後，載入雲端</button><button onclick="Cloud.signOut()">登出</button>`);mode='conflict';return;
+    // A local copy that no longer matches the cloud is dropped: the latest cloud data loads automatically.
    }
    if(!record.data){
     if(role==='admin')migrationGate();
