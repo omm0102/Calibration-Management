@@ -1123,30 +1123,6 @@ function secondWeekLastWorkingDay(key){
  for(let offset=2;offset>=-4;offset--){const date=add(friday,offset);if(!taiwanCalendarDay(date).holiday)return date}
  return '';
 }
-function monthWorkingDay(key,last=false){
- const [year,month]=key.split('-').map(Number),count=new Date(year,month,0,12).getDate();
- for(let i=0;i<count;i++){const date=key+'-'+String(last?count-i:i+1).padStart(2,'0');if(!taiwanCalendarDay(date).holiday)return date}
- return '';
-}
-function fixedMonthlyEvents(){
- if(!db.settings.fixedScheduleStart){db.settings.fixedScheduleStart=today().slice(0,7);persist()}
- const start=db.settings.fixedScheduleStart;
- const base=new Date(today()+'T12:00:00');
- const visibleEnd=calendarMonth?calendarMonth:add(today(),-base.getDay()-7+Math.floor((offset+1)/5)*35+34).slice(0,7);
- const end=[today().slice(0,7),visibleEnd].sort().at(-1);
- const events=[];
- for(let m=start;m<=end;){
-  const [year,month]=m.split('-').map(Number);
-  const rules=[['monthly-report','校驗管理月報',monthWorkingDay(m)],['monthly-internal-upload','上傳本月內校清單',monthWorkingDay(m)],['monthly-external-upload','上傳下月外校清單',monthWorkingDay(m)],['monthly-progress','確認本月校驗進度',monthWorkingDay(m,true)]];
-  for(const [rule,name,date]of rules){
-   if(!date)continue;
-   const id='fixed|'+m+'|'+rule,signature='fixed-v1',state=db.events[id];
-   events.push({id,name,start:date,end:date,type:'manual',auto:true,signature,done:state?.signature===signature?state.done||'':'',actionDate:state?.signature===signature?state.actionDate||'':'',note:'每月固定行程'});
-  }
-  m=iso(new Date(year,month,1,12)).slice(0,7);
- }
- return events;
-}
 function managedScheduleEvents(through){
  const entries=window.Cloud?.calendarSchedules?.()||[];
  return entries.flatMap(entry=>{
@@ -1160,7 +1136,7 @@ function managedScheduleEvents(through){
    events.push({id:entry.id+':'+start,name:entry.name,note:entry.note,start,end:add(start,duration),
     type:entry.category,done,actionDate:done,auto:false,schedule:entry});
    if(entry.recurrence==='none')break;
-   if(entry.recurrence==='weekly')start=add(first,index*7);
+   if(entry.recurrence==='weekly'||entry.recurrence==='biweekly')start=add(first,index*(entry.recurrence==='weekly'?7:14));
    else{
     const next=new Date(anchor.getFullYear(),anchor.getMonth()+index,1,12);
     const last=new Date(next.getFullYear(),next.getMonth()+1,0).getDate();
@@ -1207,7 +1183,7 @@ function editCalendarSchedule(id,date){
   <label class="field">可見對象<select id="scheduleVisibility" ${type==='manual'?'':'disabled'}>${options([['private','自己'],['shared','所有人']],visibility)}</select></label>
   <label class="field">開始日期（必填）<input id="es" type="date" required value="${esc(start)}" onchange="syncEventDates()"></label>
   <label class="field">結束日期（必填）<input id="ee" type="date" required value="${esc(end)}"></label>
-  <label class="field full">固定行程<select id="scheduleRecurrence">${options([['none','不重複'],['weekly','每週'],['monthly','每月']],entry?.recurrence||'none')}</select></label>
+  <label class="field full">固定行程<select id="scheduleRecurrence">${options([['none','不重複'],['weekly','每週'],['biweekly','每兩週'],['monthly','每月']],entry?.recurrence||'none')}</select></label>
   <label class="field full">備註<textarea id="note" maxlength="10000">${esc(entry?.note||legacy?.note||'')}</textarea></label>
  </div>`,()=>{
   const name=$('en').value.trim(),start_date=$('es').value,end_date=$('ee').value;
@@ -1244,7 +1220,7 @@ function allEvents(through=today()){
   const sent=event.name.startsWith('外校寄出_')&&event.start<=today();
   scheduled.push({...event,signature,done:state.done||(sent?event.start:''),actionDate:state.actionDate||'',note:''});
  }
- return [...scheduled,...db.manual.map(e=>({...e,type:'manual',auto:false})),...fixedMonthlyEvents(),...managedScheduleEvents(through)];
+ return [...scheduled,...db.manual.map(e=>({...e,type:'manual',auto:false})),...managedScheduleEvents(through)];
 }
 function eventVisualType(e){return e.type==='external'&&(e.rows?.some(r=>r.type==='遊校')||e.name?.startsWith('遊校_'))?'tour':e.type}
 function eventClass(e){return(!e.done&&e.end&&e.end<today()?'late':eventVisualType(e))+(e.done?' done':'')}
