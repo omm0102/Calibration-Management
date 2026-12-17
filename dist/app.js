@@ -458,7 +458,7 @@ function updateEquipmentSites(keys,category){
 }
 const legacyCleanroomItemSize=80;
 const cleanroomPlans=cleanroomFloorData.map(plan=>({...plan,gridRows:new Map(plan.gridRows)}));
-const cleanroomItemTypes=[['all','全部'],['machine','機台'],['rack','料架'],['workbench','工作桌']];
+const cleanroomItemTypes=[['machine','機台'],['rack','料架'],['workbench','工作桌']];
 const cleanroomMachineTypes=[
  ['lbt','LBT','var(--machine-lbt)'],['cleave','劈裂','var(--machine-cleave)'],['scribe','畫線','var(--machine-scribe)'],
  ['avi','AVI','var(--machine-avi)'],['probe','點測','var(--machine-probe)'],['sort','分選','var(--machine-sort)'],
@@ -469,7 +469,7 @@ const cleanroomOtherSwatches=[['rack','料架','var(--machine-rack)'],['workbenc
 function cleanroomSwatch(item){
  return item.type==='machine'?cleanroomMachineTypes.find(([key])=>key===item.machineType):cleanroomOtherSwatches.find(([key])=>key===item.type);
 }
-function cleanroomItemShown(item){return !(cleanroomTool==='equipment'&&selectedCleanroomItemType!=='all'&&item.type!==selectedCleanroomItemType)}
+function cleanroomItemShown(item){return !(cleanroomTool==='equipment'&&item.type!==selectedCleanroomItemType)}
 function cleanroomLegend(items){
  const present=new Set(items.filter(cleanroomItemShown).map(cleanroomSwatch).filter(Boolean));
  const entries=[...cleanroomMachineTypes,...cleanroomOtherSwatches].filter(swatch=>present.has(swatch));
@@ -479,7 +479,7 @@ function cleanroomLegend(items){
 const cleanroomAreaTypes=[['none','無'],['dust','落塵監控'],['grounding','機台接地']];
 let selectedCleanroomAreaType='none',cleanroomTool='equipment';
 const legacyCleanroomStructureTypes=new Set(['column','elevator']);
-let selectedCleanroomPlan=0,selectedCleanroomItemType='all',cleanroomDraft=null;
+let selectedCleanroomPlan=0,selectedCleanroomItemType='machine',cleanroomDraft=null;
 function canEditCleanroom(){return !window.Cloud||Cloud.isAdmin()}
 function validCleanroomSize(size){
  return !!size&&[size.width,size.height].every(value=>Number.isInteger(value)&&value>=1&&value<=50);
@@ -610,7 +610,6 @@ function renderCleanroomPlans(){
  const scaleX=plan.span[0]/plan.width,scaleY=plan.span[1]/plan.height;
  const transform=`translate(${plan.origin.join(' ')}) scale(${scaleX} ${scaleY})`;
  const gridTransform=`translate(${plan.gridOrigin.join(' ')}) scale(${plan.gridStep})`;
- const specificType=selectedCleanroomItemType!=='all';
  const areaEditing=canEditCleanroom()&&!!cleanroomDraft?.areas;
  const editing=canEditCleanroom()&&cleanroomDraft!==null&&!areaEditing;
  const areaType=selectedCleanroomAreaType;
@@ -623,7 +622,7 @@ function renderCleanroomPlans(){
   .filter(area=>area.floor===plan.title&&area.type===areaType&&!(editing&&cleanroomDraft.removedAreas?.has(cleanroomAreaKey(area))));
  const deleting=editing&&cleanroomDraft.deleting;
  const moving=editing&&!!cleanroomDraft.moving;
- const canEnterEquipment=editing&&specificType&&!deleting&&!moving;
+ const canEnterEquipment=editing&&!deleting&&!moving;
  const canPlace=canEnterEquipment&&cleanroomDraft.placing;
  const machine=selectedCleanroomItemType==='machine';
  const machineType=cleanroomDraft?.machineType??cleanroomMachineTypes[0][0];
@@ -727,7 +726,6 @@ function renderCleanroomPlans(){
  if(edit)edit.onclick=()=>{
   if(!canEditCleanroom())return;
   if(!editing){
-   if(!specificType)selectedCleanroomItemType='machine';
    cleanroomDraft=startEquipmentDraft();
   }
   else{
@@ -854,7 +852,7 @@ function renderCleanroomPlans(){
  const openSize=$('cleanroomOpenSize');
  if(openSize)openSize.onclick=()=>{
   const options=[...cleanroomMachineTypes,...cleanroomItemTypes.filter(([key])=>key==='workbench'||key==='rack')];
-  const initialKey=specificType?sizeKey:machineType;
+  const initialKey=sizeKey;
   const draft=cleanroomDraft;
   modal('尺寸設定',`<label class="field">種類<select id="cleanroomSizeType">${options.map(([key,label])=>`<option value="${key}" ${key===initialKey?'selected':''}>${label}</option>`).join('')}</select></label>
   <div class="cleanroom-fields">
