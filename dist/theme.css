@@ -86,13 +86,13 @@ body.report-embedded .preview-panel{height:var(--report-preview-height,500px);mi
 @media(max-width:979px){body.report-embedded .app{grid-template-columns:minmax(0,1fr);gap:24px}}
 
 /* Monthly report: one scrolling input region and a fixed export footer. */
-body.app-shell[data-page="report"]{height:100dvh;overflow:hidden}
-body.app-shell[data-page="report"] main{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+body.app-shell[data-page="report"]{height:var(--app-h);overflow:hidden}
+body.app-shell[data-page="report"] main{height:var(--app-h);display:flex;flex-direction:column;overflow:hidden}
 body.app-shell[data-page="report"] main>header{flex:none}
 body.app-shell[data-page="report"] #content{flex:1;min-height:0}
 body.app-shell[data-page="report"] iframe.report-workspace{height:100%}
-body.report-shell{height:100dvh;overflow:hidden}
-body.report-shell .app{height:100dvh;min-height:0;grid-template-columns:320px minmax(0,1fr);grid-template-rows:minmax(0,1fr);align-items:stretch}
+body.report-shell{height:var(--app-h);overflow:hidden}
+body.report-shell .app{height:var(--app-h);min-height:0;grid-template-columns:320px minmax(0,1fr);grid-template-rows:minmax(0,1fr);align-items:stretch}
 body.report-shell .controls-panel{display:flex;flex-direction:column;min-height:0;overflow:hidden}
 body.report-shell .controls{height:100%;min-height:0;display:flex;flex-direction:column}
 body.report-shell .controls>h1{flex:none}
@@ -107,7 +107,7 @@ body.report-shell .preview-panel{height:100%;min-height:0}
 }
 @media(max-width:650px){
  body.app-shell[data-page="report"] aside{height:110px;overflow:hidden}
- body.app-shell[data-page="report"] main{height:calc(100dvh - 110px)}
+ body.app-shell[data-page="report"] main{height:calc(var(--app-h) - 110px)}
 }
 
 body.report-shell .controls .report-delete-icon{display:grid;place-items:center;flex:none;width:40px;height:40px;padding:8px;border:0;border-radius:var(--radius-control);background:transparent;color:var(--color-danger)}
@@ -261,7 +261,7 @@ body.app-shell .vendor-bulk-controls input[type=checkbox]{width:22px;height:22px
 .bulk-type-label{grid-column:2;text-align:center;font-size:14px}
 @media(max-width:900px){.vendor-bulk-controls{order:initial}.vendor-bulk-type{gap:0}.external-progress-workspace .vendor-progress-title>.vendor-percent{left:340px}}
 
-.import-issues{max-height:35vh;overflow:auto;padding-left:24px;color:var(--color-warning-text);line-height:1.8}
+.import-issues{max-height:calc(var(--app-h) * 0.35);overflow:auto;padding-left:24px;color:var(--color-warning-text);line-height:1.8}
 
 .progress-date-controls{display:flex;align-items:center;gap:5px;white-space:nowrap}
 .progress-date-controls .smallselect{width:60px;flex:0 0 60px}
@@ -305,8 +305,8 @@ body.app-shell .annual-cost-table .opening-cost-row td{color:var(--color-primary
 @media(max-width:650px){.cost-entry-month{margin-right:0}}
 
 /* Annual cost overview fits the viewport; table rows select the month to edit. */
-body.app-shell[data-page="cost"]{height:100dvh;overflow:hidden}
-body.app-shell[data-page="cost"] main{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+body.app-shell[data-page="cost"]{height:var(--app-h);overflow:hidden}
+body.app-shell[data-page="cost"] main{height:var(--app-h);display:flex;flex-direction:column;overflow:hidden}
 body.app-shell[data-page="cost"] main>header{flex:none;margin-bottom:14px}
 body.app-shell[data-page="cost"] #content{flex:1;min-height:0}
 .yearly-cost-workspace{height:100%;display:flex;flex-direction:column;min-height:0}
@@ -314,7 +314,7 @@ body.app-shell[data-page="cost"] #content{flex:1;min-height:0}
 .yearly-cost-workspace .annual-cost-summary>strong{font-size:38px}
 .yearly-cost-workspace .annual-cost-controls{flex:none;gap:18px;margin-bottom:12px}
 .yearly-cost-workspace .annual-cost-table{flex:1;min-height:0;max-height:none;overflow:hidden}
-.yearly-cost-workspace .annual-cost-table table{height:100%;table-layout:fixed;font-size:clamp(11px,calc((100dvh - 290px)/23),17px)}
+.yearly-cost-workspace .annual-cost-table table{height:100%;table-layout:fixed;font-size:clamp(11px,calc((var(--app-h) - 290px)/23),17px)}
 body.app-shell .yearly-cost-workspace .annual-cost-table :is(th,td){padding:1px 14px;line-height:1.2}
 .yearly-cost-workspace .annual-cost-table th{height:30px;font-size:inherit}
 .yearly-cost-workspace .annual-cost-table .current-month-tag{font-size:inherit}
@@ -322,7 +322,7 @@ body.app-shell .yearly-cost-workspace .annual-cost-table :is(th,td){padding:1px 
 
 body.app-shell .annual-cost-table .selected-cost-month td{background:var(--color-accent-soft)}
 body.app-shell .annual-cost-table .selected-cost-month td:first-child{box-shadow:inset 3px 0 var(--color-accent)}
-@media(max-width:650px){body.app-shell[data-page="cost"] aside{height:110px;overflow:hidden}body.app-shell[data-page="cost"] main{height:calc(100dvh - 110px)}body.app-shell[data-page="cost"] main>header{margin-bottom:8px}.yearly-cost-workspace .annual-cost-summary{padding-bottom:8px}.yearly-cost-workspace .annual-cost-summary>label{font-size:15px;margin-bottom:2px}.yearly-cost-workspace .annual-cost-summary>strong{font-size:30px}.yearly-cost-workspace .annual-cost-controls{flex-wrap:nowrap;align-items:flex-end;gap:12px;margin-bottom:10px}.yearly-cost-workspace .cost-year-control select{min-width:90px;width:90px}.yearly-cost-workspace .monthly-total-control{flex:1;flex-direction:column;align-items:flex-end;flex-wrap:nowrap;gap:5px;font-size:14px}.yearly-cost-workspace .monthly-total-control input{width:145px!important;font-size:20px}.yearly-cost-workspace .annual-cost-table table{font-size:clamp(10px,calc((100dvh - 340px)/25),15px)}body.app-shell .yearly-cost-workspace .annual-cost-table :is(th,td){padding-inline:9px}.yearly-cost-workspace .annual-cost-table th{height:25px}}
+@media(max-width:650px){body.app-shell[data-page="cost"] aside{height:110px;overflow:hidden}body.app-shell[data-page="cost"] main{height:calc(var(--app-h) - 110px)}body.app-shell[data-page="cost"] main>header{margin-bottom:8px}.yearly-cost-workspace .annual-cost-summary{padding-bottom:8px}.yearly-cost-workspace .annual-cost-summary>label{font-size:15px;margin-bottom:2px}.yearly-cost-workspace .annual-cost-summary>strong{font-size:30px}.yearly-cost-workspace .annual-cost-controls{flex-wrap:nowrap;align-items:flex-end;gap:12px;margin-bottom:10px}.yearly-cost-workspace .cost-year-control select{min-width:90px;width:90px}.yearly-cost-workspace .monthly-total-control{flex:1;flex-direction:column;align-items:flex-end;flex-wrap:nowrap;gap:5px;font-size:14px}.yearly-cost-workspace .monthly-total-control input{width:145px!important;font-size:20px}.yearly-cost-workspace .annual-cost-table table{font-size:clamp(10px,calc((var(--app-h) - 340px)/25),15px)}body.app-shell .yearly-cost-workspace .annual-cost-table :is(th,td){padding-inline:9px}.yearly-cost-workspace .annual-cost-table th{height:25px}}
 .yearly-cost-workspace .annual-cost-table{container-type:size}
 .yearly-cost-workspace .annual-cost-table table{font-size:clamp(8px,calc((100cqh - 70px)/16),17px)}
 
@@ -353,7 +353,7 @@ body.app-shell .external-equipment-table th{white-space:normal;line-height:1.4}
 .calendar-workspace .todo-category + .divider{margin:12px 0}
 
 /* Collapsible navigation across the workspace. */
-body.app-shell aside{position:fixed!important;inset:0 auto 0 0;width:240px;height:100dvh!important;z-index:51;transform:translateX(-100%);transition:transform .22s ease;padding-top:84px;overflow:auto;background:var(--color-surface)}
+body.app-shell aside{position:fixed!important;inset:0 auto 0 0;width:240px;height:var(--app-h)!important;z-index:51;transform:translateX(-100%);transition:transform .22s ease;padding-top:84px;overflow:auto;background:var(--color-surface)}
 body.app-shell.navigation-open aside{transform:translateX(0)}
 body.app-shell main{margin-left:0;padding-left:28px}
 body.app-shell main>header{padding-left:54px;min-height:54px}
@@ -374,7 +374,7 @@ button.dashboard-card:hover{background:white;border-color:var(--color-primary);b
 .dashboard-progress{display:block;width:100%;border:0;background:transparent;padding:8px 0}.dashboard-progress>span:first-child{display:flex;align-items:center;gap:12px;font-size:14px}.dashboard-progress small{margin-left:auto;color:var(--color-muted)}.dashboard-progress b{width:42px;text-align:right;color:var(--color-primary)}.dashboard-track{display:block;height:8px;border-radius:5px;background:var(--color-divider);margin-top:8px;overflow:hidden}.dashboard-track i{display:block;height:100%;background:var(--color-primary);border-radius:5px}
 .dashboard-mini-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px 4px}.mini-weekday{text-align:center;font-size:13px;color:var(--color-muted);padding-bottom:8px}.mini-day{border:1px solid transparent;padding:5px 0;min-height:44px;background:transparent;display:flex;flex-direction:column;align-items:center;gap:3px}.mini-day>span{width:28px;height:28px;display:grid;place-items:center;font-size:15px}.mini-day.is-holiday>span{color:var(--color-danger)}.mini-day.is-today>span{border-radius:50%;background:var(--color-primary);color:white}.mini-day i{display:flex;gap:2px;height:4px}.mini-day i b{width:6px;height:4px;border-radius:3px}.dashboard-legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px;font-size:12px;color:var(--color-muted)}.dashboard-legend span{display:flex;align-items:center;gap:5px}.dashboard-legend i{width:7px;height:7px;border-radius:50%}
 .dashboard-mini-calendar b.external,.dashboard-legend i.external{background:var(--color-warning)}.dashboard-mini-calendar b.internal,.dashboard-legend i.internal{background:var(--color-accent)}.dashboard-mini-calendar b.manual,.dashboard-legend i.manual{background:var(--color-manual)}.dashboard-mini-calendar b.completed,.dashboard-legend i.completed{background:var(--color-complete);border:1px solid var(--color-border)}
-.dashboard-event{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;border:0;border-left:3px solid var(--color-manual);background:var(--color-soft);padding:10px 12px;margin:8px 0;font-size:14px;text-align:left}.dashboard-event.external{border-color:var(--color-warning)}.dashboard-event.internal{border-color:var(--color-accent)}.dashboard-event small{flex-shrink:0;font-size:12px;color:var(--color-muted)}.dashboard-event span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dashboard-empty{font-size:14px;color:var(--color-muted);margin:20px 0}.dashboard-tomorrow{border-top:1px solid var(--color-border);padding-top:20px;margin-top:24px}.dashboard-alert,.dashboard-card-heading>span.dashboard-alert{color:var(--color-danger)!important}.dashboard-fees>strong,.dashboard-data>strong{display:block;font-size:32px;color:var(--color-primary);margin:6px 0}.dashboard-fees>.dashboard-alert:not(strong){font-size:13px}.dashboard-annual{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--color-border);padding-top:14px;margin-top:16px;font-size:14px}.dashboard-annual span{color:var(--color-muted)}.dashboard-data p{margin:10px 0 0;font-size:14px}.dashboard-missing-list{max-height:55vh;overflow:auto;margin-bottom:20px}.dashboard-missing-list>div{padding:12px 0;border-bottom:1px solid var(--color-border)}.dashboard-missing-list p{margin:5px 0;font-size:14px}
+.dashboard-event{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;border:0;border-left:3px solid var(--color-manual);background:var(--color-soft);padding:10px 12px;margin:8px 0;font-size:14px;text-align:left}.dashboard-event.external{border-color:var(--color-warning)}.dashboard-event.internal{border-color:var(--color-accent)}.dashboard-event small{flex-shrink:0;font-size:12px;color:var(--color-muted)}.dashboard-event span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dashboard-empty{font-size:14px;color:var(--color-muted);margin:20px 0}.dashboard-tomorrow{border-top:1px solid var(--color-border);padding-top:20px;margin-top:24px}.dashboard-alert,.dashboard-card-heading>span.dashboard-alert{color:var(--color-danger)!important}.dashboard-fees>strong,.dashboard-data>strong{display:block;font-size:32px;color:var(--color-primary);margin:6px 0}.dashboard-fees>.dashboard-alert:not(strong){font-size:13px}.dashboard-annual{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--color-border);padding-top:14px;margin-top:16px;font-size:14px}.dashboard-annual span{color:var(--color-muted)}.dashboard-data p{margin:10px 0 0;font-size:14px}.dashboard-missing-list{max-height:calc(var(--app-h) * 0.55);overflow:auto;margin-bottom:20px}.dashboard-missing-list>div{padding:12px 0;border-bottom:1px solid var(--color-border)}.dashboard-missing-list p{margin:5px 0;font-size:14px}
 @media(min-width:1500px){.dashboard-card{padding:28px}.dashboard-grid{gap:24px}.mini-day{min-height:52px}.dashboard-total strong{font-size:56px}}
 @media(max-width:1000px){.dashboard-grid{grid-template-columns:1fr 1fr;grid-template-areas:"overview progress" "calendar agenda" "overdue agenda" "fees fees"}.dashboard-card{padding:20px}}
 @media(max-width:650px){body.app-shell main{padding:16px}body.app-shell main>header{padding-left:48px;flex-wrap:wrap;gap:12px}.navigation-toggle{left:16px;top:22px}body.app-shell aside{padding:76px 18px 24px}.dashboard-grid{grid-template-columns:1fr;grid-template-areas:"overview" "progress" "calendar" "agenda" "overdue" "fees";gap:14px}.dashboard-card{padding:20px}.dashboard-card-heading h2{font-size:17px}}
@@ -436,8 +436,8 @@ body.app-shell[data-page="dashboard"] .dashboard-month-navigation>button:hover{b
 .dashboard-bar-month{font-size:12px;color:var(--color-muted)}.dashboard-chart-note{font-size:12px;color:var(--color-muted);margin-top:12px}
 
 /* Fit the overview into the viewport; share the agenda evenly. */
-body.app-shell[data-page="dashboard"]{height:100dvh;overflow:hidden}
-body.app-shell[data-page="dashboard"] main{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+body.app-shell[data-page="dashboard"]{height:var(--app-h);overflow:hidden}
+body.app-shell[data-page="dashboard"] main{height:var(--app-h);display:flex;flex-direction:column;overflow:hidden}
 body.app-shell[data-page="dashboard"] main>header{flex:none;min-height:74px;margin-bottom:16px}
 body.app-shell[data-page="dashboard"] #content{flex:1;min-height:0}
 .dashboard-grid{height:100%;grid-template-columns:1fr 1.2fr 1fr;grid-template-rows:minmax(0,1fr) minmax(0,1.15fr);grid-template-areas:"overview progress calendar" "agenda fees fees";gap:16px}
@@ -502,10 +502,10 @@ body.app-shell[data-page="dashboard"] #content{flex:1;min-height:0}
 #cloudStatus{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#cloudStatus.is-error{color:var(--color-danger)}
 .cloud-bar button{padding:2px 6px;font-size:12px;background:transparent;border:0}.cloud-bar [hidden]{display:none}
 .cloud-gate{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:24px;background:var(--color-canvas);overflow:auto}
-.cloud-gate[hidden]{display:none}.cloud-card{background:white;width:min(100%,520px);padding:32px;border:1px solid var(--color-border);border-radius:16px;box-shadow:var(--shadow-card);max-height:calc(100dvh - 48px);overflow:auto}
+.cloud-gate[hidden]{display:none}.cloud-card{background:white;width:min(100%,520px);padding:32px;border:1px solid var(--color-border);border-radius:16px;box-shadow:var(--shadow-card);max-height:calc(var(--app-h) - 48px);overflow:auto}
 .cloud-card h1{font-size:26px;margin:0 0 16px}.cloud-card p{font-size:15px}.cloud-card label{display:block;font-size:14px;margin:16px 0 6px;color:var(--color-muted)}.cloud-card input:not([type="checkbox"]){display:block;width:100%;margin-top:6px;padding:10px 12px}
 .cloud-card form button{width:100%;margin-top:8px}.cloud-card button{font-size:14px;margin:5px 6px 5px 0}.cloud-card .cloud-message{color:var(--color-danger);min-height:20px}.cloud-help{font-size:13px!important;line-height:1.7}.cloud-source{padding:14px;background:var(--color-soft);border-radius:8px}.cloud-card .cloud-confirm{display:flex;gap:8px;align-items:center;color:var(--color-primary)}.cloud-card hr{border:0;border-top:1px solid var(--color-border);margin:18px 0}
-@media(max-width:650px){.cloud-bar{left:60px;gap:6px;padding:5px 8px;min-height:36px}#cloudAccount{display:none}.cloud-bar button{font-size:11px}.cloud-gate{padding:12px}.cloud-card{padding:22px;max-height:calc(100dvh - 24px)}}
+@media(max-width:650px){.cloud-bar{left:60px;gap:6px;padding:5px 8px;min-height:36px}#cloudAccount{display:none}.cloud-bar button{font-size:11px}.cloud-gate{padding:12px}.cloud-card{padding:22px;max-height:calc(var(--app-h) - 24px)}}
 
 /* Indeterminate loading reflects actual cloud reads, without fabricated progress. */
 .cloud-card:has(.cloud-loading){width:auto;padding:0;border:0;background:transparent;box-shadow:none;overflow:visible}
@@ -533,19 +533,19 @@ body.app-shell.cloud-enabled aside #nav::-webkit-scrollbar{display:none}
 .cloud-bar .cloud-account-trigger{position:relative;display:grid;place-items:center;width:54px;height:48px;padding:0;border:0;border-radius:8px;color:var(--color-primary);background:transparent}
 .cloud-bar .cloud-account-trigger:hover,.cloud-bar .cloud-account-trigger[aria-expanded="true"]{background:var(--color-accent-soft)}
 .cloud-account-alert{position:absolute;right:7px;top:7px;width:7px;height:7px;background:var(--color-danger);border-radius:50%}
-.cloud-account-panel{position:fixed;left:86px;bottom:16px;z-index:80;width:min(310px,calc(100vw - 100px));padding:18px;background:var(--color-surface);border:1px solid var(--color-border);border-radius:12px;box-shadow:var(--shadow-dialog);font-size:14px}
+.cloud-account-panel{position:fixed;left:86px;bottom:16px;z-index:80;width:min(310px,calc(var(--app-w) - 100px));padding:18px;background:var(--color-surface);border:1px solid var(--color-border);border-radius:12px;box-shadow:var(--shadow-dialog);font-size:14px}
 .cloud-account-panel[hidden],.cloud-account-alert[hidden]{display:none}
 .cloud-account-panel #cloudAccount{display:block;font-size:14px;color:var(--color-primary);overflow-wrap:anywhere;margin-bottom:10px}
 .cloud-account-panel #cloudStatus{display:block;font-size:13px;white-space:normal;line-height:1.6;margin-bottom:10px}.cloud-account-panel #cloudStatus:empty{display:none}
 .cloud-account-panel button{display:block;width:100%;text-align:left;padding:9px 10px;font-size:14px;margin-top:4px;border-radius:6px}
 .cloud-account-panel button:hover{background:var(--color-soft)}
 .cloud-reading .cloud-account-trigger::after{content:"";position:absolute;width:34px;height:34px;border:2px solid transparent;border-top-color:var(--color-primary);border-radius:50%;animation:cloud-loading-spin .8s linear infinite}
-@media(max-width:650px){.cloud-bar.cloud-rail-account{width:46px}.cloud-bar .cloud-account-trigger{width:46px;height:44px}.cloud-account-panel{left:68px;width:calc(100vw - 80px);bottom:12px}}
+@media(max-width:650px){.cloud-bar.cloud-rail-account{width:46px}.cloud-bar .cloud-account-trigger{width:46px;height:44px}.cloud-account-panel{left:68px;width:calc(var(--app-w) - 80px);bottom:12px}}
 @media(prefers-reduced-motion:reduce){.cloud-reading .cloud-account-trigger::after{animation:none}}
 
 /* Vendor directory is shared across months and uses the registry table layout. */
-body.app-shell:is([data-page="vendors"],[data-page="reminders"],[data-page="equipment"]){height:100dvh;overflow:hidden}
-body.app-shell:is([data-page="vendors"],[data-page="reminders"],[data-page="equipment"]) main{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+body.app-shell:is([data-page="vendors"],[data-page="reminders"],[data-page="equipment"]){height:var(--app-h);overflow:hidden}
+body.app-shell:is([data-page="vendors"],[data-page="reminders"],[data-page="equipment"]) main{height:var(--app-h);display:flex;flex-direction:column;overflow:hidden}
 body.app-shell:is([data-page="vendors"],[data-page="reminders"],[data-page="equipment"]) main>header{flex:none}
 body.app-shell:is([data-page="vendors"],[data-page="reminders"],[data-page="equipment"]) #content{flex:1;min-height:0}
 .vendor-info-workspace{height:100%;min-height:0;display:flex;flex-direction:column}
@@ -589,11 +589,11 @@ body.app-shell .external-progress-workspace .vendor-progress-body .external-equi
 .vendor-cycle-history{border:0;background:transparent;padding:4px 0;color:var(--color-primary);font-weight:600}.vendor-cycle-history:hover{text-decoration:underline}
 .vendor-contact-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.vendor-contact-heading h3{margin:0;font-size:16px}.vendor-contact-heading button{font-size:14px;padding:6px 9px}
 .vendor-contact-editor{border-top:1px solid var(--color-border);padding-top:16px;margin-top:4px}.vendor-contact-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 48px;align-items:end;gap:10px;margin-top:12px}.vendor-contact-pair label{font-size:14px;color:var(--color-muted)}.vendor-contact-pair input{display:block;width:100%;margin-top:5px}.vendor-contact-remove{font-size:13px;border:0;padding:8px 0}
-dialog.vendor-history-dialog{width:min(820px,94vw);max-width:94vw}.vendor-history-overview{padding:12px 14px;background:var(--color-soft);border-radius:8px;font-size:15px;color:var(--color-primary);margin-bottom:16px}.vendor-history-groups{max-height:60dvh;overflow:auto;padding-right:6px}.vendor-history-year{border:1px solid var(--color-border);border-radius:8px;padding:12px;margin-bottom:12px}.vendor-history-year>summary{cursor:pointer;font-size:18px;font-weight:600;color:var(--color-primary)}.vendor-history-month h3{font-size:16px;margin:14px 0 8px}.vendor-history-month table{width:100%;table-layout:fixed;font-size:15px;white-space:normal}.vendor-history-month th,.vendor-history-month td{padding:9px 10px;overflow-wrap:anywhere;vertical-align:middle}.vendor-history-month th:last-child,.vendor-history-month td:last-child{text-align:center;width:22%}
+dialog.vendor-history-dialog{width:min(820px,calc(var(--app-w) * 0.94));max-width:calc(var(--app-w) * 0.94)}.vendor-history-overview{padding:12px 14px;background:var(--color-soft);border-radius:8px;font-size:15px;color:var(--color-primary);margin-bottom:16px}.vendor-history-groups{max-height:calc(var(--app-h) * 0.6);overflow:auto;padding-right:6px}.vendor-history-year{border:1px solid var(--color-border);border-radius:8px;padding:12px;margin-bottom:12px}.vendor-history-year>summary{cursor:pointer;font-size:18px;font-weight:600;color:var(--color-primary)}.vendor-history-month h3{font-size:16px;margin:14px 0 8px}.vendor-history-month table{width:100%;table-layout:fixed;font-size:15px;white-space:normal}.vendor-history-month th,.vendor-history-month td{padding:9px 10px;overflow-wrap:anywhere;vertical-align:middle}.vendor-history-month th:last-child,.vendor-history-month td:last-child{text-align:center;width:22%}
 @media(max-width:650px){.vendor-contact-pair{grid-template-columns:minmax(0,1fr);gap:6px}.vendor-contact-pair>span{display:none}.vendor-contact-remove{justify-self:end}.vendor-contact-heading{flex-wrap:wrap}.vendor-history-month th,.vendor-history-month td{padding:7px 5px;font-size:13px}}
 
 /* Each contact occupies a full-width three-field row. */
-dialog.vendor-edit-dialog{width:min(920px,94vw);max-width:94vw}
+dialog.vendor-edit-dialog{width:min(920px,calc(var(--app-w) * 0.94));max-width:calc(var(--app-w) * 0.94)}
 #vendorInfoForm .vendor-contact-editor{grid-column:1/-1;width:100%;min-width:0}
 #vendorInfoForm .vendor-contact-pair{grid-template-columns:minmax(110px,.8fr) minmax(160px,1.15fr) minmax(190px,1.4fr) 48px;width:100%;gap:12px}
 #vendorInfoForm .vendor-contact-pair label{min-width:0}#vendorInfoForm .vendor-contact-pair input{width:100%;min-width:0}
@@ -629,8 +629,8 @@ body.app-shell .todo-edit-actions button{display:grid;place-items:center;padding
 body.app-shell .internal-equipment-table :is(th,td):nth-child(2){text-align:left}
 
 /* Internal progress keeps its controls fixed; only equipment rows scroll. */
-body.app-shell[data-page="internal"]{height:100dvh;overflow:hidden}
-body.app-shell[data-page="internal"] main{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+body.app-shell[data-page="internal"]{height:var(--app-h);overflow:hidden}
+body.app-shell[data-page="internal"] main{height:var(--app-h);display:flex;flex-direction:column;overflow:hidden}
 body.app-shell[data-page="internal"] main>header{flex:none}
 body.app-shell[data-page="internal"] #content{flex:1;min-height:0;overflow:hidden}
 .internal-progress-workspace{height:100%;min-height:0;display:flex;flex-direction:column}
@@ -656,11 +656,11 @@ body.app-shell .monthly-cost-card:disabled{opacity:1;cursor:default}
 body.app-shell .monthly-cost-card:not(:disabled):hover{border-color:var(--color-primary);outline:1px solid var(--color-primary);background:var(--color-surface)}
 .monthly-cost-card.is-current{box-shadow:inset 0 3px var(--color-primary)}
 .cost-card-month{font-size:23px;color:var(--color-primary)}
-.monthly-cost-card strong{font-size:clamp(16px,1.6vw,28px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.monthly-cost-card strong{font-size:clamp(16px,calc(var(--app-w) * 0.016),28px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .cost-card-note{font-size:13px;color:var(--color-muted)}
 .vendor-cost-summary{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:4px 0 18px;font-size:18px}
 .vendor-cost-summary strong{font-size:25px}
-.vendor-cost-list{max-height:55dvh;overflow:auto;overscroll-behavior:contain}
+.vendor-cost-list{max-height:calc(var(--app-h) * 0.55);overflow:auto;overscroll-behavior:contain}
 .vendor-cost-row{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:12px 0;border-bottom:1px solid var(--color-border)}
 .vendor-cost-row>span{flex:1;min-width:0;overflow-wrap:anywhere}
 .vendor-cost-row input{width:170px;text-align:right;flex-shrink:0}
@@ -668,7 +668,7 @@ body.app-shell .monthly-cost-card:not(:disabled):hover{border-color:var(--color-
 @media(max-width:650px){.monthly-cost-cards{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr))}.vendor-cost-row input{width:120px}.cost-card-workspace .annual-cost-controls{flex-wrap:wrap}.vendor-cost-summary strong{font-size:21px}}
 
 /* A single scroll region inside the vendor cost editor. */
-body.app-shell dialog.vendor-cost-dialog{height:min(760px,90dvh);max-height:90dvh;overflow:hidden}
+body.app-shell dialog.vendor-cost-dialog{height:min(760px,calc(var(--app-h) * 0.9));max-height:calc(var(--app-h) * 0.9);overflow:hidden}
 .vendor-cost-dialog #modal{height:100%;min-height:0;display:flex;flex-direction:column;overflow:hidden}
 .vendor-cost-dialog .modal-head,.vendor-cost-dialog .vendor-cost-summary,.vendor-cost-dialog .modal-actions{flex:none}
 .vendor-cost-dialog .vendor-cost-list{flex:1;min-height:0;max-height:none;overflow:auto;scrollbar-gutter:stable}
@@ -946,7 +946,7 @@ body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-notice-list but
 .cleanroom-legend{position:absolute;left:16px;bottom:16px;display:grid;grid-template-columns:repeat(2,auto);gap:6px 16px;padding:10px 12px;background:rgba(255,255,255,.92);border:1px solid var(--color-border);border-radius:6px;font-size:14px;line-height:1.2;color:var(--color-text);pointer-events:none}
 .cleanroom-legend span{display:flex;align-items:center;gap:6px;white-space:nowrap}
 .cleanroom-legend i{width:14px;height:14px;border-radius:3px;flex:none}
-.cleanroom-plan svg{display:block;width:100%;height:min(75vh,850px);min-height:180px}
+.cleanroom-plan svg{display:block;width:100%;height:min(calc(var(--app-h) * 0.75),850px);min-height:180px}
 
 .cleanroom-layout{position:relative}
 .cleanroom-tools{box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:14px}
@@ -995,3 +995,17 @@ body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-notice-list but
 .cleanroom-areas [data-delete-area]:is(:hover,:focus-visible) text{fill:#b26a00}
 .cleanroom-areas [data-delete-area]:focus{outline:none}
 .cleanroom-areas text{fill:#a91f26;stroke:#fff;stroke-width:.09;paint-order:stroke;text-anchor:end;font-weight:600}
+/* Whole-page proportional scaling (see applyUiZoom in app.js): the page always fits the window and never scrolls. */
+:root{--app-h:calc(100dvh / var(--ui-zoom,1));--app-w:calc(100vw / var(--ui-zoom,1))}
+html{zoom:var(--ui-zoom,1)}
+@media(min-width:1101px){
+ html,body.app-shell{overflow:hidden}
+ body.app-shell{height:var(--app-h)}
+ body.app-shell main{height:var(--app-h);display:flex;flex-direction:column;overflow:hidden}
+ body.app-shell main>header{flex:none}
+ body.app-shell #content{flex:1;min-height:0;overflow:auto}
+ body.app-shell[data-page="cleanroom"] #content{display:flex;flex-direction:column;overflow:hidden}
+ .cleanroom-workspace,.cleanroom-layout{flex:1;min-height:0;display:flex;flex-direction:column}
+ .cleanroom-plan{flex:1;min-height:0;display:flex}
+ .cleanroom-plan svg{flex:1;height:auto;min-height:0}
+}

@@ -1,4 +1,12 @@
 'use strict';
+// Whole-page proportional scaling: on desktop the UI is laid out at 1920x1080 and zoomed to fit the window, so pages never scroll.
+const UI_BASE_WIDTH=1920,UI_BASE_HEIGHT=1080,UI_MIN_ZOOM=.5;
+let uiZoom=1;
+function applyUiZoom(){const zoom=innerWidth>1100?Math.max(UI_MIN_ZOOM,Math.min(1,innerWidth/UI_BASE_WIDTH,innerHeight/UI_BASE_HEIGHT)):1;uiZoom=Math.round(zoom*1000)/1000;document.documentElement.style.setProperty('--ui-zoom',uiZoom)}
+applyUiZoom();addEventListener('resize',applyUiZoom);
+// Element rectangles in layout (unzoomed) pixels, for sizes and positions written back into styles.
+Element.prototype.uiRect=function(){const r=this.getBoundingClientRect();return new DOMRect(r.x/uiZoom,r.y/uiZoom,r.width/uiZoom,r.height/uiZoom)};
+const uiViewW=()=>innerWidth/uiZoom,uiViewH=()=>innerHeight/uiZoom;
 const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10), today=()=>iso(new Date()), add=(s,n)=>{let d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return iso(d)}, uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
 const KEY='aming-calibration-demo-v1';let page='dashboard',month=today().slice(0,7),tab='內校',query='',status='all',offset=0,calendarMonth='',selectedWeek=false;
@@ -130,7 +138,7 @@ function updateSidebarIndicator(previous){
  const nav=$('nav'),active=nav.querySelector('button.active');if(!active)return;
  nav.querySelector('.sidebar-active-indicator')?.remove();
  const indicator=document.createElement('span');indicator.className='sidebar-active-indicator';indicator.setAttribute('aria-hidden','true');nav.prepend(indicator);
- const bounds=active.getBoundingClientRect(),base=nav.getBoundingClientRect();
+ const bounds=active.uiRect(),base=nav.uiRect();
  Object.assign(indicator.style,{left:(bounds.left-base.left+nav.scrollLeft)+'px',top:(bounds.top-base.top+nav.scrollTop)+'px',width:bounds.width+'px',height:bounds.height+'px'});
  if(previous&&!matchMedia('(prefers-reduced-motion: reduce)').matches){indicator.animate([{transform:`translate(${previous.left-bounds.left}px,${previous.top-bounds.top}px)`,width:previous.width+'px',height:previous.height+'px'},{transform:'translate(0,0)',width:bounds.width+'px',height:bounds.height+'px'}],{duration:200,easing:'ease-in-out'})}
 }
@@ -165,7 +173,7 @@ let pageTransitionCover=null,pageSlideAnimation=null;
 function clearPageTransition(){pageTransitionCover?.remove();pageTransitionCover=null}
 function holdPageTransition(){
  clearPageTransition();pageSlideAnimation?.cancel();pageSlideAnimation=null;
- const main=document.querySelector('main'),rect=main.getBoundingClientRect(),cover=main.cloneNode(true);
+ const main=document.querySelector('main'),rect=main.uiRect(),cover=main.cloneNode(true);
  const layout=getComputedStyle(main);cover.style.display=layout.display;cover.style.flexDirection=layout.flexDirection;
  const header=main.querySelector('header'),headerCopy=cover.querySelector('header');if(header&&headerCopy){const style=getComputedStyle(header);for(const key of ['display','gridTemplateColumns','gap','paddingLeft','minHeight'])headerCopy.style[key]=style[key]}
  cover.removeAttribute('id');cover.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));cover.setAttribute('aria-hidden','true');cover.inert=true;
@@ -180,7 +188,7 @@ function revealPageTransition(){
  pageSlideAnimation=document.querySelector('main').animate([{transform:'translateY(8px)'},{transform:'translateY(0)'}],{duration:800,easing:'cubic-bezier(.2,.7,.2,1)'});
 }
 function hideNavigationTooltip(){const tooltip=$('navigationTooltip');if(tooltip)tooltip.hidden=true}
-function showNavigationTooltip(button){const tooltip=$('navigationTooltip'),rect=button.getBoundingClientRect();tooltip.textContent=button.dataset.tooltip;tooltip.hidden=false;tooltip.style.left=(rect.right+12)+'px';tooltip.style.top=Math.max(8,Math.min(innerHeight-tooltip.offsetHeight-8,rect.top+(rect.height-tooltip.offsetHeight)/2))+'px'}
+function showNavigationTooltip(button){const tooltip=$('navigationTooltip'),rect=button.uiRect();tooltip.textContent=button.dataset.tooltip;tooltip.hidden=false;tooltip.style.left=(rect.right+12)+'px';tooltip.style.top=Math.max(8,Math.min(uiViewH()-tooltip.offsetHeight-8,rect.top+(rect.height-tooltip.offsetHeight)/2))+'px'}
 document.addEventListener('mouseover',e=>{const button=e.target.closest('#nav button[data-tooltip],#cloudAccountToggle[data-tooltip]');if(button)showNavigationTooltip(button);else hideNavigationTooltip()});
 document.addEventListener('focusin',e=>{const button=e.target.closest('#nav button[data-tooltip],#cloudAccountToggle[data-tooltip]');if(button)showNavigationTooltip(button);else hideNavigationTooltip()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')hideNavigationTooltip()});
@@ -1013,7 +1021,7 @@ async function submitCalibrationUser(form,action){
  }catch(error){if(form.isConnected)form.querySelector('[data-user-error]').textContent=Cloud.userManagementError(error)}
  finally{button.disabled=false}
 }
-function renderPage(){const showUserManagement=canManageUsers();if(page==='users'&&!showUserManagement)page='dashboard';const previousNavRect=$('nav').querySelector('button.active')?.getBoundingClientRect();document.body.dataset.page=page;closeRegistryFilter();let ms=months();if(!['report','dashboard','vendors','reminders','users','equipment','cleanroom'].includes(page)&&!ms.includes(month))month=ms.includes(today().slice(0,7))?today().slice(0,7):ms.at(-1)||'';if(filterMemoryMonth!==month){saveMonthlyFilters();loadMonthlyFilters()}$('nav').innerHTML=nav.map(([g,items])=>`<div class="navgroup"><label>${g}</label>${items.filter(([id])=>id!=='users'||showUserManagement).map(([id,t])=>`<button class="${page===id?'active':''} ${id==='registry'?'registry-nav-button':''}" aria-label="${esc(t)}" data-tooltip="${esc(t)}" ${page===id?'aria-current="page"':''} onclick="go('${id}')">${sidebarIcon(id)}<span class="sidebar-label">${t}</span>${id==='registry'&&hasMissingExternalVendor()?`<span class="registry-warning-badge" role="img" aria-label="${esc(missingExternalVendorNotice())}" title="${esc(missingExternalVendorNotice())}">!!!</span>`:''}</button>`).join('')}</div>`).join('');updateSidebarIndicator(previousNavRect);$('title').textContent=nav.flatMap(n=>n[1]).find(n=>n[0]===page)[1];if(page==='registry'&&hasMissingRegistryData())$('title').insertAdjacentHTML('beforeend',titleWarning('本月外校設備未填寫廠商'));$('monthbox').innerHTML=page==='dashboard'?'':!['calendar','import','registry','report','external','internal','vendors','reminders','users','equipment','cleanroom'].includes(page)?`<select onchange="month=this.value;render()" ${ms.length?'':'disabled'}>${[...new Set([...ms,month])].filter(Boolean).sort().map(m=>`<option ${m===month?'selected':''}>${m}</option>`).join('')}</select>`:'';({dashboard:renderDashboard,calendar:renderCalendar,registry:renderRegistry,external:renderProgress,internal:renderProgress,vendors:renderVendorInfo,reminders:renderCalibrationReminders,users:renderUserManagement,equipment:renderEquipmentManagement,cleanroom:renderCleanroomPlans,report:renderReport,import:renderImport}[page])()}
+function renderPage(){const showUserManagement=canManageUsers();if(page==='users'&&!showUserManagement)page='dashboard';const previousNavRect=$('nav').querySelector('button.active')?.uiRect();document.body.dataset.page=page;closeRegistryFilter();let ms=months();if(!['report','dashboard','vendors','reminders','users','equipment','cleanroom'].includes(page)&&!ms.includes(month))month=ms.includes(today().slice(0,7))?today().slice(0,7):ms.at(-1)||'';if(filterMemoryMonth!==month){saveMonthlyFilters();loadMonthlyFilters()}$('nav').innerHTML=nav.map(([g,items])=>`<div class="navgroup"><label>${g}</label>${items.filter(([id])=>id!=='users'||showUserManagement).map(([id,t])=>`<button class="${page===id?'active':''} ${id==='registry'?'registry-nav-button':''}" aria-label="${esc(t)}" data-tooltip="${esc(t)}" ${page===id?'aria-current="page"':''} onclick="go('${id}')">${sidebarIcon(id)}<span class="sidebar-label">${t}</span>${id==='registry'&&hasMissingExternalVendor()?`<span class="registry-warning-badge" role="img" aria-label="${esc(missingExternalVendorNotice())}" title="${esc(missingExternalVendorNotice())}">!!!</span>`:''}</button>`).join('')}</div>`).join('');updateSidebarIndicator(previousNavRect);$('title').textContent=nav.flatMap(n=>n[1]).find(n=>n[0]===page)[1];if(page==='registry'&&hasMissingRegistryData())$('title').insertAdjacentHTML('beforeend',titleWarning('本月外校設備未填寫廠商'));$('monthbox').innerHTML=page==='dashboard'?'':!['calendar','import','registry','report','external','internal','vendors','reminders','users','equipment','cleanroom'].includes(page)?`<select onchange="month=this.value;render()" ${ms.length?'':'disabled'}>${[...new Set([...ms,month])].filter(Boolean).sort().map(m=>`<option ${m===month?'selected':''}>${m}</option>`).join('')}</select>`:'';({dashboard:renderDashboard,calendar:renderCalendar,registry:renderRegistry,external:renderProgress,internal:renderProgress,vendors:renderVendorInfo,reminders:renderCalibrationReminders,users:renderUserManagement,equipment:renderEquipmentManagement,cleanroom:renderCleanroomPlans,report:renderReport,import:renderImport}[page])()}
 // Fixed monthly tasks start in the month this feature is first enabled.
 function taiwanCalendarDay(date){
  const calendar=window.TAIWAN_OFFICE_CALENDAR,covered=!!calendar?.years.includes(Number(date.slice(0,4))),record=calendar?.days[date],weekday=new Date(date+'T12:00:00').getDay();
@@ -1220,7 +1228,7 @@ function renderCalendarContent(){let d=new Date(today()+'T12:00:00'),start=add(t
 }).join('')}</div>`}).join('')}</div></div>`}
 let calendarFrameObserver;
 function renderCalendar(){
- const oldFrame=document.querySelector('.calendar-focus-frame')?.getBoundingClientRect();
+ const oldFrame=document.querySelector('.calendar-focus-frame')?.uiRect();
  const position={x:window.scrollX,y:window.scrollY};
  const days=new Map([...document.querySelectorAll('.day[data-date]')].map(el=>[el.dataset.date,{top:el.scrollTop,left:el.scrollLeft}]));
  renderCalendarContent();
@@ -1233,12 +1241,12 @@ function renderCalendar(){
  if(cells.length){
   const frame=document.createElement('div');frame.className='calendar-focus-frame';frame.setAttribute('aria-hidden','true');calendar.append(frame);
   const place=()=>{
-   const first=cells[0].getBoundingClientRect(),last=cells.at(-1).getBoundingClientRect(),base=calendar.getBoundingClientRect();
+   const first=cells[0].uiRect(),last=cells.at(-1).uiRect(),base=calendar.uiRect();
    Object.assign(frame.style,{left:(first.left-base.left-calendar.clientLeft)+'px',top:(first.top-base.top-calendar.clientTop)+'px',width:(last.right-first.left)+'px',height:first.height+'px'});
   };
   place();
   if(oldFrame&&!reduceMotion){
-   const base=calendar.getBoundingClientRect();
+   const base=calendar.uiRect();
    frame.animate([{left:(oldFrame.left-base.left-calendar.clientLeft)+'px',top:(oldFrame.top-base.top-calendar.clientTop)+'px',width:oldFrame.width+'px',height:oldFrame.height+'px'},{left:frame.style.left,top:frame.style.top,width:frame.style.width,height:frame.style.height}],{duration:200,easing:'ease'});
   }
   calendarFrameObserver=new ResizeObserver(place);calendarFrameObserver.observe(calendar);
@@ -1255,12 +1263,12 @@ function toggleDetail(event){
  event.preventDefault();
  const details=event.currentTarget.parentElement,previous=detailAnimations.get(details);
  const opening=previous?!previous.opening:!details.open;
- const start=details.getBoundingClientRect().height;
+ const start=details.uiRect().height;
  if(previous){previous.animation.onfinish=null;previous.animation.cancel()}
  details.classList.toggle('is-closing',!opening);
  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){details.open=opening;details.classList.remove('is-closing');detailAnimations.delete(details);return}
  details.open=true;
- const end=opening?details.getBoundingClientRect().height:event.currentTarget.getBoundingClientRect().height+parseFloat(getComputedStyle(details).borderBottomWidth||0);
+ const end=opening?details.uiRect().height:event.currentTarget.uiRect().height+parseFloat(getComputedStyle(details).borderBottomWidth||0);
  details.style.overflow='hidden';
  const animation=details.animate([{height:start+'px'},{height:end+'px'}],{duration:200,easing:'ease'});
  detailAnimations.set(details,{animation,opening});
@@ -1352,9 +1360,9 @@ function openRegistryFilter(event,key){
  registryFilterMenu={key,values,selected,element};
  element.addEventListener('toggle',e=>{if(e.newState==='closed'&&registryFilterMenu?.element===element){registryFilterMenu=null;element.remove()}});
  document.body.append(element);element.showPopover();
- const rect=event.currentTarget.getBoundingClientRect(),bounds=element.getBoundingClientRect();
- element.style.left=Math.max(8,Math.min(rect.right-bounds.width,innerWidth-bounds.width-8))+'px';
- element.style.top=Math.max(8,Math.min(rect.bottom+6,innerHeight-bounds.height-8))+'px';
+ const rect=event.currentTarget.uiRect(),bounds=element.uiRect();
+ element.style.left=Math.max(8,Math.min(rect.right-bounds.width,uiViewW()-bounds.width-8))+'px';
+ element.style.top=Math.max(8,Math.min(rect.bottom+6,uiViewH()-bounds.height-8))+'px';
  updateRegistryFilterAll();element.querySelector('input[placeholder]').focus({preventScroll:true});
 }
 function updateRegistryFilterAll(){
@@ -1405,7 +1413,7 @@ function renderRegistry(){const exportButton=`<button type="button" class="regis
  if(pinName){
   const table=$('content').querySelector('.registry-pinned-name');
   const idHeader=table.tHead.rows[0].cells[0];
-  const positionName=()=>table.style.setProperty('--registry-id-width',idHeader.getBoundingClientRect().width+'px');
+  const positionName=()=>table.style.setProperty('--registry-id-width',idHeader.uiRect().width+'px');
   positionName();
   registryPinnedObserver=new ResizeObserver(positionName);
   registryPinnedObserver.observe(idHeader);
@@ -1539,7 +1547,7 @@ function toggleVendorProgress(event,summary){
  if(details._progressAnimation)details._progressAnimation.cancel();
  const expand=details._progressTarget===undefined?!details.open:!details._progressTarget;
  details._progressTarget=expand;
- const start=details.open?body.getBoundingClientRect().height:0;
+ const start=details.open?body.uiRect().height:0;
  details.open=true;
  const finish=()=>{details.open=expand;expand?externalProgressOpen.add(details.dataset.progressGroup):externalProgressOpen.delete(details.dataset.progressGroup);delete details._progressTarget;delete details._progressAnimation};
  if(matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return}
