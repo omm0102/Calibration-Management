@@ -730,9 +730,9 @@ body.app-shell .dashboard-progress-summary .dashboard-month-navigation>button{wi
  .dashboard-rebuilt .dashboard-progress-summary{grid-area:progress}
  .dashboard-rebuilt .dashboard-today{grid-area:today;display:flex;flex-direction:column}
  .dashboard-rebuilt .dashboard-today-calibration{grid-area:today-calibration}
- .dashboard-rebuilt .dashboard-follow-up{grid-area:follow-up}
+ .dashboard-rebuilt .dashboard-follow-up{grid-area:follow-up;display:flex;flex-direction:column}
  .dashboard-rebuilt .dashboard-late{grid-area:late}
- .dashboard-rebuilt .dashboard-today .dashboard-list{flex:1;max-height:none;min-height:0;align-content:start}
+ .dashboard-rebuilt :is(.dashboard-today,.dashboard-follow-up) .dashboard-list{flex:1;max-height:none;min-height:0;align-content:start}
 }
 @media(min-width:1101px){
  .dashboard-grid.dashboard-rebuilt{
