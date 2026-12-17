@@ -549,7 +549,7 @@ function renderCleanroomPlans(){
  const areaEditing=drafting&&cleanroomDraft.target==='area';
  const editing=drafting&&!areaEditing;
  const areaDeleting=areaEditing&&!!cleanroomDraft.areaDeleting;
- const areaDrawing=areaEditing&&!areaDeleting;
+ const areaDrawing=areaEditing&&!areaDeleting&&!!cleanroomDraft.areaDrawing;
  const areaType=selectedCleanroomAreaType;
  // Areas can span gaps between usable cells, including columns.
  const gridRows=areaEditing
@@ -602,7 +602,8 @@ function renderCleanroomPlans(){
      <button id="cleanroomDelete" type="button" aria-pressed="${deleting}">刪除</button>
     </div>`:''}
    ${areaEditing?`<label class="field">區域編號<input id="cleanroomAreaId" maxlength="40" value="${esc(cleanroomDraft.areaId??'')}"></label>
-    <div class="cleanroom-modes" role="group" aria-label="區域動作">
+    <div class="cleanroom-modes cleanroom-area-modes" role="group" aria-label="區域動作">
+     <button id="cleanroomAreaDraw" type="button" aria-pressed="${areaDrawing}">框選</button>
      <button id="cleanroomAreaDelete" type="button" aria-pressed="${areaDeleting}">刪除</button>
     </div>`:''}
    <button id="cleanroomSave" type="button" class="primary cleanroom-save">儲存</button>
@@ -637,7 +638,7 @@ function renderCleanroomPlans(){
  };
  const setTarget=target=>{
   if(!canEditCleanroom()||!drafting)return;
-  Object.assign(cleanroomDraft,{target,placing:false,moving:false,deleting:false,areaDeleting:false});
+  Object.assign(cleanroomDraft,{target,placing:false,moving:false,deleting:false,areaDeleting:false,areaDrawing:false});
   if(target==='area'&&selectedCleanroomAreaType==='none')selectedCleanroomAreaType=cleanroomAreaTypes[1][0];
   cleanroomTool=target==='area'?'area':'equipment';
   renderCleanroomPlans();
@@ -648,8 +649,16 @@ function renderCleanroomPlans(){
  const areaInputField=$('cleanroomAreaId');
  if(areaInputField)areaInputField.oninput=()=>{cleanroomDraft.areaId=areaInputField.value};
  const areaDeleteMode=$('cleanroomAreaDelete');
+ const areaDrawMode=$('cleanroomAreaDraw');
+ if(areaDrawMode)areaDrawMode.onclick=()=>{
+  cleanroomDraft.areaDrawing=!areaDrawing;
+  cleanroomDraft.areaDeleting=false;
+  renderCleanroomPlans();
+  $('cleanroomAreaDraw').focus();
+ };
  if(areaDeleteMode)areaDeleteMode.onclick=()=>{
   cleanroomDraft.areaDeleting=!areaDeleting;
+  cleanroomDraft.areaDrawing=false;
   renderCleanroomPlans();
   $('cleanroomAreaDelete').focus();
  };

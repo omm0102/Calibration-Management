@@ -959,7 +959,8 @@ body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-notice-list but
 /* Edit sidebar: three exclusive modes. Placing is dark, moving yellow, deleting red; the others stay plain. */
 .cleanroom-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .cleanroom-modes button{padding:8px 0}
-body.app-shell #cleanroomPlacementMode[aria-pressed="true"]{background:var(--color-primary);color:var(--color-surface);border-color:var(--color-primary)}
+.cleanroom-modes.cleanroom-area-modes{grid-template-columns:repeat(2,minmax(0,1fr))}
+body.app-shell :is(#cleanroomPlacementMode,#cleanroomAreaDraw)[aria-pressed="true"]{background:var(--color-primary);color:var(--color-surface);border-color:var(--color-primary)}
 body.app-shell #cleanroomMove[aria-pressed="true"]{background:var(--color-cleanroom-highlight);color:var(--color-manual);border-color:var(--color-cleanroom-highlight)}
 body.app-shell :is(#cleanroomDelete,#cleanroomAreaDelete)[aria-pressed="true"]{background:var(--color-danger);color:white;border-color:var(--color-danger)}
 .cleanroom-tools .cleanroom-save{width:100%;margin-top:8px}
