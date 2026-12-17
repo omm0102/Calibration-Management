@@ -807,17 +807,38 @@ function renderCleanroomPlans(){
    y:(plan.gridOrigin[1]+area.y*plan.gridStep-plan.origin[1])/scaleY,
    width:area.width*plan.gridStep/scaleX,height:area.height*plan.gridStep/scaleY};
  }
+ function fitArea(area){
+  // Largest rectangle of plan cells inside a box that may reach past the plan.
+  const heights=Array(area.width).fill(0);let best=null;
+  for(let y=area.y;y<area.y+area.height;y++){
+   const runs=gridRows.get(y)||[];
+   for(let i=0;i<area.width;i++){const x=area.x+i;heights[i]=runs.some(([left,right])=>x>=left&&x<right)?heights[i]+1:0}
+   const stack=[];
+   for(let i=0;i<=area.width;i++){
+    const h=i<area.width?heights[i]:0;let start=i;
+    while(stack.length&&stack.at(-1)[1]>=h){
+     const [index,height]=stack.pop();
+     const width=i-index;
+     if(height&&(!best||width*height>best.width*best.height))best={x:area.x+index,y:y-height+1,width,height};
+     start=index;
+    }
+    stack.push([start,h]);
+   }
+  }
+  return best;
+ }
  function occupied(area){return !areaEditing&&items.some(item=>collides(storedArea(area),item))}
  function paintSelection(area){
   for(const [key,value] of Object.entries(area))selection.setAttribute(key,value);
-  selection.classList.toggle('is-invalid',!isInside(area)||occupied(area));
+  selection.classList.toggle('is-invalid',areaEditing?!fitArea(area):!isInside(area)||occupied(area));
   selection.setAttribute('visibility','visible');
  }
  function place(area){
   const id=placementId();
   if(areaEditing){
    if(!id){status.textContent='請先輸入區域編號';$('cleanroomAreaId').focus();return}
-   if(!isInside(area)){status.textContent='選取範圍須在平面圖內';return}
+   area=fitArea(area);
+   if(!area){status.textContent='選取範圍須包含平面圖';return}
    cleanroomDraft.areas.push({floor:plan.title,type:areaType,id,...area});
    renderCleanroomPlans();
    $('cleanroomAreaId').focus();
