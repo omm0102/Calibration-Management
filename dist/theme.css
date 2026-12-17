@@ -971,13 +971,13 @@ body.app-shell :is(#cleanroomDelete,#cleanroomAreaDelete)[aria-pressed="true"]{b
 .cleanroom-plan.is-panning .cleanroom-selection{visibility:hidden}
 
 .cleanroom-areas{pointer-events:none}
-.cleanroom-areas path{fill:none;stroke:var(--color-cleanroom-area);stroke-width:4px;stroke-linecap:square;vector-effect:non-scaling-stroke}
+.cleanroom-areas path{fill:none;stroke:var(--color-cleanroom-area);stroke-width:6px;stroke-linecap:square;vector-effect:non-scaling-stroke}
 .cleanroom-areas path.cleanroom-area-hit{stroke:transparent;stroke-width:14px}
 .cleanroom-areas.is-deleting .cleanroom-area-hit{pointer-events:stroke;cursor:pointer}
 .cleanroom-areas [data-delete-area]:is(:hover,:focus-visible) path:not(.cleanroom-area-hit){stroke:var(--color-cleanroom-highlight)}
 .cleanroom-areas [data-delete-area]:is(:hover,:focus-visible) text{fill:var(--color-cleanroom-highlight-text)}
 .cleanroom-areas [data-delete-area]:focus{outline:none}
-.cleanroom-areas text{fill:var(--color-cleanroom-area-text);stroke:#fff;stroke-width:.09;paint-order:stroke;text-anchor:end;font-weight:600}
+.cleanroom-areas text{fill:var(--color-cleanroom-area-text);stroke:#fff;stroke-width:.09;paint-order:stroke;text-anchor:end;font-weight:600;opacity:.6}
 /* Whole-page proportional scaling (see applyUiZoom in app.js): the page always fits the window and never scrolls. */
 :root{--app-h:calc(100dvh / var(--ui-zoom,1));--app-w:calc(100vw / var(--ui-zoom,1))}
 html{zoom:var(--ui-zoom,1)}

@@ -613,10 +613,10 @@ function renderCleanroomPlans(){
    <g transform="${transform}">${cleanroomMarkers(items,deleting,scaleX,scaleY,moving)}</g>
    <g class="cleanroom-areas${areaDeleting?' is-deleting':''}" transform="${gridTransform}">
     ${areaShapes.map(({id,path,label:{x,y,width,height}},index)=>{
-     const fontSize=Math.min(1.6,height*.68,width/(Math.max(1,[...id].length)*.75+.4));
+     const fontSize=Math.min(5,height*.6,width/(Math.max(1,[...id].length)*.75+.4));
      const deleteControl=areaDeleting?` data-delete-area="${index}" role="button" tabindex="0" aria-label="刪除區域 ${esc(id)}"`:'';
      const hit=areaDeleting?`<path class="cleanroom-area-hit" d="${path}"/>`:'';
-     return `<g${deleteControl}><title>${esc(id)}</title><path d="${path}"/>${hit}<text x="${x+width-.15}" y="${y+height-.12}" font-size="${fontSize}">${esc(id)}</text></g>`;
+     return `<g${deleteControl}><title>${esc(id)}</title><path d="${path}"/>${hit}<text x="${x+width-.5}" y="${y+height-.45}" font-size="${fontSize}">${esc(id)}</text></g>`;
     }).join('')}
    </g>
    ${canPlace||areaDrawing?`<g id="cleanroomGridLayer" transform="${gridTransform}" tabindex="0" role="button" aria-label="選取格子，使用方向鍵移動">

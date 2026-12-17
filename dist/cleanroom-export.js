@@ -35,14 +35,14 @@ async function planSvg(plan,areas,chosen,viewBox,kinds){
   }
   const markers=host.firstElementChild.outerHTML;
   const areaColor=token('--color-cleanroom-area'),areaText=token('--color-cleanroom-area-text');
-  // Area IDs are sized in grid cells like on screen, but never taller than 4% of the picture, so a zoomed-in area stays readable.
-  const maxLabel=Number(viewBox.split(' ')[3])*.04/plan.gridStep;
+  // Area IDs are sized in grid cells like on screen, but never taller than 6% of the picture, so a zoomed-in area stays readable.
+  const maxLabel=Number(viewBox.split(' ')[3])*.06/plan.gridStep;
   const areaMarkup=areas.map(area=>{
-   const picked=area.path===chosen.path,{label}=area,fontSize=Math.min(1.6,maxLabel,label.height*.68,label.width/(Math.max(1,[...area.id].length)*.75+.4));
+   const picked=area.path===chosen.path,{label}=area,fontSize=Math.min(5,maxLabel,label.height*.6,label.width/(Math.max(1,[...area.id].length)*.75+.4));
    // Group opacity tints the union once, so overlapping boxes don't look darker.
    const fill=picked?`<g opacity=".08">${area.members.map(box=>`<rect x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}" fill="rgb(186,39,46)"/>`).join('')}</g>`:'';
-   return `${fill}<path d="${area.path}" fill="none" stroke="${areaColor}" stroke-width="${picked?7:4}" stroke-linecap="square" vector-effect="non-scaling-stroke"/>
-    <text x="${label.x+label.width-.15}" y="${label.y+label.height-.12}" font-size="${fontSize}" font-weight="600" text-anchor="end" fill="${areaText}" stroke="#ffffff" stroke-width=".09" paint-order="stroke" font-family="${xml(token('--font-ui'))}">${xml(area.id)}</text>`;
+   return `${fill}<path d="${area.path}" fill="none" stroke="${areaColor}" stroke-width="${picked?9:6}" stroke-linecap="square" vector-effect="non-scaling-stroke"/>
+    <text x="${label.x+label.width-.5}" y="${label.y+label.height-.45}" font-size="${fontSize}" font-weight="600" text-anchor="end" fill="${areaText}" stroke="#ffffff" stroke-width=".09" paint-order="stroke" opacity=".6" font-family="${xml(token('--font-ui'))}">${xml(area.id)}</text>`;
   }).join('');
   return `<svg xmlns="${SVG_NS}" viewBox="${viewBox}"><rect x="-100000" y="-100000" width="200000" height="200000" fill="#ffffff"/>
    <image href="${background}" width="${plan.imageWidth}" height="${plan.imageHeight}"/>${markers}
