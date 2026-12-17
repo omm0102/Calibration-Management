@@ -372,7 +372,8 @@ const cleanroomItemTypes=[['machine','機台'],['rack','料架'],['workbench','�
 const cleanroomMachineTypes=[
  ['lbt','LBT','var(--machine-lbt)'],['cleave','劈裂','var(--machine-cleave)'],['scribe','畫線','var(--machine-scribe)'],
  ['avi','AVI','var(--machine-avi)'],['probe','點測','var(--machine-probe)'],['sort','分選','var(--machine-sort)'],
- ['aoi','AOI','var(--machine-aoi)'],['atp','ATP','var(--machine-atp)']
+ ['aoi','AOI','var(--machine-aoi)'],['atp','ATP','var(--machine-atp)'],
+ ['aps','APS','var(--machine-aps)'],['adt','ADT','var(--machine-adt)'],['counter','counter','var(--machine-counter)'],['demount','下膜','var(--machine-demount)']
 ];
 const cleanroomOtherSwatches=[['rack','料架','var(--machine-rack)'],['workbench','工作桌','var(--machine-workbench)']];
 // [key, label, colour] used for both the marker fill and the legend.

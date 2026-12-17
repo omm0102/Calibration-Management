@@ -49,6 +49,10 @@ cleanroom-machines:          # 無塵室平面圖機台色塊與圖例（CSS tok
   分選: "#AD1457"
   AOI: "#00838F"
   ATP: "#37474F"
+  APS: "#3F51B5"
+  ADT: "#7CB342"
+  counter: "#039BE5"
+  下膜: "#BA68C8"
   料架: "#795548"
   工作桌: "#827717"
   area-line: "#BA272E"       # 區域紅框 6px
