@@ -960,9 +960,10 @@ body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-notice-list but
 .cleanroom-modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .cleanroom-modes button{padding:8px 0}
 .cleanroom-modes.cleanroom-area-modes{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cleanroom-modes.cleanroom-point-modes{grid-template-columns:repeat(3,minmax(0,1fr))}
 body.app-shell :is(#cleanroomPlacementMode,#cleanroomAreaDraw,#cleanroomPointPlace)[aria-pressed="true"]{background:var(--color-primary);color:var(--color-surface);border-color:var(--color-primary)}
 body.app-shell #cleanroomRotate[aria-pressed="true"]{background:var(--color-success);color:var(--color-surface);border-color:var(--color-success)}
-body.app-shell #cleanroomMove[aria-pressed="true"]{background:var(--color-cleanroom-highlight);color:var(--color-manual);border-color:var(--color-cleanroom-highlight)}
+body.app-shell :is(#cleanroomMove,#cleanroomPointMove)[aria-pressed="true"]{background:var(--color-cleanroom-highlight);color:var(--color-manual);border-color:var(--color-cleanroom-highlight)}
 body.app-shell :is(#cleanroomDelete,#cleanroomAreaDelete,#cleanroomPointDelete)[aria-pressed="true"]{background:var(--color-danger);color:white;border-color:var(--color-danger)}
 .cleanroom-tools .cleanroom-save{width:100%;margin-top:8px}
 .cleanroom-toolbar .cleanroom-edit-start{align-self:end}
@@ -977,6 +978,10 @@ body.app-shell :is(#cleanroomDelete,#cleanroomAreaDelete,#cleanroomPointDelete)[
 .cleanroom-points rect{fill:var(--color-cleanroom-area)}
 .cleanroom-points text{fill:var(--color-cleanroom-area);stroke:#fff;stroke-width:.12;paint-order:stroke;dominant-baseline:central;font-weight:600}
 .cleanroom-points.is-deleting [data-delete-point]{pointer-events:all;cursor:pointer}
+.cleanroom-points.is-moving [data-move-point]{pointer-events:all;cursor:grab;touch-action:none}
+.cleanroom-points [data-move-point]:hover rect,.cleanroom-points .is-dragging rect{fill:var(--color-cleanroom-highlight)}
+.cleanroom-points .is-dragging{cursor:grabbing}
+.cleanroom-points .is-move-invalid rect{fill:var(--color-danger)}
 .cleanroom-points [data-delete-point]:is(:hover,:focus-visible) rect{fill:var(--color-cleanroom-highlight)}
 .cleanroom-points [data-delete-point]:is(:hover,:focus-visible) text{fill:var(--color-cleanroom-highlight-text)}
 .cleanroom-points [data-delete-point]:focus{outline:none}

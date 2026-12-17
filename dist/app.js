@@ -552,7 +552,8 @@ function renderCleanroomPlans(){
  const pointEditing=drafting&&cleanroomDraft.target==='point';
  const editing=drafting&&cleanroomDraft.target==='equipment';
  const pointDeleting=pointEditing&&!!cleanroomDraft.pointDeleting;
- const pointPlacing=pointEditing&&!pointDeleting&&!!cleanroomDraft.pointPlacing;
+ const pointMoving=pointEditing&&!pointDeleting&&!!cleanroomDraft.pointMoving;
+ const pointPlacing=pointEditing&&!pointDeleting&&!pointMoving&&!!cleanroomDraft.pointPlacing;
  const areaDeleting=areaEditing&&!!cleanroomDraft.areaDeleting;
  const areaDrawing=areaEditing&&!areaDeleting&&!!cleanroomDraft.areaDrawing;
  const areaType=selectedCleanroomAreaType;
@@ -620,8 +621,9 @@ function renderCleanroomPlans(){
      <button id="cleanroomAreaDelete" type="button" aria-pressed="${areaDeleting}">刪除</button>
     </div>`:''}
    ${pointEditing?`<label class="field">點位編號<input id="cleanroomPointId" maxlength="40" value="${esc(cleanroomDraft.pointId??'')}"></label>
-    <div class="cleanroom-modes cleanroom-area-modes" role="group" aria-label="點位動作">
+    <div class="cleanroom-modes cleanroom-point-modes" role="group" aria-label="點位動作">
      <button id="cleanroomPointPlace" type="button" aria-pressed="${pointPlacing}">放置</button>
+     <button id="cleanroomPointMove" type="button" aria-pressed="${pointMoving}">移動</button>
      <button id="cleanroomPointDelete" type="button" aria-pressed="${pointDeleting}">刪除</button>
     </div>`:''}
    <button id="cleanroomSave" type="button" class="primary cleanroom-save">儲存</button>
@@ -637,8 +639,8 @@ function renderCleanroomPlans(){
      return `<g${deleteControl}><title>${esc(id)}</title><path d="${path}"/>${hit}<text x="${x+width-.5}" y="${y+height-.45}" font-size="${fontSize}">${esc(id)}</text></g>`;
     }).join('')}
    </g>
-   <g class="cleanroom-points${pointDeleting?' is-deleting':''}" transform="${gridTransform}">
-    ${visiblePoints.map(({x,y,id},index)=>`<g${pointDeleting?` data-delete-point="${index}" role="button" tabindex="0" aria-label="刪除點位 ${esc(id)}"`:''}><title>${esc(id)}</title><rect x="${x}" y="${y}" width="1" height="1"/><text x="${x+1.3}" y="${y+.5}" font-size="2.4">${esc(id)}</text></g>`).join('')}
+   <g class="cleanroom-points${pointDeleting?' is-deleting':''}${pointMoving?' is-moving':''}" transform="${gridTransform}">
+    ${visiblePoints.map(({x,y,id},index)=>`<g${pointDeleting?` data-delete-point="${index}" role="button" tabindex="0" aria-label="刪除點位 ${esc(id)}"`:pointMoving?` data-move-point="${index}" aria-label="移動點位 ${esc(id)}"`:''}><title>${esc(id)}</title><rect x="${x}" y="${y}" width="1" height="1"/><text x="${x+1.3}" y="${y+.5}" font-size="2.4">${esc(id)}</text></g>`).join('')}
    </g>
    ${canPlace||areaDrawing||pointPlacing?`<g id="cleanroomGridLayer" transform="${gridTransform}" tabindex="0" role="button" aria-label="選取格子，使用方向鍵移動">
     ${[...gridRows].flatMap(([y,runs])=>runs.map(([left,right])=>`<rect class="cleanroom-cell" x="${left}" y="${y}" width="${right-left}" height="1" aria-hidden="true"/>`)).join('')}
@@ -659,7 +661,7 @@ function renderCleanroomPlans(){
  };
  const setTarget=target=>{
   if(!canEditCleanroom()||!drafting)return;
-  Object.assign(cleanroomDraft,{target,placing:false,moving:false,deleting:false,areaDeleting:false,areaDrawing:false,pointPlacing:false,pointDeleting:false});
+  Object.assign(cleanroomDraft,{target,placing:false,moving:false,deleting:false,areaDeleting:false,areaDrawing:false,pointPlacing:false,pointMoving:false,pointDeleting:false});
   if(target==='area'&&selectedCleanroomAreaType==='none')selectedCleanroomAreaType=cleanroomAreaTypes[1][0];
   // Points are always placed on the machine plan with the dust-monitoring areas.
   if(target==='point'){selectedCleanroomItemType='machine';selectedCleanroomAreaType='dust'}
@@ -670,11 +672,12 @@ function renderCleanroomPlans(){
  if($('cleanroomTargetPoint'))$('cleanroomTargetPoint').onclick=()=>setTarget('point');
  const pointInputField=$('cleanroomPointId');
  if(pointInputField)pointInputField.oninput=()=>{cleanroomDraft.pointId=pointInputField.value};
- for(const [id,flag,other] of [['cleanroomPointPlace','pointPlacing','pointDeleting'],['cleanroomPointDelete','pointDeleting','pointPlacing']]){
+ const pointModes={cleanroomPointPlace:['pointPlacing',pointPlacing],cleanroomPointMove:['pointMoving',pointMoving],cleanroomPointDelete:['pointDeleting',pointDeleting]};
+ for(const [id,[flag,on]] of Object.entries(pointModes)){
   if(!$(id))continue;
   $(id).onclick=()=>{
-   cleanroomDraft[flag]=!(flag==='pointPlacing'?pointPlacing:pointDeleting);
-   cleanroomDraft[other]=false;
+   for(const [other] of Object.values(pointModes))cleanroomDraft[other]=false;
+   cleanroomDraft[flag]=!on;
    renderCleanroomPlans();
    $(id).focus();
   };
@@ -778,6 +781,46 @@ function renderCleanroomPlans(){
   renderCleanroomPlans();
   $('cleanroomRotate').focus();
  };
+ if(pointMoving){
+  // Drag a point onto another plan cell; it snaps to the cell under the pointer and lands on release.
+  const cellAt=event=>{
+   const point=new DOMPoint(event.clientX,event.clientY).matrixTransform(map.getScreenCTM().inverse());
+   return {x:Math.floor((point.x-plan.gridOrigin[0])/plan.gridStep),y:Math.floor((point.y-plan.gridOrigin[1])/plan.gridStep)};
+  };
+  let drag=null;
+  const free=(cell,point)=>isInside({...cell,width:1,height:1})&&!visiblePoints.some(other=>other!==point&&other.x===cell.x&&other.y===cell.y);
+  map.onpointerdown=event=>{
+   const marker=event.target.closest('[data-move-point]');
+   if(!marker||event.button!==0||!event.isPrimary||!canEditCleanroom())return;
+   const point=visiblePoints[Number(marker.dataset.movePoint)];
+   if(!point)return;
+   event.stopPropagation();
+   event.preventDefault();
+   drag={id:event.pointerId,point,marker,cell:{x:point.x,y:point.y}};
+   marker.classList.add('is-dragging');
+   map.setPointerCapture(event.pointerId);
+  };
+  map.onpointermove=event=>{
+   if(drag?.id!==event.pointerId)return;
+   const cell=cellAt(event);
+   if(cell.x===drag.cell.x&&cell.y===drag.cell.y)return;
+   drag.cell=cell;
+   drag.marker.setAttribute('transform',`translate(${cell.x-drag.point.x} ${cell.y-drag.point.y})`);
+   drag.marker.classList.toggle('is-move-invalid',!free(cell,drag.point));
+  };
+  map.onpointerup=event=>{
+   if(drag?.id!==event.pointerId)return;
+   const {point,cell}=drag;drag=null;
+   if(cell.x===point.x&&cell.y===point.y){renderCleanroomPlans();return}
+   if(!free(cell,point)){toast('這個位置超出平面圖或已有點位，已放回原位');renderCleanroomPlans();return}
+   const draftIndex=cleanroomDraft.points.indexOf(point);
+   if(draftIndex>=0)cleanroomDraft.points.splice(draftIndex,1);
+   else cleanroomDraft.removedPoints.add(cleanroomPointKey(point));
+   cleanroomDraft.points.push({...point,...cell});
+   renderCleanroomPlans();
+  };
+  map.onpointercancel=event=>{if(drag?.id===event.pointerId){drag=null;renderCleanroomPlans()}};
+ }
  if(moving){
   // Drag a marker with the left button; it snaps to whole grid cells and is placed on release.
   const toGrid=event=>{
