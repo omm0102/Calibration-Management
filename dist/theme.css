@@ -956,15 +956,12 @@ body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-notice-list but
 .cleanroom-marker.is-dragging rect{stroke:var(--color-cleanroom-highlight);stroke-width:3px;vector-effect:non-scaling-stroke}
 .cleanroom-marker.is-move-invalid rect{fill:var(--color-danger);stroke:var(--color-danger)}
 .cleanroom-marker[data-delete-item]:is(:hover,:focus-visible) rect{fill:var(--color-danger)}
-/* Edit sidebar: exclusive modes. Placing is dark, moving yellow, rotating green, deleting red; the others stay plain. */
+/* Edit sidebar: exclusive modes. Placing is dark, moving yellow, deleting red; the others stay plain. Rotate is a separate on/off for the placing orientation (green when on). */
 .cleanroom-modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .cleanroom-modes button{padding:8px 0}
 .cleanroom-modes.cleanroom-area-modes{grid-template-columns:repeat(2,minmax(0,1fr))}
 body.app-shell :is(#cleanroomPlacementMode,#cleanroomAreaDraw,#cleanroomPointPlace)[aria-pressed="true"]{background:var(--color-primary);color:var(--color-surface);border-color:var(--color-primary)}
 body.app-shell #cleanroomRotate[aria-pressed="true"]{background:var(--color-success);color:var(--color-surface);border-color:var(--color-success)}
-.cleanroom-marker[data-rotate-item]{cursor:pointer}
-.cleanroom-marker[data-rotate-item]:is(:hover,:focus-visible) rect{stroke:var(--color-cleanroom-highlight);stroke-width:3px;vector-effect:non-scaling-stroke}
-.cleanroom-marker[data-rotate-item]:focus{outline:none}
 body.app-shell #cleanroomMove[aria-pressed="true"]{background:var(--color-cleanroom-highlight);color:var(--color-manual);border-color:var(--color-cleanroom-highlight)}
 body.app-shell :is(#cleanroomDelete,#cleanroomAreaDelete,#cleanroomPointDelete)[aria-pressed="true"]{background:var(--color-danger);color:white;border-color:var(--color-danger)}
 .cleanroom-tools .cleanroom-save{width:100%;margin-top:8px}

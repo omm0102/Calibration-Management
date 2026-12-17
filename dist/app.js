@@ -428,7 +428,7 @@ function cleanroomAreaShapes(areas){
 }
 // Labels are drawn at this fraction of the size that fills a typical block.
 const CLEANROOM_LABEL_SCALE=.85;
-function cleanroomMarkers(items,deleting,scaleX,scaleY,moving=false,shown=cleanroomItemShown,rotating=false){
+function cleanroomMarkers(items,deleting,scaleX,scaleY,moving=false,shown=cleanroomItemShown){
  // Every label on the floor uses one size, taken from the typical (median) block so a single
  // cramped block cannot shrink them all; a label too long for its own block is narrowed to fit (fitCleanroomLabels).
  const labelFit=item=>{
@@ -445,7 +445,7 @@ function cleanroomMarkers(items,deleting,scaleX,scaleY,moving=false,shown=cleanr
   const color=swatch?` style="--machine-color:${swatch[2]}"`:'';
   const textPosition=`translate(${item.x+width/2} ${item.y+height/2}) scale(${1/scaleX} ${1/scaleY})`;
   const deleteControl=deleting?` data-delete-item="${index}" role="button" tabindex="0" aria-label="刪除 ${esc(item.equipmentId)}"`:'';
-  const moveControl=moving?` data-move-item="${index}" aria-label="移動 ${esc(item.equipmentId)}"`:rotating?` data-rotate-item="${index}" role="button" tabindex="0" aria-label="旋轉 ${esc(item.equipmentId)}"`:'';
+  const moveControl=moving?` data-move-item="${index}" aria-label="移動 ${esc(item.equipmentId)}"`:'';
   return `<g class="cleanroom-marker" data-kind="${esc(item.type)}"${color}${deleteControl}${moveControl}><title>${esc(type)} · ${esc(item.equipmentId)}</title><rect x="${item.x+3}" y="${item.y+3}" width="${width-6}" height="${height-6}" rx="5"/><text transform="${textPosition}" style="font-size:${fontSize}px" data-fit-width="${((width-6)*scaleX*.88).toFixed(2)}">${esc(item.equipmentId)}</text></g>`;
  });
  return markers.join('');
@@ -569,14 +569,16 @@ function renderCleanroomPlans(){
   .filter(point=>point.floor===plan.title):[];
  const deleting=editing&&cleanroomDraft.deleting;
  const moving=editing&&!!cleanroomDraft.moving;
- const rotating=editing&&!!cleanroomDraft.rotating;
- const canPlace=editing&&!deleting&&!moving&&!rotating&&cleanroomDraft.placing;
+ // Rotate is an orientation for the next placements: it swaps the preset width and height.
+ const rotated=editing&&!!cleanroomDraft.rotated;
+ const canPlace=editing&&!deleting&&!moving&&cleanroomDraft.placing;
  const machine=selectedCleanroomItemType==='machine';
  const machineType=cleanroomDraft?.machineType??cleanroomMachineTypes[0][0];
  const sizeKey=machine?machineType:selectedCleanroomItemType;
  const savedSize=cleanroomDraft?.sizes?.[sizeKey]??db.settings.cleanroomSizes?.[sizeKey];
  const preset=validCleanroomSize(savedSize)?savedSize:null;
- const size=preset??{width:1,height:1};
+ const baseSize=preset??{width:1,height:1};
+ const size=rotated?{width:baseSize.height,height:baseSize.width}:baseSize;
  const equipmentId=()=>machine
   ? (/^\d+$/.test(cleanroomDraft.suffix)?cleanroomDraft.prefix.trim()+cleanroomDraft.suffix:'')
   : $('cleanroomEquipmentId').value.trim();
@@ -609,7 +611,7 @@ function renderCleanroomPlans(){
     <div class="cleanroom-modes" role="group" aria-label="編輯動作">
      <button id="cleanroomPlacementMode" type="button" aria-pressed="${canPlace}">放置</button>
      <button id="cleanroomMove" type="button" aria-pressed="${moving}">移動</button>
-     <button id="cleanroomRotate" type="button" aria-pressed="${rotating}">旋轉</button>
+     <button id="cleanroomRotate" type="button" aria-pressed="${rotated}">旋轉</button>
      <button id="cleanroomDelete" type="button" aria-pressed="${deleting}">刪除</button>
     </div>`:''}
    ${areaEditing?`<label class="field">區域編號<input id="cleanroomAreaId" maxlength="40" value="${esc(cleanroomDraft.areaId??'')}"></label>
@@ -624,9 +626,9 @@ function renderCleanroomPlans(){
     </div>`:''}
    <button id="cleanroomSave" type="button" class="primary cleanroom-save">儲存</button>
   </section>`:''}
-  <figure class="cleanroom-plan"><svg id="cleanroomMap" viewBox="${viewBox}" role="${canPlace||deleting||moving||rotating||areaEditing||pointEditing?'group':'img'}" aria-label="${plan.title} 平面外框">
+  <figure class="cleanroom-plan"><svg id="cleanroomMap" viewBox="${viewBox}" role="${canPlace||deleting||moving||areaEditing||pointEditing?'group':'img'}" aria-label="${plan.title} 平面外框">
    <image href="${plan.src}" width="${plan.imageWidth}" height="${plan.imageHeight}"/>
-   <g transform="${transform}">${cleanroomMarkers(items,deleting,scaleX,scaleY,moving,cleanroomItemShown,rotating)}</g>
+   <g transform="${transform}">${cleanroomMarkers(items,deleting,scaleX,scaleY,moving)}</g>
    <g class="cleanroom-areas${areaDeleting?' is-deleting':''}" transform="${gridTransform}">
     ${areaShapes.map(({id,path,label:{x,y,width,height}},index)=>{
      const fontSize=Math.min(5,height*.6,width/(Math.max(1,[...id].length)*.75+.4));
@@ -657,7 +659,7 @@ function renderCleanroomPlans(){
  };
  const setTarget=target=>{
   if(!canEditCleanroom()||!drafting)return;
-  Object.assign(cleanroomDraft,{target,placing:false,moving:false,rotating:false,deleting:false,areaDeleting:false,areaDrawing:false,pointPlacing:false,pointDeleting:false});
+  Object.assign(cleanroomDraft,{target,placing:false,moving:false,deleting:false,areaDeleting:false,areaDrawing:false,pointPlacing:false,pointDeleting:false});
   if(target==='area'&&selectedCleanroomAreaType==='none')selectedCleanroomAreaType=cleanroomAreaTypes[1][0];
   // Points are always placed on the machine plan with the dust-monitoring areas.
   if(target==='point'){selectedCleanroomItemType='machine';selectedCleanroomAreaType='dust'}
@@ -754,7 +756,6 @@ function renderCleanroomPlans(){
   cleanroomDraft??=startEquipmentDraft();
   cleanroomDraft.deleting=!deleting;
   cleanroomDraft.moving=false;
-  cleanroomDraft.rotating=false;
   cleanroomDraft.placing=false;
   renderCleanroomPlans();
   $('cleanroomDelete').focus();
@@ -765,7 +766,6 @@ function renderCleanroomPlans(){
   cleanroomTool='equipment';
   cleanroomDraft??=startEquipmentDraft();
   cleanroomDraft.moving=!moving;
-  cleanroomDraft.rotating=false;
   cleanroomDraft.deleting=false;
   cleanroomDraft.placing=false;
   renderCleanroomPlans();
@@ -774,40 +774,10 @@ function renderCleanroomPlans(){
  const rotateMode=$('cleanroomRotate');
  if(rotateMode)rotateMode.onclick=()=>{
   if(!canEditCleanroom()||!editing)return;
-  cleanroomDraft.rotating=!rotating;
-  cleanroomDraft.moving=false;
-  cleanroomDraft.deleting=false;
-  cleanroomDraft.placing=false;
+  cleanroomDraft.rotated=!rotated;
   renderCleanroomPlans();
   $('cleanroomRotate').focus();
  };
- if(rotating){
-  // Clicking a marker swaps its width and height around its centre, snapped to whole grid cells.
-  const rotateItem=target=>{
-   const marker=target.closest('[data-rotate-item]');
-   const item=marker&&items[Number(marker.dataset.rotateItem)];
-   if(!item||!canEditCleanroom())return;
-   const cellOf=(value,origin,scale,gridOrigin)=>Math.round((origin+value*scale-gridOrigin)/plan.gridStep);
-   const x=cellOf(item.x,plan.origin[0],scaleX,plan.gridOrigin[0]),y=cellOf(item.y,plan.origin[1],scaleY,plan.gridOrigin[1]);
-   const width=Math.max(1,Math.round((item.width??legacyCleanroomItemSize)*scaleX/plan.gridStep));
-   const height=Math.max(1,Math.round((item.height??legacyCleanroomItemSize)*scaleY/plan.gridStep));
-   if(width===height)return;
-   const area={x:x+Math.trunc((width-height)/2),y:y+Math.trunc((height-width)/2),width:height,height:width};
-   if(!isInside(area)||items.some(other=>other!==item&&collides(storedArea(area),other))){toast('旋轉後會超出平面圖或碰到其他物件');return}
-   const rotated={...item,...storedArea(area)};
-   const draftIndex=cleanroomDraft.added.indexOf(item);
-   if(draftIndex>=0)cleanroomDraft.added[draftIndex]=rotated;
-   else{cleanroomDraft.removed.add(cleanroomItemKey(item));cleanroomDraft.added.push(rotated)}
-   renderCleanroomPlans();
-   $('cleanroomRotate').focus();
-  };
-  map.onclick=event=>rotateItem(event.target);
-  map.onkeydown=event=>{
-   if(!event.target.closest('[data-rotate-item]')||!['Enter',' '].includes(event.key))return;
-   event.preventDefault();
-   rotateItem(event.target);
-  };
- }
  if(moving){
   // Drag a marker with the left button; it snaps to whole grid cells and is placed on release.
   const toGrid=event=>{
@@ -906,7 +876,6 @@ function renderCleanroomPlans(){
   if(!canEditCleanroom())return;
   cleanroomDraft.placing=!canPlace;
   cleanroomDraft.moving=false;
-  cleanroomDraft.rotating=false;
   cleanroomDraft.deleting=false;
   renderCleanroomPlans();
   if(input)$('cleanroomEquipmentId').value=input.value;
