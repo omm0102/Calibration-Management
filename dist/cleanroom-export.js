@@ -13,15 +13,15 @@ function floorAreas(plan,type){return (db.settings.cleanroomAreas??[]).filter(ar
 function areaTypeLabel(type){return cleanroomAreaTypes.find(([key])=>key===type)?.[1]??type}
 
 // The plan as a self-contained SVG (background embedded, colours and fonts written inline), for one viewBox.
-async function planSvg(plan,areas,chosen,viewBox){
+async function planSvg(plan,areas,chosen,viewBox,kinds){
  const scaleX=plan.span[0]/plan.width,scaleY=plan.span[1]/plan.height;
- const items=cleanroomItems().filter(item=>item.floor===plan.title&&!legacyCleanroomStructureTypes.has(item.type));
+ const items=cleanroomItems().filter(item=>item.floor===plan.title&&!legacyCleanroomStructureTypes.has(item.type)&&kinds.has(item.type));
  const background=await fetch(plan.src).then(r=>r.blob()).then(blob=>new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob)}));
  // Lay the markers out in a hidden copy of the page's own SVG, so labels get the same size and fitting as on screen.
  const host=document.createElementNS(SVG_NS,'svg');
  host.setAttribute('viewBox',viewBox);host.setAttribute('width','2000');host.setAttribute('height','2000');
  Object.assign(host.style,{position:'fixed',left:'-10000px',top:'0',visibility:'hidden'});
- host.innerHTML=`<g transform="translate(${plan.origin.join(' ')}) scale(${scaleX} ${scaleY})">${cleanroomMarkers(items,false,scaleX,scaleY)}</g>`;
+ host.innerHTML=`<g transform="translate(${plan.origin.join(' ')}) scale(${scaleX} ${scaleY})">${cleanroomMarkers(items,false,scaleX,scaleY,false,()=>true)}</g>`;
  document.body.append(host);
  try{
   fitCleanroomLabels(host);
@@ -69,8 +69,8 @@ async function renderPicture(svg,viewBox,title,legend){
  return {bytes:new Uint8Array(await blob.arrayBuffer()),width:canvas.width,height:canvas.height};
 }
 
-function legendFor(plan){
- const present=new Set(cleanroomItems().filter(item=>item.floor===plan.title).map(cleanroomSwatch).filter(Boolean));
+function legendFor(plan,kinds){
+ const present=new Set(cleanroomItems().filter(item=>item.floor===plan.title&&kinds.has(item.type)).map(cleanroomSwatch).filter(Boolean));
  return [...cleanroomMachineTypes,...cleanroomOtherSwatches].filter(swatch=>present.has(swatch)).map(([,label,color])=>[label,cssVar(color)]);
 }
 
@@ -96,24 +96,24 @@ async function buildWorkbook(sheets){
  return zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 }
 
-async function exportCleanroomArea(plan,area){
+async function exportCleanroomArea(plan,area,kinds){
  const floorTitle=`精科廠-${plan.title}`,typeLabel=areaTypeLabel(area.type),stamp=new Date().toLocaleString('zh-TW',{hour12:false});
- const areas=floorAreas(plan,area.type),legend=legendFor(plan);
+ const areas=floorAreas(plan,area.type),legend=legendFor(plan,kinds),kindText=cleanroomItemTypes.filter(([key])=>kinds.has(key)).map(([,label])=>label).join('、');
  const floorBox=cleanroomViewBox(plan,{x:0,y:0,zoom:1});
  const step=plan.gridStep,pad=Math.max(2,Math.min(area.width,area.height)*.15);
  const areaBox=[plan.gridOrigin[0]+(area.x-pad)*step,plan.gridOrigin[1]+(area.y-pad)*step,(area.width+pad*2)*step,(area.height+pad*2)*step].join(' ');
- const floorPicture=await renderPicture(await planSvg(plan,areas,area,floorBox),floorBox,`${floorTitle} 整層平面圖（${typeLabel} ${area.id}）`,legend);
- const areaPicture=await renderPicture(await planSvg(plan,areas,area,areaBox),areaBox,`${floorTitle} ${typeLabel} ${area.id}`,legend);
+ const floorPicture=await renderPicture(await planSvg(plan,areas,area,floorBox,kinds),floorBox,`${floorTitle} 整層平面圖（${typeLabel} ${area.id}）`,legend);
+ const areaPicture=await renderPicture(await planSvg(plan,areas,area,areaBox,kinds),areaBox,`${floorTitle} ${typeLabel} ${area.id}`,legend);
  const blob=await buildWorkbook([
-  {name:'整層平面圖',note:`${floorTitle}　整層平面圖　｜　標示區域：${typeLabel} ${area.id}　｜　匯出時間：${stamp}`,picture:floorPicture},
-  {name:`區域-${area.id}`,note:`${floorTitle}　${typeLabel} ${area.id}　｜　匯出時間：${stamp}`,picture:areaPicture}
+  {name:'整層平面圖',note:`${floorTitle}　整層平面圖　｜　標示區域：${typeLabel} ${area.id}　｜　項目：${kindText}　｜　匯出時間：${stamp}`,picture:floorPicture},
+  {name:`區域-${area.id}`,note:`${floorTitle}　${typeLabel} ${area.id}　｜　項目：${kindText}　｜　匯出時間：${stamp}`,picture:areaPicture}
  ]);
  const link=document.createElement('a');link.href=URL.createObjectURL(blob);
  link.download=`無塵室平面圖_${floorTitle}_${typeLabel}-${area.id}_${today()}.xlsx`.replace(/[\\/:*?"<>|]/g,'_');
  document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),10000);
 }
 
-// Dialog: pick the area type and the area on the current floor, then export.
+// Dialog: pick the area type, the area on the current floor and which item types to draw, then export.
 window.openCleanroomExport=function(){
  const plan=cleanroomPlans[selectedCleanroomPlan];
  const types=cleanroomAreaTypes.filter(([key])=>key!=='none'&&floorAreas(plan,key).length);
@@ -124,11 +124,14 @@ window.openCleanroomExport=function(){
    <label class="field">樓層<input value="精科廠-${esc(plan.title)}" disabled></label>
    <label class="field">區域類型<select id="cleanroomExportType">${types.map(([key,label])=>`<option value="${key}" ${key===initialType?'selected':''}>${label}</option>`).join('')}</select></label>
    <label class="field full">區域<select id="cleanroomExportArea">${areaOptions(initialType)}</select></label>
+   <div class="field full">匯出項目<div class="cleanroom-export-kinds">${cleanroomItemTypes.map(([key,label])=>`<label><input type="checkbox" name="cleanroomExportKind" value="${key}" ${key==='machine'?'checked':''}>${label}</label>`).join('')}</div></div>
   </div><p class="muted">Excel 會有兩個工作表：整層平面圖、所選區域的平面圖（皆為圖片）。</p>`,async()=>{
   const type=$('cleanroomExportType').value,area=floorAreas(plan,type)[Number($('cleanroomExportArea').value)];
   if(!area)return;
+  const kinds=new Set([...document.querySelectorAll('input[name=cleanroomExportKind]:checked')].map(input=>input.value));
+  if(!kinds.size){toast('請至少勾選一個匯出項目');return}
   const save=document.querySelector('#modal .modal-actions button.primary');if(save){save.disabled=true;save.textContent='匯出中…'}
-  try{await exportCleanroomArea(plan,area);closeModal();toast('平面圖 Excel 已匯出')}
+  try{await exportCleanroomArea(plan,area,kinds);closeModal();toast('平面圖 Excel 已匯出')}
   catch(error){toast('匯出失敗：'+error.message);if(save){save.disabled=false;save.textContent='匯出'}}
  },'匯出');
  $('cleanroomExportType').onchange=event=>{$('cleanroomExportArea').innerHTML=areaOptions(event.target.value)};
