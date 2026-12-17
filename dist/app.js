@@ -642,6 +642,7 @@ function renderCleanroomPlans(){
   <label class="field">機台/設備<select id="cleanroomItemType" ${areaEditing?'disabled':''}>${cleanroomItemTypes.map(([value,label])=>`<option value="${value}" ${value===selectedCleanroomItemType?'selected':''}>${label}</option>`).join('')}</select></label>
   <label class="field">區域<select id="cleanroomAreaType" ${(editing&&!deleting)||areaEditing?'disabled':''}>${cleanroomAreaTypes.map(([key,label])=>`<option value="${key}" ${areaType===key?'selected':''}>${label}</option>`).join('')}</select></label>
   <div class="cleanroom-toolbar-actions">
+   ${!editing&&!areaEditing?'<button id="cleanroomExport" type="button" class="cleanroom-export">匯出 Excel</button>':''}
    ${canEditCleanroom()?'<button id="cleanroomOpenSize" type="button">尺寸設定</button>':''}
    ${canEditCleanroom()?`<button id="cleanroomMove" type="button" aria-pressed="${moving}" ${areaEditing?"disabled":""}>${moving?"結束移動模式":"移動模式"}</button>`:""}
    ${canEditCleanroom()?`<button id="cleanroomDelete" type="button" class="danger" aria-pressed="${deleting}" ${areaEditing?'disabled':''}>${deleting?'結束刪除模式':'刪除模式'}</button>`:''}
@@ -680,6 +681,7 @@ function renderCleanroomPlans(){
    </g>`:''}
   </svg>${cleanroomLegend(items)}</figure>
  </div></div>`;
+ if($('cleanroomExport'))$('cleanroomExport').onclick=()=>openCleanroomExport();
  const select=$('cleanroomItemType'),status=$(areaEditing?'cleanroomAreaStatus':'cleanroomPlacementStatus'),map=$('cleanroomMap');
  const placementId=areaEditing?areaInput:equipmentId;
  bindCleanroomViewport(map,plan,view,()=>areaEditing||canPlace);

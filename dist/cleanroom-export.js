@@ -1,0 +1,136 @@
+/* Cleanroom floor-plan export: an XLSX with two picture sheets, the whole floor and one chosen area.
+   Uses the floor-plan state and helpers from app.js and JSZip from excel-lib.js. */
+(function(){
+'use strict';
+const SVG_NS='http://www.w3.org/2000/svg';
+const RENDER_LONG_SIDE=2400;          // picture pixels on its longest side (drawn at half size in Excel, so it stays sharp)
+const EMU_PER_PIXEL=9525;
+const xml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+const cssVar=value=>{const match=/^var\((--[\w-]+)\)$/.exec(String(value).trim());return match?getComputedStyle(document.documentElement).getPropertyValue(match[1]).trim():value};
+const token=name=>getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+function floorAreas(plan,type){return (db.settings.cleanroomAreas??[]).filter(area=>area.floor===plan.title&&area.type===type)}
+function areaTypeLabel(type){return cleanroomAreaTypes.find(([key])=>key===type)?.[1]??type}
+
+// The plan as a self-contained SVG (background embedded, colours and fonts written inline), for one viewBox.
+async function planSvg(plan,areas,chosen,viewBox){
+ const scaleX=plan.span[0]/plan.width,scaleY=plan.span[1]/plan.height;
+ const items=cleanroomItems().filter(item=>item.floor===plan.title&&!legacyCleanroomStructureTypes.has(item.type));
+ const background=await fetch(plan.src).then(r=>r.blob()).then(blob=>new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob)}));
+ // Lay the markers out in a hidden copy of the page's own SVG, so labels get the same size and fitting as on screen.
+ const host=document.createElementNS(SVG_NS,'svg');
+ host.setAttribute('viewBox',viewBox);host.setAttribute('width','2000');host.setAttribute('height','2000');
+ Object.assign(host.style,{position:'fixed',left:'-10000px',top:'0',visibility:'hidden'});
+ host.innerHTML=`<g transform="translate(${plan.origin.join(' ')}) scale(${scaleX} ${scaleY})">${cleanroomMarkers(items,false,scaleX,scaleY)}</g>`;
+ document.body.append(host);
+ try{
+  fitCleanroomLabels(host);
+  for(const marker of host.querySelectorAll('.cleanroom-marker')){
+   const rect=marker.querySelector('rect'),text=marker.querySelector('text');
+   rect.setAttribute('fill',getComputedStyle(rect).fill);
+   text.setAttribute('fill','#ffffff');text.setAttribute('text-anchor','middle');text.setAttribute('dominant-baseline','central');
+   text.setAttribute('font-family',token('--font-ui'));
+   marker.querySelector('title')?.remove();marker.removeAttribute('class');marker.removeAttribute('style');
+   text.removeAttribute('data-fit-width');text.removeAttribute('data-fitted');
+  }
+  const markers=host.firstElementChild.outerHTML;
+  const areaColor=token('--color-cleanroom-area'),areaText=token('--color-cleanroom-area-text');
+  // Area IDs are sized in grid cells like on screen, but never taller than 4% of the picture, so a zoomed-in area stays readable.
+  const maxLabel=Number(viewBox.split(' ')[3])*.04/plan.gridStep;
+  const areaMarkup=areas.map(area=>{
+   const picked=area===chosen,fontSize=Math.min(1.6,maxLabel,area.height*.68,area.width/(Math.max(1,[...area.id].length)*.75+.4));
+   return `<rect x="${area.x}" y="${area.y}" width="${area.width}" height="${area.height}" fill="${picked?'rgba(186,39,46,.08)':'none'}" stroke="${areaColor}" stroke-width="${picked?7:4}" vector-effect="non-scaling-stroke"/>
+    <text x="${area.x+area.width-.15}" y="${area.y+area.height-.12}" font-size="${fontSize}" font-weight="600" text-anchor="end" fill="${areaText}" stroke="#ffffff" stroke-width=".09" paint-order="stroke" font-family="${xml(token('--font-ui'))}">${xml(area.id)}</text>`;
+  }).join('');
+  return `<svg xmlns="${SVG_NS}" viewBox="${viewBox}"><rect x="-100000" y="-100000" width="200000" height="200000" fill="#ffffff"/>
+   <image href="${background}" width="${plan.imageWidth}" height="${plan.imageHeight}"/>${markers}
+   <g transform="translate(${plan.gridOrigin.join(' ')}) scale(${plan.gridStep})">${areaMarkup}</g></svg>`;
+ }finally{host.remove()}
+}
+
+// Draws the SVG onto a canvas with a title above and the colour legend below, and returns PNG bytes and size.
+async function renderPicture(svg,viewBox,title,legend){
+ const [,,width,height]=viewBox.split(' ').map(Number),scale=RENDER_LONG_SIDE/Math.max(width,height);
+ const planWidth=Math.round(width*scale),planHeight=Math.round(height*scale);
+ const image=new Image();
+ image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+ await image.decode();
+ const font=token('--font-ui'),pad=40,titleHeight=100,legendHeight=legend.length?90:0;
+ const canvas=document.createElement('canvas');
+ canvas.width=planWidth+pad*2;canvas.height=titleHeight+planHeight+legendHeight+pad;
+ const ctx=canvas.getContext('2d');
+ ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);
+ ctx.fillStyle=token('--color-text');ctx.font=`600 48px ${font}`;ctx.textBaseline='middle';ctx.fillText(title,pad,titleHeight/2+10);
+ ctx.drawImage(image,pad,titleHeight,planWidth,planHeight);
+ ctx.strokeStyle=token('--color-border');ctx.lineWidth=2;ctx.strokeRect(pad,titleHeight,planWidth,planHeight);
+ let x=pad;const y=titleHeight+planHeight+legendHeight/2+10;ctx.font=`32px ${font}`;
+ for(const [label,color] of legend){ctx.fillStyle=color;ctx.fillRect(x,y-16,32,32);ctx.fillStyle=token('--color-text');ctx.fillText(label,x+44,y);x+=44+ctx.measureText(label).width+48}
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+ return {bytes:new Uint8Array(await blob.arrayBuffer()),width:canvas.width,height:canvas.height};
+}
+
+function legendFor(plan){
+ const present=new Set(cleanroomItems().filter(item=>item.floor===plan.title).map(cleanroomSwatch).filter(Boolean));
+ return [...cleanroomMachineTypes,...cleanroomOtherSwatches].filter(swatch=>present.has(swatch)).map(([,label,color])=>[label,cssVar(color)]);
+}
+
+function sheetName(name){return name.replace(/[\[\]:*?\/\\]/g,'_').slice(0,31)}
+
+async function buildWorkbook(sheets){
+ const zip=new JSZip();
+ const NS='http://schemas.openxmlformats.org/spreadsheetml/2006/main',REL='http://schemas.openxmlformats.org/officeDocument/2006/relationships',PKG='http://schemas.openxmlformats.org/package/2006/relationships';
+ const T='application/vnd.openxmlformats-officedocument';
+ zip.file('[Content_Types].xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/xl/workbook.xml" ContentType="${T}.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${T}.spreadsheetml.styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="${T}.spreadsheetml.worksheet+xml"/><Override PartName="/xl/drawings/drawing${i+1}.xml" ContentType="${T}.drawing+xml"/>`).join('')}</Types>`);
+ zip.file('_rels/.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${PKG}"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
+ zip.file('xl/workbook.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="${NS}" xmlns:r="${REL}"><sheets>${sheets.map((sheet,i)=>`<sheet name="${xml(sheetName(sheet.name))}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`);
+ zip.file('xl/_rels/workbook.xml.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${PKG}">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${REL}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="${REL}/styles" Target="styles.xml"/></Relationships>`);
+ zip.file('xl/styles.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="${NS}"><fonts count="2"><font><sz val="12"/><name val="Microsoft JhengHei"/></font><font><b/><sz val="12"/><color rgb="FF6F7D90"/><name val="Microsoft JhengHei"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf/><xf fontId="1" applyFont="1"/></cellXfs></styleSheet>`);
+ sheets.forEach((sheet,i)=>{
+  const n=i+1,cx=Math.round(sheet.picture.width/2*EMU_PER_PIXEL),cy=Math.round(sheet.picture.height/2*EMU_PER_PIXEL);
+  zip.file(`xl/worksheets/sheet${n}.xml`,`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="${NS}" xmlns:r="${REL}"><sheetViews><sheetView workbookViewId="0" showGridLines="0"${i===0?' tabSelected="1"':''}/></sheetViews><sheetData><row r="1"><c r="A1" t="inlineStr" s="1"><is><t>${xml(sheet.note)}</t></is></c></row></sheetData><drawing r:id="rId1"/></worksheet>`);
+  zip.file(`xl/worksheets/_rels/sheet${n}.xml.rels`,`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${PKG}"><Relationship Id="rId1" Type="${REL}/drawing" Target="../drawings/drawing${n}.xml"/></Relationships>`);
+  zip.file(`xl/drawings/drawing${n}.xml`,`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="${REL}"><xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>2</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx="${cx}" cy="${cy}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="2" name="${xml(sheet.name)}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor></xdr:wsDr>`);
+  zip.file(`xl/drawings/_rels/drawing${n}.xml.rels`,`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${PKG}"><Relationship Id="rId1" Type="${REL}/image" Target="../media/image${n}.png"/></Relationships>`);
+  zip.file(`xl/media/image${n}.png`,sheet.picture.bytes);
+ });
+ return zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+
+async function exportCleanroomArea(plan,area){
+ const floorTitle=`精科廠-${plan.title}`,typeLabel=areaTypeLabel(area.type),stamp=new Date().toLocaleString('zh-TW',{hour12:false});
+ const areas=floorAreas(plan,area.type),legend=legendFor(plan);
+ const floorBox=cleanroomViewBox(plan,{x:0,y:0,zoom:1});
+ const step=plan.gridStep,pad=Math.max(2,Math.min(area.width,area.height)*.15);
+ const areaBox=[plan.gridOrigin[0]+(area.x-pad)*step,plan.gridOrigin[1]+(area.y-pad)*step,(area.width+pad*2)*step,(area.height+pad*2)*step].join(' ');
+ const floorPicture=await renderPicture(await planSvg(plan,areas,area,floorBox),floorBox,`${floorTitle} 整層平面圖（${typeLabel} ${area.id}）`,legend);
+ const areaPicture=await renderPicture(await planSvg(plan,areas,area,areaBox),areaBox,`${floorTitle} ${typeLabel} ${area.id}`,legend);
+ const blob=await buildWorkbook([
+  {name:'整層平面圖',note:`${floorTitle}　整層平面圖　｜　標示區域：${typeLabel} ${area.id}　｜　匯出時間：${stamp}`,picture:floorPicture},
+  {name:`區域-${area.id}`,note:`${floorTitle}　${typeLabel} ${area.id}　｜　匯出時間：${stamp}`,picture:areaPicture}
+ ]);
+ const link=document.createElement('a');link.href=URL.createObjectURL(blob);
+ link.download=`無塵室平面圖_${floorTitle}_${typeLabel}-${area.id}_${today()}.xlsx`.replace(/[\\/:*?"<>|]/g,'_');
+ document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),10000);
+}
+
+// Dialog: pick the area type and the area on the current floor, then export.
+window.openCleanroomExport=function(){
+ const plan=cleanroomPlans[selectedCleanroomPlan];
+ const types=cleanroomAreaTypes.filter(([key])=>key!=='none'&&floorAreas(plan,key).length);
+ if(!types.length){toast(`精科廠-${plan.title} 尚未畫任何區域，請先在「區域」新增區域`);return}
+ const initialType=types.some(([key])=>key===selectedCleanroomAreaType)?selectedCleanroomAreaType:types[0][0];
+ const areaOptions=type=>floorAreas(plan,type).map((area,index)=>`<option value="${index}">${esc(area.id)}</option>`).join('');
+ modal('匯出平面圖 Excel',`<div class="formgrid">
+   <label class="field">樓層<input value="精科廠-${esc(plan.title)}" disabled></label>
+   <label class="field">區域類型<select id="cleanroomExportType">${types.map(([key,label])=>`<option value="${key}" ${key===initialType?'selected':''}>${label}</option>`).join('')}</select></label>
+   <label class="field full">區域<select id="cleanroomExportArea">${areaOptions(initialType)}</select></label>
+  </div><p class="muted">Excel 會有兩個工作表：整層平面圖、所選區域的平面圖（皆為圖片）。</p>`,async()=>{
+  const type=$('cleanroomExportType').value,area=floorAreas(plan,type)[Number($('cleanroomExportArea').value)];
+  if(!area)return;
+  const save=document.querySelector('#modal .modal-actions button.primary');if(save){save.disabled=true;save.textContent='匯出中…'}
+  try{await exportCleanroomArea(plan,area);closeModal();toast('平面圖 Excel 已匯出')}
+  catch(error){toast('匯出失敗：'+error.message);if(save){save.disabled=false;save.textContent='匯出'}}
+ },'匯出');
+ $('cleanroomExportType').onchange=event=>{$('cleanroomExportArea').innerHTML=areaOptions(event.target.value)};
+};
+})();
