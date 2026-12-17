@@ -169,23 +169,52 @@ function render(){
  if(page==='dashboard'&&previousPage!==page)animateDashboardEntrance();
  if(previousPage&&previousPage!==page&&page!=='report')revealPageTransition();
 }
-let pageTransitionCover=null,pageSlideAnimation=null;
-function clearPageTransition(){pageTransitionCover?.remove();pageTransitionCover=null}
+let pageTransitionCover=null,pageSlideAnimation=null,pageLoadTasks=[],pageTransitionToken=0;
+// While a newly opened page is still loading, a skeleton covers it; the page shows once everything it needs has arrived.
+const PAGE_SKELETON_MIN_MS=300,PAGE_SKELETON_MAX_MS=8000;
+function clearPageTransition(){pageTransitionToken++;pageTransitionCover?.remove();pageTransitionCover=null;pageLoadTasks=[];document.querySelector('main')?.removeAttribute('aria-busy')}
+// Keeps the skeleton up until an asynchronous load started by the page has settled.
+function trackPageLoad(promise){if(pageTransitionCover)pageLoadTasks.push(Promise.resolve(promise).catch(()=>{}));return promise}
+function pageSkeletonBody(target){
+ const sk=(cls,style='')=>`<i class="sk ${cls}"${style?` style="${style}"`:''}></i>`;
+ const lines=(count,widths=[92,78,86,64,88,72])=>Array.from({length:count},(_,i)=>sk('sk-line',`width:${widths[i%widths.length]}%`)).join('');
+ const toolbar=(controls,buttons)=>`<div class="sk-row">${sk('sk-ctl').repeat(controls)}<span class="sk-spacer"></span>${sk('sk-btn').repeat(buttons)}</div>`;
+ if(target==='dashboard')return `<div class="sk-dashboard">${Array.from({length:6},(_,i)=>`<div class="sk-card sk-dash-${i}">${sk('sk-heading')}${i===2?`<div class="sk-rings">${sk('sk-ring').repeat(3)}</div>`:lines(4)}</div>`).join('')}</div>`;
+ if(target==='calendar')return `${toolbar(1,2)}<div class="sk-card sk-calendar">${Array.from({length:35},()=>`<div>${sk('sk-daynum')}</div>`).join('')}</div>`;
+ if(target==='cleanroom')return `${toolbar(3,4)}<div class="sk-card sk-fill">${sk('sk-block')}</div>`;
+ if(target==='report')return `<div class="sk-report"><div class="sk-report-side">${sk('sk-ctl')}${lines(3,[80,72,76])}${sk('sk-block')}</div><div class="sk-card">${sk('sk-heading','width:40%;align-self:center')}<div class="sk-report-grid">${sk('sk-block').repeat(4)}</div></div></div>`;
+ if(target==='import')return `<div class="sk-card">${sk('sk-heading')}${sk('sk-block','height:220px')}${lines(2)}</div>`;
+ return `${toolbar(2,1)}<div class="sk-card sk-fill sk-table">${sk('sk-thead')}${lines(14)}</div>`;
+}
 function holdPageTransition(){
  clearPageTransition();pageSlideAnimation?.cancel();pageSlideAnimation=null;
- const main=document.querySelector('main'),rect=main.uiRect(),cover=main.cloneNode(true);
- const layout=getComputedStyle(main);cover.style.display=layout.display;cover.style.flexDirection=layout.flexDirection;
- const header=main.querySelector('header'),headerCopy=cover.querySelector('header');if(header&&headerCopy){const style=getComputedStyle(header);for(const key of ['display','gridTemplateColumns','gap','paddingLeft','minHeight'])headerCopy.style[key]=style[key]}
- cover.removeAttribute('id');cover.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));cover.setAttribute('aria-hidden','true');cover.inert=true;
- cover.className='page-transition-cover';
- Object.assign(cover.style,{position:'fixed',inset:'auto',left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px',margin:'0',overflow:'hidden',zIndex:'40',pointerEvents:'none',background:'var(--color-canvas)'});
- document.body.append(cover);pageTransitionCover=cover;
+ const main=document.querySelector('main'),rect=main.uiRect(),style=getComputedStyle(main);
+ const cover=document.createElement('div');cover.className='page-skeleton';cover.setAttribute('aria-hidden','true');cover.dataset.page=page;
+ Object.assign(cover.style,{left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px',padding:style.padding});
+ cover.innerHTML=`<div class="sk-head"><i class="sk sk-eyebrow"></i><i class="sk sk-title"></i></div>${pageSkeletonBody(page)}`;
+ cover.startedAt=performance.now();
+ document.body.append(cover);pageTransitionCover=cover;main.setAttribute('aria-busy','true');
+}
+// Images (including the floor plan drawn in SVG) and web fonts the new page uses.
+function pageAssetsReady(){
+ const content=$('content'),waits=[];
+ content.querySelectorAll('img').forEach(img=>{if(!img.complete)waits.push(new Promise(resolve=>{img.addEventListener('load',resolve,{once:true});img.addEventListener('error',resolve,{once:true})}))});
+ content.querySelectorAll('svg image').forEach(image=>{const href=image.getAttribute('href')||image.getAttribute('xlink:href');if(href){const img=new Image();img.src=new URL(href,location.href).href;waits.push(img.decode().catch(()=>{}))}});
+ if(document.fonts?.ready)waits.push(document.fonts.ready);
+ return Promise.all(waits);
 }
 function revealPageTransition(){
- if(!pageTransitionCover)return;
- clearPageTransition();
- if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
- pageSlideAnimation=document.querySelector('main').animate([{transform:'translateY(8px)'},{transform:'translateY(0)'}],{duration:800,easing:'cubic-bezier(.2,.7,.2,1)'});
+ const cover=pageTransitionCover;if(!cover)return;
+ const token=pageTransitionToken,wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+ const ready=Promise.all([pageAssetsReady(),...pageLoadTasks,wait(Math.max(0,PAGE_SKELETON_MIN_MS-(performance.now()-cover.startedAt)))]);
+ Promise.race([ready,wait(PAGE_SKELETON_MAX_MS)]).then(()=>{
+  if(token!==pageTransitionToken)return;
+  pageTransitionCover=null;pageLoadTasks=[];
+  const main=document.querySelector('main');main.removeAttribute('aria-busy');
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){cover.remove();return}
+  cover.classList.add('is-leaving');cover.addEventListener('transitionend',()=>cover.remove(),{once:true});setTimeout(()=>cover.remove(),500);
+  pageSlideAnimation=main.animate([{transform:'translateY(8px)'},{transform:'translateY(0)'}],{duration:800,easing:'cubic-bezier(.2,.7,.2,1)'});
+ });
 }
 function hideNavigationTooltip(){const tooltip=$('navigationTooltip');if(tooltip)tooltip.hidden=true}
 function showNavigationTooltip(button){const tooltip=$('navigationTooltip'),rect=button.uiRect();tooltip.textContent=button.dataset.tooltip;tooltip.hidden=false;tooltip.style.left=(rect.right+12)+'px';tooltip.style.top=Math.max(8,Math.min(uiViewH()-tooltip.offsetHeight-8,rect.top+(rect.height-tooltip.offsetHeight)/2))+'px'}
@@ -420,7 +449,7 @@ function cleanroomItemKey(item){
 }
 function cleanroomAreaKey(area){return JSON.stringify([area.floor,area.type,area.id,area.x,area.y,area.width,area.height])}
 // Labels are drawn at this fraction of the size that fills a typical block.
-const CLEANROOM_LABEL_SCALE=.75;
+const CLEANROOM_LABEL_SCALE=.85;
 function cleanroomMarkers(items,deleting,scaleX,scaleY,moving=false){
  // Every label on the floor uses one size, taken from the typical (median) block so a single
  // cramped block cannot shrink them all; a label that does not fit its own block is hidden.
@@ -955,7 +984,7 @@ function renderUserManagement(){
  content.innerHTML=`<section class="panel"><div class="toolbar"><h2>帳號與權限</h2><span class="spacer"></span><button id="addCalibrationUser" class="primary" type="button">新增使用者</button></div><p id="calibrationUsersStatus" role="status">載入帳號中…</p><div id="calibrationUsersTable" class="tablewrap"></div></section>`;
  const status=$('calibrationUsersStatus'),table=$('calibrationUsersTable'),add=$('addCalibrationUser');
  add.onclick=()=>editCalibrationAccount();
- Cloud.users().then(users=>{
+ trackPageLoad(Cloud.users()).then(users=>{
   if(!table.isConnected||!canManageUsers())return;
   status.textContent=users.length?'':'目前沒有帳號';
   if(!users.length)return;
