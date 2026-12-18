@@ -15,9 +15,9 @@ function floorAreas(plan,type){return cleanroomAreaShapes((db.settings.cleanroom
 function areaTypeLabel(type){return cleanroomAreaTypes.find(([key])=>key===type)?.[1]??type}
 
 // The plan as a self-contained SVG (background embedded, colours and fonts written inline), for one viewBox.
-async function planSvg(plan,areas,chosen,viewBox,kinds){
+async function planSvg(plan,areas,chosen,viewBox,kinds,within=null){
  const scaleX=plan.span[0]/plan.width,scaleY=plan.span[1]/plan.height;
- const items=cleanroomItems().filter(item=>item.floor===plan.title&&!legacyCleanroomStructureTypes.has(item.type)&&kinds.has(item.type));
+ const items=floorItems(plan,kinds,within);
  const background=await fetch(plan.src).then(r=>r.blob()).then(blob=>new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob)}));
  // Lay the markers out in a hidden copy of the page's own SVG, so labels get the same size and fitting as on screen.
  const host=document.createElementNS(SVG_NS,'svg');
@@ -77,8 +77,19 @@ async function renderPicture(svg,viewBox,title,legend){
  return {bytes:new Uint8Array(await blob.arrayBuffer()),width:canvas.width,height:canvas.height};
 }
 
-function legendFor(plan,kinds){
- const present=new Set(cleanroomItems().filter(item=>item.floor===plan.title&&kinds.has(item.type)).map(cleanroomSwatch).filter(Boolean));
+// Items on the floor of the chosen kinds; with an area, only those whose centre lies inside it.
+function floorItems(plan,kinds,within=null){
+ const scaleX=plan.span[0]/plan.width,scaleY=plan.span[1]/plan.height;
+ return cleanroomItems().filter(item=>item.floor===plan.title&&!legacyCleanroomStructureTypes.has(item.type)&&kinds.has(item.type)&&(!within||inArea(item)));
+ function inArea(item){
+  const cx=(plan.origin[0]+(item.x+(item.width??legacyCleanroomItemSize)/2)*scaleX-plan.gridOrigin[0])/plan.gridStep;
+  const cy=(plan.origin[1]+(item.y+(item.height??legacyCleanroomItemSize)/2)*scaleY-plan.gridOrigin[1])/plan.gridStep;
+  return within.members.some(box=>cx>=box.x&&cx<=box.x+box.width&&cy>=box.y&&cy<=box.y+box.height);
+ }
+}
+
+function legendFor(plan,kinds,within=null){
+ const present=new Set(floorItems(plan,kinds,within).map(cleanroomSwatch).filter(Boolean));
  return [...cleanroomMachineTypes,...cleanroomOtherSwatches].filter(swatch=>present.has(swatch)).map(([,label,color])=>[label,cssVar(color)]);
 }
 
@@ -105,12 +116,12 @@ async function buildWorkbook(sheets){
 }
 
 async function exportCleanroomArea(plan,area,kinds){
- const areas=floorAreas(plan,area.type),legend=legendFor(plan,kinds);
+ const areas=floorAreas(plan,area.type),legend=legendFor(plan,kinds),areaLegend=legendFor(plan,kinds,area);
  const floorBox=cleanroomViewBox(plan,{x:0,y:0,zoom:1});
- const step=plan.gridStep,pad=Math.max(2,Math.min(area.width,area.height)*.15);
+ const step=plan.gridStep,pad=1;
  const areaBox=[plan.gridOrigin[0]+(area.x-pad)*step,plan.gridOrigin[1]+(area.y-pad)*step,(area.width+pad*2)*step,(area.height+pad*2)*step].join(' ');
  const floorPicture=await renderPicture(await planSvg(plan,areas,area,floorBox,kinds),floorBox,`精科廠-${plan.title} 平面圖`,legend);
- const areaPicture=await renderPicture(await planSvg(plan,areas,area,areaBox,kinds),areaBox,`精科廠-${plan.title} ${area.id}`,legend);
+ const areaPicture=await renderPicture(await planSvg(plan,[area],area,areaBox,kinds,area),areaBox,`精科廠-${plan.title} ${area.id}`,areaLegend);
  const blob=await buildWorkbook([
   {name:`${plan.title} 平面圖`,picture:floorPicture},
   {name:area.id,picture:areaPicture}
