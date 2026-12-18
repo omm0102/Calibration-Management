@@ -991,7 +991,7 @@ body.app-shell :is(#cleanroomDelete,#cleanroomAreaDelete,#cleanroomPointDelete)[
 .cleanroom-areas [data-delete-area]:is(:hover,:focus-visible) path:not(.cleanroom-area-hit){stroke:var(--color-cleanroom-highlight)}
 .cleanroom-areas [data-delete-area]:is(:hover,:focus-visible) text{fill:var(--color-cleanroom-highlight-text)}
 .cleanroom-areas [data-delete-area]:focus{outline:none}
-.cleanroom-areas text{fill:var(--color-cleanroom-area-text);stroke:#fff;stroke-width:.09;paint-order:stroke;text-anchor:end;font-weight:600;opacity:.4}
+.cleanroom-areas text{fill:var(--color-cleanroom-area-text);stroke:#fff;stroke-width:.09;paint-order:stroke;text-anchor:end;font-weight:600;opacity:.7}
 /* Whole-page proportional scaling (see applyUiZoom in app.js): the page always fits the window and never scrolls. */
 :root{--app-h:calc(100dvh / var(--ui-zoom,1));--app-w:calc(100vw / var(--ui-zoom,1))}
 html{zoom:var(--ui-zoom,1)}
