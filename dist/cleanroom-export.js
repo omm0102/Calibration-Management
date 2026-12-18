@@ -56,22 +56,22 @@ async function planSvg(plan,areas,chosen,viewBox,kinds){
  }finally{host.remove()}
 }
 
-// Draws the SVG onto a canvas with a title above and the colour legend below, and returns PNG bytes and size.
-async function renderPicture(svg,viewBox,title,legend){
+// Draws the SVG onto a canvas with the colour legend below (no title text), and returns PNG bytes and size.
+async function renderPicture(svg,viewBox,legend){
  const [,,width,height]=viewBox.split(' ').map(Number),scale=RENDER_LONG_SIDE/Math.max(width,height);
  const planWidth=Math.round(width*scale),planHeight=Math.round(height*scale);
  const image=new Image();
  image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
  await image.decode();
- const font=token('--font-ui'),pad=40,titleHeight=100,legendHeight=legend.length?90:0;
+ const font=token('--font-ui'),pad=40,titleHeight=pad,legendHeight=legend.length?90:0;
  const canvas=document.createElement('canvas');
  canvas.width=planWidth+pad*2;canvas.height=titleHeight+planHeight+legendHeight+pad;
  const ctx=canvas.getContext('2d');
  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);
- ctx.fillStyle=token('--color-text');ctx.font=`600 48px ${font}`;ctx.textBaseline='middle';ctx.fillText(title,pad,titleHeight/2+10);
+ ctx.textBaseline='middle';
  ctx.drawImage(image,pad,titleHeight,planWidth,planHeight);
  ctx.strokeStyle=token('--color-border');ctx.lineWidth=2;ctx.strokeRect(pad,titleHeight,planWidth,planHeight);
- let x=pad;const y=titleHeight+planHeight+legendHeight/2+10;ctx.font=`32px ${font}`;
+ let x=pad;const y=titleHeight+planHeight+legendHeight/2;ctx.font=`32px ${font}`;
  for(const [label,color] of legend){ctx.fillStyle=color;ctx.fillRect(x,y-16,32,32);ctx.fillStyle=token('--color-text');ctx.fillText(label,x+44,y);x+=44+ctx.measureText(label).width+48}
  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
  return {bytes:new Uint8Array(await blob.arrayBuffer()),width:canvas.width,height:canvas.height};
@@ -95,9 +95,9 @@ async function buildWorkbook(sheets){
  zip.file('xl/styles.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="${NS}"><fonts count="2"><font><sz val="12"/><name val="Microsoft JhengHei"/></font><font><b/><sz val="12"/><color rgb="FF6F7D90"/><name val="Microsoft JhengHei"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf/><xf fontId="1" applyFont="1"/></cellXfs></styleSheet>`);
  sheets.forEach((sheet,i)=>{
   const n=i+1,cx=Math.round(sheet.picture.width/2*EMU_PER_PIXEL),cy=Math.round(sheet.picture.height/2*EMU_PER_PIXEL);
-  zip.file(`xl/worksheets/sheet${n}.xml`,`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="${NS}" xmlns:r="${REL}"><sheetViews><sheetView workbookViewId="0" showGridLines="0"${i===0?' tabSelected="1"':''}/></sheetViews><sheetData><row r="1"><c r="A1" t="inlineStr" s="1"><is><t>${xml(sheet.note)}</t></is></c></row></sheetData><drawing r:id="rId1"/></worksheet>`);
+  zip.file(`xl/worksheets/sheet${n}.xml`,`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="${NS}" xmlns:r="${REL}"><sheetViews><sheetView workbookViewId="0" showGridLines="0"${i===0?' tabSelected="1"':''}/></sheetViews><sheetData/><drawing r:id="rId1"/></worksheet>`);
   zip.file(`xl/worksheets/_rels/sheet${n}.xml.rels`,`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${PKG}"><Relationship Id="rId1" Type="${REL}/drawing" Target="../drawings/drawing${n}.xml"/></Relationships>`);
-  zip.file(`xl/drawings/drawing${n}.xml`,`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="${REL}"><xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>2</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx="${cx}" cy="${cy}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="2" name="${xml(sheet.name)}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor></xdr:wsDr>`);
+  zip.file(`xl/drawings/drawing${n}.xml`,`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="${REL}"><xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>0</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx="${cx}" cy="${cy}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="2" name="${xml(sheet.name)}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor></xdr:wsDr>`);
   zip.file(`xl/drawings/_rels/drawing${n}.xml.rels`,`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${PKG}"><Relationship Id="rId1" Type="${REL}/image" Target="../media/image${n}.png"/></Relationships>`);
   zip.file(`xl/media/image${n}.png`,sheet.picture.bytes);
  });
@@ -105,19 +105,20 @@ async function buildWorkbook(sheets){
 }
 
 async function exportCleanroomArea(plan,area,kinds){
- const floorTitle=`精科廠-${plan.title}`,typeLabel=areaTypeLabel(area.type),stamp=new Date().toLocaleString('zh-TW',{hour12:false});
- const areas=floorAreas(plan,area.type),legend=legendFor(plan,kinds),kindText=cleanroomItemTypes.filter(([key])=>kinds.has(key)).map(([,label])=>label).join('、');
+ const areas=floorAreas(plan,area.type),legend=legendFor(plan,kinds);
  const floorBox=cleanroomViewBox(plan,{x:0,y:0,zoom:1});
  const step=plan.gridStep,pad=Math.max(2,Math.min(area.width,area.height)*.15);
  const areaBox=[plan.gridOrigin[0]+(area.x-pad)*step,plan.gridOrigin[1]+(area.y-pad)*step,(area.width+pad*2)*step,(area.height+pad*2)*step].join(' ');
- const floorPicture=await renderPicture(await planSvg(plan,areas,area,floorBox,kinds),floorBox,`${floorTitle} 整層平面圖（${typeLabel} ${area.id}）`,legend);
- const areaPicture=await renderPicture(await planSvg(plan,areas,area,areaBox,kinds),areaBox,`${floorTitle} ${typeLabel} ${area.id}`,legend);
+ const floorPicture=await renderPicture(await planSvg(plan,areas,area,floorBox,kinds),floorBox,legend);
+ const areaPicture=await renderPicture(await planSvg(plan,areas,area,areaBox,kinds),areaBox,legend);
  const blob=await buildWorkbook([
-  {name:'整層平面圖',note:`${floorTitle}　整層平面圖　｜　標示區域：${typeLabel} ${area.id}　｜　項目：${kindText}　｜　匯出時間：${stamp}`,picture:floorPicture},
-  {name:`區域-${area.id}`,note:`${floorTitle}　${typeLabel} ${area.id}　｜　項目：${kindText}　｜　匯出時間：${stamp}`,picture:areaPicture}
+  {name:'整層平面圖',picture:floorPicture},
+  {name:`區域-${area.id}`,picture:areaPicture}
  ]);
- download(blob,`無塵室平面圖_${floorTitle}_${typeLabel}-${area.id}_${today()}.xlsx`);
+ download(blob,`${area.id}_${fileStamp()}.xlsx`);
 }
+
+function fileStamp(){return today().replace(/-/g,'')}
 
 function download(blob,name){
  const link=document.createElement('a');link.href=URL.createObjectURL(blob);
@@ -127,13 +128,12 @@ function download(blob,name){
 
 // Whole floor only, drawn with the current area type (dust areas and points, or none).
 async function exportCleanroomFloor(plan,type,kinds){
- const floorTitle=`精科廠-${plan.title}`,stamp=new Date().toLocaleString('zh-TW',{hour12:false});
- const areas=type==='none'?[]:floorAreas(plan,type),legend=legendFor(plan,kinds),kindText=cleanroomItemTypes.filter(([key])=>kinds.has(key)).map(([,label])=>label).join('、');
- const typeText=type==='none'?'':`　｜　區域：${areaTypeLabel(type)}`;
+ const areas=type==='none'?[]:floorAreas(plan,type),legend=legendFor(plan,kinds);
  const floorBox=cleanroomViewBox(plan,{x:0,y:0,zoom:1});
- const picture=await renderPicture(await planSvg(plan,areas,{type,path:null},floorBox,kinds),floorBox,`${floorTitle} 整層平面圖${type==='none'?'':`（${areaTypeLabel(type)}）`}`,legend);
- const blob=await buildWorkbook([{name:'整層平面圖',note:`${floorTitle}　整層平面圖${typeText}　｜　項目：${kindText}　｜　匯出時間：${stamp}`,picture}]);
- download(blob,`無塵室平面圖_${floorTitle}${type==='none'?'':'_'+areaTypeLabel(type)}_${today()}.xlsx`);
+ const picture=await renderPicture(await planSvg(plan,areas,{type,path:null},floorBox,kinds),floorBox,legend);
+ const blob=await buildWorkbook([{name:'整層平面圖',picture}]);
+ const name=type==='dust'?'落塵監控':cleanroomItemTypes.filter(([key])=>kinds.has(key)).map(([,label])=>label).join('、');
+ download(blob,`${name}_${fileStamp()}.xlsx`);
 }
 
 // Export follows the plan on screen (floor, item type, area type). Grounding asks only which area;
