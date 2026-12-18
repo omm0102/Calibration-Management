@@ -1065,3 +1065,12 @@ button.is-busy>.busy-ring{position:absolute;left:50%;top:50%;width:20px;height:2
 button.is-busy>.busy-ring circle{fill:none;stroke:currentColor;stroke-width:2;stroke-dasharray:3.8 2.48}
 @keyframes busy-ring-spin{to{rotate:1turn}}
 @keyframes busy-ring-breathe{0%,100%{scale:1;opacity:1}50%{scale:.82;opacity:.55}}
+
+/* Toast: like a detached field status. Soft tinted box, status glyph before the text, square corners. */
+body.app-shell #toast{display:flex;align-items:flex-start;gap:8px;max-width:min(560px,calc(var(--app-w) - 48px));padding:12px 16px;border:1px solid;font-size:16px;line-height:24px;box-shadow:0 8px 24px var(--color-shadow);transform:translate(-50%,8px);transition:opacity .2s ease,transform .2s ease;overflow-wrap:anywhere}
+body.app-shell #toast.visible{transform:translate(-50%,0)}
+body.app-shell #toast .toast-icon{flex:none;width:20px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+body.app-shell #toast.toast-success{background:var(--color-success-soft);color:var(--color-success);border-color:color-mix(in srgb,var(--color-success) 35%,transparent)}
+body.app-shell #toast.toast-warning{background:var(--color-warning-soft);color:var(--color-warning-text);border-color:var(--color-warning-border)}
+body.app-shell #toast.toast-error{background:var(--color-danger-soft);color:var(--color-danger);border-color:color-mix(in srgb,var(--color-danger) 35%,transparent)}
+@media (prefers-reduced-motion:reduce){body.app-shell #toast{transition:opacity .2s ease;transform:translateX(-50%)}}

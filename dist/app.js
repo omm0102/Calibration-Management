@@ -94,7 +94,15 @@ function setButtonBusy(button,on){
  }
 }
 async function withButtonBusy(task,button=pressedButton){setButtonBusy(button,true);try{return await task()}finally{setButtonBusy(button,false)}}
-function persist(){if(window.Cloud)Cloud.persistData(db);else localStorage.setItem(KEY,JSON.stringify(db))}function save(){persist();render()}function toast(t){$('toast').textContent=t;$('toast').classList.add('visible');setTimeout(()=>$('toast').classList.remove('visible'),2500)}
+function persist(){if(window.Cloud)Cloud.persistData(db);else localStorage.setItem(KEY,JSON.stringify(db))}function save(){persist();render()}// Toast styled like a detached field status: tinted box, status glyph, then the message. The tone is read from the wording unless given.
+const TOAST_ICONS={
+ success:'<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/>',
+ warning:'<path d="M12 3.5 21.5 20h-19z"/><path d="M12 10v4.5M12 17.2v.3"/>',
+ error:'<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>'
+};
+function toastType(t){t=String(t);return /失敗|無法|錯誤|衝突|阻擋|重複/.test(t)?'error':/請|不可|不得|須|必填|超出|已有|已存在|沒有|尚未|僅供|需要|部分|已設定/.test(t)?'warning':'success'}
+let toastTimer=0;
+function toast(t,type=toastType(t)){const box=$('toast');box.className='toast-'+type;box.setAttribute('role',type==='error'?'alert':'status');box.innerHTML=`<svg class="toast-icon" viewBox="0 0 24 24" aria-hidden="true">${TOAST_ICONS[type]}</svg><span>${esc(t)}</span>`;void box.offsetWidth;box.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>box.classList.remove('visible'),2500)}
 const rows=()=>db.rows.filter(r=>r.month===month);const months=()=>[...new Set(db.rows.map(r=>r.month))].sort();const complete=r=>r.type==='內校'?!!r.p[2]:!!r.calibrationDate;const stages=r=>r.type==='內校'?['預計校驗日','收件確認','已完成']:r.type==='外校'?['報價單','請購單','外送單','設備確認','寄出／收件時間','校驗日期']:['報價單','請購單','遊校日期','校驗日期'];
 tab=db.settings.registryTab||tab;
 function canManageUsers(){return window.Cloud?.isAdmin()===true}
