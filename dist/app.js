@@ -655,7 +655,7 @@ function renderCleanroomPlans(){
   <figure class="cleanroom-plan"><svg id="cleanroomMap" viewBox="${viewBox}" role="${canPlace||deleting||moving||areaEditing||pointEditing?'group':'img'}" aria-label="${plan.title} 平面外框">
    <image href="${plan.src}" width="${plan.imageWidth}" height="${plan.imageHeight}"/>
    <g transform="${transform}">${cleanroomMarkers(items,deleting,scaleX,scaleY,moving)}</g>
-   <g class="cleanroom-areas${areaDeleting?' is-deleting':''}" transform="${gridTransform}">
+   <g class="cleanroom-areas${areaDeleting?' is-deleting':''}" data-area-type="${areaType}" transform="${gridTransform}">
     ${areaShapes.map(({id,path,label:{x,y,width,height}},index)=>{
      const fontSize=Math.min(5,height*.6,width/(Math.max(1,[...id].length)*.75+.4));
      const deleteControl=areaDeleting?` data-delete-area="${index}" role="button" tabindex="0" aria-label="刪除區域 ${esc(id)}"`:'';

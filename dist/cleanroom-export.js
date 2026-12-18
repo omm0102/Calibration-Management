@@ -42,7 +42,7 @@ async function planSvg(plan,areas,chosen,viewBox,kinds){
    // Group opacity tints the union once, so overlapping boxes don't look darker.
    const fill=picked?`<g opacity=".08">${area.members.map(box=>`<rect x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}" fill="rgb(186,39,46)"/>`).join('')}</g>`:'';
    return `${fill}<path d="${area.path}" fill="none" stroke="${areaColor}" stroke-width="${picked?9:6}" stroke-linecap="square" vector-effect="non-scaling-stroke"/>
-    <text x="${label.x+label.width-.5}" y="${label.y+label.height-.45}" font-size="${fontSize}" font-weight="600" text-anchor="end" fill="${areaText}" stroke="#ffffff" stroke-width=".09" paint-order="stroke" opacity=".7" font-family="${xml(token('--font-ui'))}">${xml(area.id)}</text>`;
+    <text x="${label.x+label.width-.5}" y="${label.y+label.height-.45}" font-size="${fontSize}" font-weight="600" text-anchor="end" fill="${areaText}" stroke="#ffffff" stroke-width=".09" paint-order="stroke" opacity="${area.type==='dust'?.9:.7}" font-family="${xml(token('--font-ui'))}">${xml(area.id)}</text>`;
   }).join('');
   // Dust points go with the dust-monitoring areas: a red cell with its ID to the right.
   const points=chosen.type==='dust'?(db.settings.cleanroomPoints??[]).filter(point=>point.floor===plan.title):[];
