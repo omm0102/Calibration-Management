@@ -4,7 +4,7 @@
 'use strict';
 const SVG_NS='http://www.w3.org/2000/svg';
 const RENDER_LONG_SIDE=2400;          // picture pixels on its longest side (drawn at half size in Excel, so it stays sharp)
-const EMU_PER_PIXEL=9525;
+const EMU_PER_PIXEL=9525,ROW_PIXELS=20,AREA_PICTURE_ROWS=35;
 const xml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 const cssVar=value=>{const match=/^var\((--[\w-]+)\)$/.exec(String(value).trim());return match?getComputedStyle(document.documentElement).getPropertyValue(match[1]).trim():value};
 const token=name=>getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -40,11 +40,11 @@ async function planSvg(plan,areas,chosen,viewBox,kinds,within=null){
   // Area IDs are sized in grid cells like on screen, but never taller than 6% of the picture, so a zoomed-in area stays readable.
   const maxLabel=Number(viewBox.split(' ')[3])*.06/plan.gridStep;
   const areaMarkup=areas.map(area=>{
-   const picked=area.path===chosen.path,{label}=area,fontSize=Math.min(5,maxLabel,label.height*.6,label.width/(Math.max(1,[...area.id].length)*.75+.4));
+   const picked=area.path===chosen.path,faded=chosen.path&&!picked,{label}=area,fontSize=Math.min(5,maxLabel,label.height*.6,label.width/(Math.max(1,[...area.id].length)*.75+.4));
    // Group opacity tints the union once, so overlapping boxes don't look darker.
    const fill=picked?`<g opacity=".08">${area.members.map(box=>`<rect x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}" fill="rgb(186,39,46)"/>`).join('')}</g>`:'';
-   return `${fill}<path d="${area.path}" fill="none" stroke="${areaColor}" stroke-width="${picked?9:6}" stroke-linecap="square" vector-effect="non-scaling-stroke"/>
-    <text x="${label.x+label.width-.5}" y="${label.y+label.height-.45}" font-size="${fontSize}" font-weight="600" text-anchor="end" fill="${areaText}" stroke="#ffffff" stroke-width=".09" paint-order="stroke" opacity="${area.type==='dust'?.9:.7}" font-family="${xml(token('--font-ui'))}">${xml(area.id)}</text>`;
+   return `${fill}<path d="${area.path}" fill="none" stroke="${areaColor}" stroke-width="${picked?9:6}"${faded?' stroke-opacity=".3"':''} stroke-linecap="square" vector-effect="non-scaling-stroke"/>
+    <text x="${label.x+label.width-.5}" y="${label.y+label.height-.45}" font-size="${fontSize}" font-weight="600" text-anchor="end" fill="${areaText}" stroke="#ffffff" stroke-width=".09" paint-order="stroke" opacity="${faded?.3:area.type==='dust'?.9:.7}" font-family="${xml(token('--font-ui'))}">${xml(area.id)}</text>`;
   }).join('');
   // Dust points go with the dust-monitoring areas: a red cell with its ID to the right.
   const points=chosen.type==='dust'?(db.settings.cleanroomPoints??[]).filter(point=>point.floor===plan.title):[];
@@ -105,7 +105,9 @@ async function buildWorkbook(sheets){
  zip.file('xl/_rels/workbook.xml.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${PKG}">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${REL}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="${REL}/styles" Target="styles.xml"/></Relationships>`);
  zip.file('xl/styles.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="${NS}"><fonts count="2"><font><sz val="12"/><name val="Microsoft JhengHei"/></font><font><b/><sz val="12"/><color rgb="FF6F7D90"/><name val="Microsoft JhengHei"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf/><xf fontId="1" applyFont="1"/></cellXfs></styleSheet>`);
  sheets.forEach((sheet,i)=>{
-  const n=i+1,cx=Math.round(sheet.picture.width/2*EMU_PER_PIXEL),cy=Math.round(sheet.picture.height/2*EMU_PER_PIXEL);
+  // Pictures show at half size, or scaled to a given number of default rows (20px each).
+  const shown=sheet.rows?sheet.rows*ROW_PIXELS/sheet.picture.height:.5;
+  const n=i+1,cx=Math.round(sheet.picture.width*shown*EMU_PER_PIXEL),cy=Math.round(sheet.picture.height*shown*EMU_PER_PIXEL);
   zip.file(`xl/worksheets/sheet${n}.xml`,`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="${NS}" xmlns:r="${REL}"><sheetViews><sheetView workbookViewId="0" showGridLines="0"${i===0?' tabSelected="1"':''}/></sheetViews><sheetData/><drawing r:id="rId1"/></worksheet>`);
   zip.file(`xl/worksheets/_rels/sheet${n}.xml.rels`,`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${PKG}"><Relationship Id="rId1" Type="${REL}/drawing" Target="../drawings/drawing${n}.xml"/></Relationships>`);
   zip.file(`xl/drawings/drawing${n}.xml`,`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="${REL}"><xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>0</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx="${cx}" cy="${cy}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="2" name="${xml(sheet.name)}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor></xdr:wsDr>`);
@@ -124,7 +126,7 @@ async function exportCleanroomArea(plan,area,kinds){
  const areaPicture=await renderPicture(await planSvg(plan,[area],area,areaBox,kinds,area),areaBox,`精科廠-${plan.title} ${area.id}`,areaLegend);
  const blob=await buildWorkbook([
   {name:`${plan.title} 平面圖`,picture:floorPicture},
-  {name:area.id,picture:areaPicture}
+  {name:area.id,picture:areaPicture,rows:AREA_PICTURE_ROWS}
  ]);
  download(blob,`${area.id}_${fileStamp()}.xlsx`);
 }
