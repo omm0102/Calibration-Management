@@ -42,19 +42,19 @@ calendar-categories:
 
 cleanroom-machines:          # 無塵室平面圖機台色塊與圖例（CSS token：--machine-lbt 等）
   LBT: "#1565C0"
-  劈裂: "#00BFA5"
+  劈裂: "#827717"
   畫線: "#EF6C00"
-  AVI: "#6A1B9A"
+  AVI: "#37474F"
   點測: "#2E7D32"
-  分選: "#212121"
+  分選: "#A1887F"
   AOI: "#00838F"
-  ATP: "#37474F"
+  ATP: "#212121"
   APS: "#3F51B5"
   ADT: "#7CB342"
-  counter: "#039BE5"
+  counter: "#0288D1"
   下膜: "#BA68C8"
-  料架: "#795548"
-  工作桌: "#827717"
+  料架: "#5E35B1"
+  工作桌: "#00BFA5"
   area-line: "#BA272E"       # 區域紅框 6px
   hover-highlight: "#FFB300" # 移動／刪除模式滑過時
 
