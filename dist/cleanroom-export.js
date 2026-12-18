@@ -1,4 +1,4 @@
-/* Cleanroom floor-plan export: an XLSX with two picture sheets, the whole floor and one chosen area.
+/* Cleanroom floor-plan export: an XLSX of picture sheets, the whole floor and (for grounding) one chosen area.
    Uses the floor-plan state and helpers from app.js and JSZip from excel-lib.js. */
 (function(){
 'use strict';
@@ -9,7 +9,9 @@ const xml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;
 const cssVar=value=>{const match=/^var\((--[\w-]+)\)$/.exec(String(value).trim());return match?getComputedStyle(document.documentElement).getPropertyValue(match[1]).trim():value};
 const token=name=>getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
-function floorAreas(plan,type){return cleanroomAreaShapes((db.settings.cleanroomAreas??[]).filter(area=>area.floor===plan.title&&area.type===type))}
+// Areas of one type on a floor, merged per ID and sorted by ID in natural order (B01, B02 … B10).
+function floorAreas(plan,type){return cleanroomAreaShapes((db.settings.cleanroomAreas??[]).filter(area=>area.floor===plan.title&&area.type===type))
+ .sort((a,b)=>a.id.localeCompare(b.id,'zh-Hant',{numeric:true}))}
 function areaTypeLabel(type){return cleanroomAreaTypes.find(([key])=>key===type)?.[1]??type}
 
 // The plan as a self-contained SVG (background embedded, colours and fonts written inline), for one viewBox.
@@ -114,32 +116,45 @@ async function exportCleanroomArea(plan,area,kinds){
   {name:'整層平面圖',note:`${floorTitle}　整層平面圖　｜　標示區域：${typeLabel} ${area.id}　｜　項目：${kindText}　｜　匯出時間：${stamp}`,picture:floorPicture},
   {name:`區域-${area.id}`,note:`${floorTitle}　${typeLabel} ${area.id}　｜　項目：${kindText}　｜　匯出時間：${stamp}`,picture:areaPicture}
  ]);
+ download(blob,`無塵室平面圖_${floorTitle}_${typeLabel}-${area.id}_${today()}.xlsx`);
+}
+
+function download(blob,name){
  const link=document.createElement('a');link.href=URL.createObjectURL(blob);
- link.download=`無塵室平面圖_${floorTitle}_${typeLabel}-${area.id}_${today()}.xlsx`.replace(/[\\/:*?"<>|]/g,'_');
+ link.download=name.replace(/[\\/:*?"<>|]/g,'_');
  document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),10000);
 }
 
-// Dialog: pick the area type, the area on the current floor and which item types to draw, then export.
+// Whole floor only, drawn with the current area type (dust areas and points, or none).
+async function exportCleanroomFloor(plan,type,kinds){
+ const floorTitle=`精科廠-${plan.title}`,stamp=new Date().toLocaleString('zh-TW',{hour12:false});
+ const areas=type==='none'?[]:floorAreas(plan,type),legend=legendFor(plan,kinds),kindText=cleanroomItemTypes.filter(([key])=>kinds.has(key)).map(([,label])=>label).join('、');
+ const typeText=type==='none'?'':`　｜　區域：${areaTypeLabel(type)}`;
+ const floorBox=cleanroomViewBox(plan,{x:0,y:0,zoom:1});
+ const picture=await renderPicture(await planSvg(plan,areas,{type,path:null},floorBox,kinds),floorBox,`${floorTitle} 整層平面圖${type==='none'?'':`（${areaTypeLabel(type)}）`}`,legend);
+ const blob=await buildWorkbook([{name:'整層平面圖',note:`${floorTitle}　整層平面圖${typeText}　｜　項目：${kindText}　｜　匯出時間：${stamp}`,picture}]);
+ download(blob,`無塵室平面圖_${floorTitle}${type==='none'?'':'_'+areaTypeLabel(type)}_${today()}.xlsx`);
+}
+
+// Export follows the plan on screen (floor, item type, area type). Grounding asks only which area;
+// dust monitoring and no area export the whole floor straight away.
 window.openCleanroomExport=function(){
- const plan=cleanroomPlans[selectedCleanroomPlan];
- const types=cleanroomAreaTypes.filter(([key])=>key!=='none'&&floorAreas(plan,key).length);
- if(!types.length){toast(`精科廠-${plan.title} 尚未畫任何區域，請先在「區域」新增區域`);return}
- const initialType=types.some(([key])=>key===selectedCleanroomAreaType)?selectedCleanroomAreaType:types[0][0];
- const areaOptions=type=>floorAreas(plan,type).map((area,index)=>`<option value="${index}">${esc(area.id)}</option>`).join('');
- modal('匯出平面圖 Excel',`<div class="formgrid">
-   <label class="field">樓層<input value="精科廠-${esc(plan.title)}" disabled></label>
-   <label class="field">區域類型<select id="cleanroomExportType">${types.map(([key,label])=>`<option value="${key}" ${key===initialType?'selected':''}>${label}</option>`).join('')}</select></label>
-   <label class="field full">區域<select id="cleanroomExportArea">${areaOptions(initialType)}</select></label>
-   <div class="field full">匯出項目<div class="cleanroom-export-kinds">${cleanroomItemTypes.map(([key,label])=>`<label><input type="checkbox" name="cleanroomExportKind" value="${key}" ${key==='machine'?'checked':''}>${label}</label>`).join('')}</div></div>
-  </div><p class="muted">Excel 會有兩個工作表：整層平面圖、所選區域的平面圖（皆為圖片）。</p>`,async()=>{
-  const type=$('cleanroomExportType').value,area=floorAreas(plan,type)[Number($('cleanroomExportArea').value)];
+ const plan=cleanroomPlans[selectedCleanroomPlan],type=selectedCleanroomAreaType,kinds=new Set([selectedCleanroomItemType]);
+ if(type!=='grounding'){
+  withButtonBusy(async()=>{
+   try{await exportCleanroomFloor(plan,type,kinds);toast('平面圖 Excel 已匯出')}
+   catch(error){toast('匯出失敗：'+error.message)}
+  });
+  return;
+ }
+ const areas=floorAreas(plan,type);
+ if(!areas.length){toast(`精科廠-${plan.title} 尚未畫任何${areaTypeLabel(type)}區域`);return}
+ modal('匯出平面圖 Excel',`<label class="field">區域<select id="cleanroomExportArea">${areas.map((area,index)=>`<option value="${index}">${esc(area.id)}</option>`).join('')}</select></label>`,async()=>{
+  const area=areas[Number($('cleanroomExportArea').value)];
   if(!area)return;
-  const kinds=new Set([...document.querySelectorAll('input[name=cleanroomExportKind]:checked')].map(input=>input.value));
-  if(!kinds.size){toast('請至少勾選一個匯出項目');return}
-  const save=document.querySelector('#modal .modal-actions button.primary');setButtonBusy(save,true)
+  const save=document.querySelector('#modal .modal-actions button.primary');setButtonBusy(save,true);
   try{await exportCleanroomArea(plan,area,kinds);closeModal();toast('平面圖 Excel 已匯出')}
   catch(error){toast('匯出失敗：'+error.message);setButtonBusy(save,false)}
  },'匯出');
- $('cleanroomExportType').onchange=event=>{$('cleanroomExportArea').innerHTML=areaOptions(event.target.value)};
 };
 })();

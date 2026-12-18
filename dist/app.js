@@ -580,6 +580,9 @@ function renderCleanroomPlans(){
  const pointPlacing=pointEditing&&!pointDeleting&&!pointMoving&&!!cleanroomDraft.pointPlacing;
  const areaDeleting=areaEditing&&!!cleanroomDraft.areaDeleting;
  const areaDrawing=areaEditing&&!areaDeleting&&!!cleanroomDraft.areaDrawing;
+ // Racks and workbenches are shown without areas: the area select is fixed to 無.
+ const areaLocked=['rack','workbench'].includes(selectedCleanroomItemType)&&!areaEditing&&!pointEditing;
+ if(areaLocked&&selectedCleanroomAreaType!=='none'){selectedCleanroomAreaType='none';cleanroomTool='equipment'}
  const areaType=selectedCleanroomAreaType;
  // Areas can span gaps between usable cells, including columns.
  const gridRows=areaEditing
@@ -613,7 +616,7 @@ function renderCleanroomPlans(){
  <div class="cleanroom-toolbar">
   <label class="field">廠區/樓層<select id="cleanroomFloor">${cleanroomPlans.map(({title},index)=>`<option value="${index}" ${index===selectedCleanroomPlan?'selected':''}>精科廠-${title}</option>`).join('')}</select></label>
   <label class="field">機台/設備<select id="cleanroomItemType" ${areaEditing||pointEditing?'disabled':''}>${cleanroomItemTypes.map(([value,label])=>`<option value="${value}" ${value===selectedCleanroomItemType?'selected':''}>${label}</option>`).join('')}</select></label>
-  <label class="field">區域<select id="cleanroomAreaType" ${editing||pointEditing?'disabled':''}>${cleanroomAreaTypes.map(([key,label])=>`<option value="${key}" ${areaType===key?'selected':''}>${label}</option>`).join('')}</select></label>
+  <label class="field">區域<select id="cleanroomAreaType" ${editing||pointEditing||areaLocked?'disabled':''}>${cleanroomAreaTypes.map(([key,label])=>`<option value="${key}" ${areaType===key?'selected':''}>${label}</option>`).join('')}</select></label>
   ${canEditCleanroom()&&!drafting?`<button id="cleanroomEdit" type="button" class="primary cleanroom-edit-start">編輯</button>`:''}
   <div class="cleanroom-toolbar-actions">
    ${!drafting?'<button id="cleanroomExport" type="button" class="cleanroom-export excel-export" title="匯出 Excel" aria-label="匯出 Excel">'+EXCEL_EXPORT_ICON+'</button>':''}
