@@ -166,7 +166,8 @@ window.Cloud=(()=>{
    }
    if(!validData(record.data))throw Error('INVALID_CALIBRATION_DATA');
    applyData(record.data);mode='ready';baseline=snapshot();openApp();markDailyRead();status('');
-  }catch(error){mode='error';status(friendly(error),true);gate('無法讀取雲端資料',`<p class="cloud-message">${esc(friendly(error))}</p><button class="primary" onclick="withButtonBusy(()=>Cloud.connect(true))">重新連線</button><button onclick="Cloud.signOut()">重新登入</button>`)}
+  // When the cloud data cannot be read (for example an expired sign-in), go straight back to the login screen without a notice.
+  }catch(error){mode='error';status('');await signOut(true)}
  }
  function applyData(data){
   const wasDashboard=document.body.dataset.page==='dashboard';
