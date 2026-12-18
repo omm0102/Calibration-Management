@@ -56,22 +56,22 @@ async function planSvg(plan,areas,chosen,viewBox,kinds){
  }finally{host.remove()}
 }
 
-// Draws the SVG onto a canvas with the colour legend below (no title text), and returns PNG bytes and size.
-async function renderPicture(svg,viewBox,legend){
+// Draws the SVG onto a canvas with a title above and the colour legend below, and returns PNG bytes and size.
+async function renderPicture(svg,viewBox,title,legend){
  const [,,width,height]=viewBox.split(' ').map(Number),scale=RENDER_LONG_SIDE/Math.max(width,height);
  const planWidth=Math.round(width*scale),planHeight=Math.round(height*scale);
  const image=new Image();
  image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
  await image.decode();
- const font=token('--font-ui'),pad=40,titleHeight=pad,legendHeight=legend.length?90:0;
+ const font=token('--font-ui'),pad=40,titleHeight=100,legendHeight=legend.length?90:0;
  const canvas=document.createElement('canvas');
  canvas.width=planWidth+pad*2;canvas.height=titleHeight+planHeight+legendHeight+pad;
  const ctx=canvas.getContext('2d');
  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);
- ctx.textBaseline='middle';
+ ctx.fillStyle=token('--color-text');ctx.font=`600 48px ${font}`;ctx.textBaseline='middle';ctx.fillText(title,pad,titleHeight/2+10);
  ctx.drawImage(image,pad,titleHeight,planWidth,planHeight);
  ctx.strokeStyle=token('--color-border');ctx.lineWidth=2;ctx.strokeRect(pad,titleHeight,planWidth,planHeight);
- let x=pad;const y=titleHeight+planHeight+legendHeight/2;ctx.font=`32px ${font}`;
+ let x=pad;const y=titleHeight+planHeight+legendHeight/2+10;ctx.font=`32px ${font}`;
  for(const [label,color] of legend){ctx.fillStyle=color;ctx.fillRect(x,y-16,32,32);ctx.fillStyle=token('--color-text');ctx.fillText(label,x+44,y);x+=44+ctx.measureText(label).width+48}
  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
  return {bytes:new Uint8Array(await blob.arrayBuffer()),width:canvas.width,height:canvas.height};
@@ -109,11 +109,11 @@ async function exportCleanroomArea(plan,area,kinds){
  const floorBox=cleanroomViewBox(plan,{x:0,y:0,zoom:1});
  const step=plan.gridStep,pad=Math.max(2,Math.min(area.width,area.height)*.15);
  const areaBox=[plan.gridOrigin[0]+(area.x-pad)*step,plan.gridOrigin[1]+(area.y-pad)*step,(area.width+pad*2)*step,(area.height+pad*2)*step].join(' ');
- const floorPicture=await renderPicture(await planSvg(plan,areas,area,floorBox,kinds),floorBox,legend);
- const areaPicture=await renderPicture(await planSvg(plan,areas,area,areaBox,kinds),areaBox,legend);
+ const floorPicture=await renderPicture(await planSvg(plan,areas,area,floorBox,kinds),floorBox,`精科廠-${plan.title} 平面圖`,legend);
+ const areaPicture=await renderPicture(await planSvg(plan,areas,area,areaBox,kinds),areaBox,`精科廠-${plan.title} ${area.id}`,legend);
  const blob=await buildWorkbook([
-  {name:'整層平面圖',picture:floorPicture},
-  {name:`區域-${area.id}`,picture:areaPicture}
+  {name:`${plan.title} 平面圖`,picture:floorPicture},
+  {name:area.id,picture:areaPicture}
  ]);
  download(blob,`${area.id}_${fileStamp()}.xlsx`);
 }
@@ -130,8 +130,8 @@ function download(blob,name){
 async function exportCleanroomFloor(plan,type,kinds){
  const areas=type==='none'?[]:floorAreas(plan,type),legend=legendFor(plan,kinds);
  const floorBox=cleanroomViewBox(plan,{x:0,y:0,zoom:1});
- const picture=await renderPicture(await planSvg(plan,areas,{type,path:null},floorBox,kinds),floorBox,legend);
- const blob=await buildWorkbook([{name:'整層平面圖',picture}]);
+ const picture=await renderPicture(await planSvg(plan,areas,{type,path:null},floorBox,kinds),floorBox,`精科廠-${plan.title} 平面圖`,legend);
+ const blob=await buildWorkbook([{name:`${plan.title} 平面圖`,picture}]);
  const name=type==='dust'?'落塵監控':cleanroomItemTypes.filter(([key])=>kinds.has(key)).map(([,label])=>label).join('、');
  download(blob,`${name}_${fileStamp()}.xlsx`);
 }
