@@ -136,9 +136,9 @@ window.openCleanroomExport=function(){
   if(!area)return;
   const kinds=new Set([...document.querySelectorAll('input[name=cleanroomExportKind]:checked')].map(input=>input.value));
   if(!kinds.size){toast('請至少勾選一個匯出項目');return}
-  const save=document.querySelector('#modal .modal-actions button.primary');if(save){save.disabled=true;save.textContent='匯出中…'}
+  const save=document.querySelector('#modal .modal-actions button.primary');setButtonBusy(save,true)
   try{await exportCleanroomArea(plan,area,kinds);closeModal();toast('平面圖 Excel 已匯出')}
-  catch(error){toast('匯出失敗：'+error.message);if(save){save.disabled=false;save.textContent='匯出'}}
+  catch(error){toast('匯出失敗：'+error.message);setButtonBusy(save,false)}
  },'匯出');
  $('cleanroomExportType').onchange=event=>{$('cleanroomExportArea').innerHTML=areaOptions(event.target.value)};
 };

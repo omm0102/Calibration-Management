@@ -78,6 +78,22 @@ function loadMonthlyFilters(){
  sortKey=state.registrySortKey;sortDir=state.registrySortDir;
  query=page==='registry'?(state.registrySearches[tab]||''):page==='internal'?(state.internalSearch||''):'';
 }
+// Busy buttons: while a click waits on loading, the label is hidden and a spinning broken ring takes its place (no waiting text).
+let pressedButton=null;
+document.addEventListener('click',event=>{pressedButton=event.target.closest?.('button')||null},true);
+function setButtonBusy(button,on){
+ if(!button)return;
+ if(on){
+  if(button.classList.contains('is-busy'))return;
+  button.dataset.busyHtml=button.innerHTML;button.dataset.busyDisabled=String(button.disabled);
+  button.innerHTML=`<span class="busy-label">${button.innerHTML}</span><svg class="busy-ring" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/></svg>`;
+  button.classList.add('is-busy');button.setAttribute('aria-busy','true');button.disabled=true;
+ }else if(button.classList.contains('is-busy')){
+  button.innerHTML=button.dataset.busyHtml;button.disabled=button.dataset.busyDisabled==='true';
+  button.classList.remove('is-busy');button.removeAttribute('aria-busy');delete button.dataset.busyHtml;delete button.dataset.busyDisabled;
+ }
+}
+async function withButtonBusy(task,button=pressedButton){setButtonBusy(button,true);try{return await task()}finally{setButtonBusy(button,false)}}
 function persist(){if(window.Cloud)Cloud.persistData(db);else localStorage.setItem(KEY,JSON.stringify(db))}function save(){persist();render()}function toast(t){$('toast').textContent=t;$('toast').classList.add('visible');setTimeout(()=>$('toast').classList.remove('visible'),2500)}
 const rows=()=>db.rows.filter(r=>r.month===month);const months=()=>[...new Set(db.rows.map(r=>r.month))].sort();const complete=r=>r.type==='內校'?!!r.p[2]:!!r.calibrationDate;const stages=r=>r.type==='內校'?['預計校驗日','收件確認','已完成']:r.type==='外校'?['報價單','請購單','外送單','設備確認','寄出／收件時間','校驗日期']:['報價單','請購單','遊校日期','校驗日期'];
 tab=db.settings.registryTab||tab;
@@ -1086,10 +1102,13 @@ function renderEquipmentManagement(){
 }
 function renderUserManagement(){
  const content=$('content');
- content.innerHTML=`<section class="panel"><div class="toolbar"><span class="spacer"></span><button id="addCalibrationUser" class="primary" type="button">新增使用者</button></div><p id="calibrationUsersStatus" role="status">載入帳號中…</p><div id="calibrationUsersTable" class="tablewrap"></div></section>`;
+ content.innerHTML=`<section class="panel"><div class="toolbar"><span class="spacer"></span><button id="addCalibrationUser" class="primary" type="button">新增使用者</button></div><p id="calibrationUsersStatus" role="status"></p><div id="calibrationUsersTable" class="tablewrap"></div></section>`;
  const status=$('calibrationUsersStatus'),table=$('calibrationUsersTable'),add=$('addCalibrationUser');
  add.onclick=()=>editCalibrationAccount();
- Cloud.users().then(users=>{
+ const loadingUsers=Cloud.users();
+ // The ring spins on the settings entry until the account list arrives.
+ queueMicrotask(()=>withButtonBusy(()=>loadingUsers.catch(()=>{}),document.querySelector('[data-settings-section="users"]')));
+ loadingUsers.then(users=>{
   if(!table.isConnected||!canManageUsers())return;
   status.textContent=users.length?'':'目前沒有帳號';
   if(!users.length)return;
@@ -1148,12 +1167,12 @@ function editCalibrationUser(user){
  form.onsubmit=event=>{event.preventDefault();$('modalSave').click()};
 }
 async function submitCalibrationUser(form,action){
- const button=$('modalSave');button.disabled=true;
+ const button=$('modalSave');setButtonBusy(button,true);
  try{
   await action();
   if(form.isConnected){closeModal();render();toast('已儲存')}
  }catch(error){if(form.isConnected)form.querySelector('[data-user-error]').textContent=Cloud.userManagementError(error)}
- finally{button.disabled=false}
+ finally{setButtonBusy(button,false)}
 }
 function renderPage(){const showUserManagement=canManageUsers();if(page==='settings'&&!showUserManagement)page='dashboard';document.body.dataset.page=page;closeRegistryFilter();let ms=months();if(!['report','dashboard','vendors','reminders','users','equipment','cleanroom','settings'].includes(page)&&!ms.includes(month))month=ms.includes(today().slice(0,7))?today().slice(0,7):ms.at(-1)||'';if(filterMemoryMonth!==month){saveMonthlyFilters();loadMonthlyFilters()}$('nav').innerHTML=nav.map(([g,items])=>`<div class="navgroup"><label>${g}</label>${items.filter(([id])=>id!=='settings'||showUserManagement).map(([id,t])=>`<button class="${page===id?'active':''} ${id==='registry'?'registry-nav-button':''}" aria-label="${esc(t)}" data-tooltip="${esc(t)}" ${page===id?'aria-current="page"':''} onclick="go('${id}')">${sidebarIcon(id)}<span class="sidebar-label">${t}</span>${id==='registry'&&hasMissingExternalVendor()?`<span class="registry-warning-badge" role="img" aria-label="${esc(missingExternalVendorNotice())}" title="${esc(missingExternalVendorNotice())}">!!!</span>`:''}</button>`).join('')}</div>`).join('');updateSidebarIndicator();$('title').textContent=nav.flatMap(n=>n[1]).find(n=>n[0]===page)[1];if(page==='registry'&&hasMissingRegistryData())$('title').insertAdjacentHTML('beforeend',titleWarning('本月外校設備未填寫廠商'));$('monthbox').innerHTML=page==='dashboard'?'':!['calendar','import','registry','report','external','internal','vendors','reminders','users','equipment','cleanroom','settings'].includes(page)?`<select onchange="month=this.value;render()" ${ms.length?'':'disabled'}>${[...new Set([...ms,month])].filter(Boolean).sort().map(m=>`<option ${m===month?'selected':''}>${m}</option>`).join('')}</select>`:'';({dashboard:renderDashboard,calendar:renderCalendar,registry:renderRegistry,external:renderProgress,internal:renderProgress,vendors:renderVendorInfo,reminders:renderCalibrationReminders,users:renderUserManagement,equipment:renderEquipmentManagement,cleanroom:renderCleanroomPlans,report:renderReport,import:renderImport,settings:renderSettings}[page])()}
 // Fixed monthly tasks start in the month this feature is first enabled.
@@ -1199,14 +1218,14 @@ function managedScheduleEvents(through){
 }
 async function changeManagedSchedule(action,id,fields,dialog,legacyId){
  const button=$('modalSave');
- if(button&&dialog)button.disabled=true;
+ if(button&&dialog)setButtonBusy(button,true);
  try{
   if(legacyId)await Cloud.convertSchedule(legacyId,id,fields);
   else await Cloud.changeSchedule(action,id,fields);
   if(dialog&&$('modal').firstElementChild===dialog)closeModal();
  }catch(error){
   toast(error.message==='REVISION_CONFLICT'?'共用資料已變更，請重新載入後再編輯':'行程更新失敗，請稍後再試');
-  if(button&&dialog)button.disabled=false;
+  if(button&&dialog)setButtonBusy(button,false);
   render();
  }
 }
@@ -1520,7 +1539,7 @@ function registryTableRows(vc=visibleCols()){
 let registryPinnedObserver;
 // One icon for every "export to Excel" button (registry and cleanroom plan).
 const EXCEL_EXPORT_ICON='<svg viewBox="0 0 32 32" width="27" height="27" aria-hidden="true"><path d="M13 5h15a2 2 0 0 1 2 2v18a2 2 0 0 1-2 2H13z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19 10h7m-7 6h7m-7 6h7" stroke="currentColor" stroke-width="2"/><path d="M2 5 18 2v28L2 27z" fill="currentColor"/><path d="m6 10 7 12m0-12L6 22" stroke="white" stroke-width="2.5"/></svg>';
-function renderRegistry(){const exportButton=`<button type="button" class="registry-export excel-export" aria-label="匯出 Excel" title="匯出 Excel" onclick="exportExcel()">${EXCEL_EXPORT_ICON}</button>`;const vc=visibleCols(),canEdit=!window.Cloud||Cloud.canWrite('registry');const pinName=tab!=='內校'&&vc[0]?.[0]==='id'&&vc[1]?.[0]==='name';$('content').innerHTML=`<div class="registry-workspace"><div class="tabs">${['內校','外校／遊校'].map(t=>`<button class="${tab===t?'active':''}" onclick="tab='${t}';render()">${t}_${rows().filter(r=>!inactiveEquipment(r)&&(t==='內校'?r.type==='內校':r.type!=='內校')).length}</button>`).join('')}</div><div class="toolbar">${registrySearch('清冊',exportButton)}${hasMissingExternalVendor()?`<span class="registry-vendor-warning" role="status">!!! ${esc(missingExternalVendorNotice())} !!!</span>`:''}<span class="spacer"></span>${canEdit?`<button class="primary" onclick="editEquipment()">＋ 新增設備</button>`:''}</div><div class="tablewrap"><table ${pinName?'class="registry-pinned-name"':''}><thead><tr>${vc.map(([k,t])=>`<th><div class="registry-column-head"><button type="button" class="registry-column-sort" onclick="sortDir=sortKey==='${k}'?-sortDir:1;sortKey='${k}';render()">${esc(t)} <span aria-hidden="true">${sortKey===k?(sortDir===1?'↑':'↓'):'↕'}</span></button>${REGISTRY_FILTER_FIELDS.has(k)?`<button type="button" class="registry-filter-trigger ${registryFilters[tab]?.[k]?'is-filtered':''}" aria-label="篩選${esc(t)}" aria-haspopup="dialog" onclick="openRegistryFilter(event,'${k}')"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h14l-5.5 6v5l-3-1.5V10z"/></svg></button>`:''}</div></th>`).join('')}${canEdit?'<th aria-label="操作"></th>':''}</tr></thead><tbody>${registryTableRows(vc)}</tbody></table></div></div>`
+function renderRegistry(){const exportButton=`<button type="button" class="registry-export excel-export" aria-label="匯出 Excel" title="匯出 Excel" onclick="withButtonBusy(exportExcel)">${EXCEL_EXPORT_ICON}</button>`;const vc=visibleCols(),canEdit=!window.Cloud||Cloud.canWrite('registry');const pinName=tab!=='內校'&&vc[0]?.[0]==='id'&&vc[1]?.[0]==='name';$('content').innerHTML=`<div class="registry-workspace"><div class="tabs">${['內校','外校／遊校'].map(t=>`<button class="${tab===t?'active':''}" onclick="tab='${t}';render()">${t}_${rows().filter(r=>!inactiveEquipment(r)&&(t==='內校'?r.type==='內校':r.type!=='內校')).length}</button>`).join('')}</div><div class="toolbar">${registrySearch('清冊',exportButton)}${hasMissingExternalVendor()?`<span class="registry-vendor-warning" role="status">!!! ${esc(missingExternalVendorNotice())} !!!</span>`:''}<span class="spacer"></span>${canEdit?`<button class="primary" onclick="editEquipment()">＋ 新增設備</button>`:''}</div><div class="tablewrap"><table ${pinName?'class="registry-pinned-name"':''}><thead><tr>${vc.map(([k,t])=>`<th><div class="registry-column-head"><button type="button" class="registry-column-sort" onclick="sortDir=sortKey==='${k}'?-sortDir:1;sortKey='${k}';render()">${esc(t)} <span aria-hidden="true">${sortKey===k?(sortDir===1?'↑':'↓'):'↕'}</span></button>${REGISTRY_FILTER_FIELDS.has(k)?`<button type="button" class="registry-filter-trigger ${registryFilters[tab]?.[k]?'is-filtered':''}" aria-label="篩選${esc(t)}" aria-haspopup="dialog" onclick="openRegistryFilter(event,'${k}')"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h14l-5.5 6v5l-3-1.5V10z"/></svg></button>`:''}</div></th>`).join('')}${canEdit?'<th aria-label="操作"></th>':''}</tr></thead><tbody>${registryTableRows(vc)}</tbody></table></div></div>`
  registryPinnedObserver?.disconnect();
  if(pinName){
   const table=$('content').querySelector('.registry-pinned-name');
@@ -1924,7 +1943,7 @@ function renderReport(){
  const reportDatabase=db;
  const previous=$('reportframe')?.contentWindow;
  try{if(previous&&typeof previous.appSaveDraftNow==='function')previous.appSaveDraftNow()}catch(error){if(error.name!=='SecurityError')throw error}
- $('content').innerHTML=`<iframe id="reportframe" class="report-workspace report-initializing" title="量測設備校驗管理月報" src="report.html?v=20261209-282"></iframe>`;
+ $('content').innerHTML=`<iframe id="reportframe" class="report-workspace report-initializing" title="量測設備校驗管理月報" src="report.html?v=20261218-394"></iframe>`;
  const frame=$('reportframe');let retried=false;
  const failed=error=>{
   if(!frame.isConnected)return;
@@ -2057,7 +2076,7 @@ function renderCleanroomSizeSettings(){
 }
 function renderImport(){
  ensureImportLinks();persist();
- $('content').innerHTML=`<div class="import-workspace"><div class="upload"><div class="import-upload-icon" aria-hidden="true"><svg viewBox="0 0 64 64" width="62" height="62" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M32 39V8M19 21 32 8l13 13M9 40v16h46V40"/></svg></div><button class="primary" onclick="document.getElementById('excelFile').click()">選擇 Excel 檔案</button><input id="excelFile" type="file" accept=".xlsx" hidden onchange="importExcel(this.files[0]);this.value=''"/></div><h2>匯入紀錄</h2><div class="tablewrap"><table><thead><tr><th>來源檔案</th><th>月份</th><th>設備數</th><th>匯入時間</th><th></th></tr></thead><tbody>${db.imports.map(i=>`<tr><td>${esc(i.file)}</td><td>${i.months.map(esc).join('、')}</td><td>${i.count}</td><td>${esc(i.at)}</td><td><button class="registry-delete" aria-label="刪除 ${esc(i.file)}" title="刪除" onclick="deleteImport('${i.id}')"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button></td></tr>`).join('')||'<tr><td colspan="5" class="muted">尚無匯入紀錄</td></tr>'}</tbody></table></div></div>`;
+ $('content').innerHTML=`<div class="import-workspace"><div class="upload"><div class="import-upload-icon" aria-hidden="true"><svg viewBox="0 0 64 64" width="62" height="62" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M32 39V8M19 21 32 8l13 13M9 40v16h46V40"/></svg></div><button class="primary" onclick="document.getElementById('excelFile').click()">選擇 Excel 檔案</button><input id="excelFile" type="file" accept=".xlsx" hidden onchange="const file=this.files[0];this.value='';withButtonBusy(()=>importExcel(file),this.previousElementSibling)"/></div><h2>匯入紀錄</h2><div class="tablewrap"><table><thead><tr><th>來源檔案</th><th>月份</th><th>設備數</th><th>匯入時間</th><th></th></tr></thead><tbody>${db.imports.map(i=>`<tr><td>${esc(i.file)}</td><td>${i.months.map(esc).join('、')}</td><td>${i.count}</td><td>${esc(i.at)}</td><td><button class="registry-delete" aria-label="刪除 ${esc(i.file)}" title="刪除" onclick="deleteImport('${i.id}')"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button></td></tr>`).join('')||'<tr><td colspan="5" class="muted">尚無匯入紀錄</td></tr>'}</tbody></table></div></div>`;
 }
 function parseDate(v){v=String(v||'').trim();if(/^\d+(\.\d+)?$/.test(v)&&+v>10000)return new Date(Date.UTC(1899,11,30)+Math.floor(+v)*86400000).toISOString().slice(0,10);let m=v.match(/^(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})/);if(!m)return '';let d=m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');return new Date(d+'T12:00:00').getDate()===+m[3]?d:''}
 function confirmIncompleteImport(issues,needsMonth){
@@ -2116,7 +2135,7 @@ function updateImportTargetHint(append){
  $('importTargetHint').textContent=!target?'請選擇歸入年月':count?`${target} 已有 ${count} 筆設備。本次只新增設備，保留原有清冊與進度；同月份重複編號會略過。`:'本次將新增設備至 '+target+'，保留其他月份資料。';
 }
 
-async function importExcel(file,options={}){if(!file)return;try{toast('正在檢查清冊…');let model=await Organizer.parse(await file.arrayBuffer(),{allowIncomplete:true}),incoming=[],seen=new Set(),issues=(model.warnings||[]).filter(w=>w.startsWith('缺少欄位'));for(let raw of model.all){let x=Object.fromEntries(Object.entries(raw).map(([k,v])=>[k,v.value]));let due=parseDate(x['有效日期']),id=String(x['量測/監控設備編號']||'').trim(),type=String(x['校驗方式']||'').trim();const missing=[];if(!due)missing.push('有效日期空白或格式錯誤');if(!id)missing.push('設備編號空白');if(!['內校','外校','遊校'].includes(type))missing.push('校驗方式空白或無法分類');if(!String(x['名稱']||'').trim())missing.push('設備名稱空白');if(missing.length)issues.push((id||'第 '+(incoming.length+1)+' 筆')+'：'+missing.join('、'));let m=due.slice(0,7),k=m+'|'+id;if(id&&seen.has(k))throw Error((m||'未指定月份')+' 設備編號重複：'+id);if(id)seen.add(k);incoming.push({key:uid(),month:m,id,name:x['名稱']||'',asset:x['資產編號']||'',unit:x['保管單位']||'',owner:x['保管人']||'',vendor:x['實驗室/廠商']||x['實驗室／廠商']||x['實驗室']||'',type,due,instrumentStatus:String(x['儀器狀態']??'').trim(),p:[],date:'',completed:'',mode:'收件',extra:x})}if(issues.length&&await confirmIncompleteImport(issues,false)===null)return;const targetMonth=await confirmImportTargetMonth(file,incoming,!!options.append);if(targetMonth===null)return;for(const row of incoming)row.month=targetMonth;const finalIds=new Set();for(const r of incoming)if(r.id){const idKey=r.month+'|'+r.id;if(finalIds.has(idKey))throw Error(r.month+' 設備編號重複：'+r.id);finalIds.add(idKey)}return await appendEquipmentImport(file,model,incoming,true)}catch(e){toast(e.message)}}
+async function importExcel(file,options={}){if(!file)return;try{let model=await Organizer.parse(await file.arrayBuffer(),{allowIncomplete:true}),incoming=[],seen=new Set(),issues=(model.warnings||[]).filter(w=>w.startsWith('缺少欄位'));for(let raw of model.all){let x=Object.fromEntries(Object.entries(raw).map(([k,v])=>[k,v.value]));let due=parseDate(x['有效日期']),id=String(x['量測/監控設備編號']||'').trim(),type=String(x['校驗方式']||'').trim();const missing=[];if(!due)missing.push('有效日期空白或格式錯誤');if(!id)missing.push('設備編號空白');if(!['內校','外校','遊校'].includes(type))missing.push('校驗方式空白或無法分類');if(!String(x['名稱']||'').trim())missing.push('設備名稱空白');if(missing.length)issues.push((id||'第 '+(incoming.length+1)+' 筆')+'：'+missing.join('、'));let m=due.slice(0,7),k=m+'|'+id;if(id&&seen.has(k))throw Error((m||'未指定月份')+' 設備編號重複：'+id);if(id)seen.add(k);incoming.push({key:uid(),month:m,id,name:x['名稱']||'',asset:x['資產編號']||'',unit:x['保管單位']||'',owner:x['保管人']||'',vendor:x['實驗室/廠商']||x['實驗室／廠商']||x['實驗室']||'',type,due,instrumentStatus:String(x['儀器狀態']??'').trim(),p:[],date:'',completed:'',mode:'收件',extra:x})}if(issues.length&&await confirmIncompleteImport(issues,false)===null)return;const targetMonth=await confirmImportTargetMonth(file,incoming,!!options.append);if(targetMonth===null)return;for(const row of incoming)row.month=targetMonth;const finalIds=new Set();for(const r of incoming)if(r.id){const idKey=r.month+'|'+r.id;if(finalIds.has(idKey))throw Error(r.month+' 設備編號重複：'+r.id);finalIds.add(idKey)}return await appendEquipmentImport(file,model,incoming,true)}catch(e){toast(e.message)}}
 function download(data,name,type='application/json'){let url=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 async function exportExcel(){
  try{

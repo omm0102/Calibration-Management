@@ -62,7 +62,7 @@ window.Cloud=(()=>{
  function loginGate(message=''){
   mode='login';status('尚未登入');
   gate('登入儀校管理',`<form id="cloudLoginForm"><label>帳號<input id="cloudEmail" type="text" autocapitalize="none" autocomplete="username" required></label><label>密碼<input id="cloudPassword" type="password" autocomplete="current-password" required></label><p id="cloudLoginError" class="cloud-message" role="alert">${esc(message)}</p><button class="primary" type="submit">登入</button></form>`);
-  $('cloudLoginForm').onsubmit=async e=>{e.preventDefault();const button=e.currentTarget.querySelector('button');button.disabled=true;$('cloudLoginError').textContent='登入中…';try{session=await request('/auth/v1/token?grant_type=password',{email:loginEmail($('cloudEmail').value),password:$('cloudPassword').value},false);saveSession();await connect()}catch(error){$('cloudLoginError').textContent=friendly(error);button.disabled=false}};
+  $('cloudLoginForm').onsubmit=async e=>{e.preventDefault();const button=e.currentTarget.querySelector('button');setButtonBusy(button,true);$('cloudLoginError').textContent='';try{session=await request('/auth/v1/token?grant_type=password',{email:loginEmail($('cloudEmail').value),password:$('cloudPassword').value},false);saveSession();await connect(true)}catch(error){$('cloudLoginError').textContent=friendly(error);setButtonBusy(button,false)}};
  }
  function loginEmail(value){
   const account=value.trim();
@@ -149,8 +149,9 @@ window.Cloud=(()=>{
    }
   }
  }
- async function connect(){
-  mode='loading';status('');gate('', '<div class="cloud-loading" role="status" aria-label="雲端資料載入中"><span aria-hidden="true"></span></div>');
+ async function connect(keepGate=false){
+  // From a button the ring spins on that button; on a cold start the gate shows a plain spinner.
+  mode='loading';status('');if(!keepGate)gate('', '<div class="cloud-loading" role="status" aria-label="雲端資料載入中"><span aria-hidden="true"></span></div>');
   try{
    const record=await loadWithReconnect();setAccess(record);revision=Number(record.revision);cloudData=record.data;
    const cached=await readCache();
@@ -160,12 +161,12 @@ window.Cloud=(()=>{
    }
    if(!record.data){
     if(role==='admin')migrationGate();
-    else gate('等待管理者初始化','<button type="button" onclick="Cloud.connect()">重新連線</button><button type="button" onclick="Cloud.signOut()">登出</button>');
+    else gate('等待管理者初始化','<button type="button" onclick="withButtonBusy(()=>Cloud.connect(true))">重新連線</button><button type="button" onclick="Cloud.signOut()">登出</button>');
     return;
    }
    if(!validData(record.data))throw Error('INVALID_CALIBRATION_DATA');
    applyData(record.data);mode='ready';baseline=snapshot();openApp();markDailyRead();status('');
-  }catch(error){mode='error';status(friendly(error),true);gate('無法讀取雲端資料',`<p class="cloud-message">${esc(friendly(error))}</p><button class="primary" onclick="Cloud.connect()">重新連線</button><button onclick="Cloud.signOut()">重新登入</button>`)}
+  }catch(error){mode='error';status(friendly(error),true);gate('無法讀取雲端資料',`<p class="cloud-message">${esc(friendly(error))}</p><button class="primary" onclick="withButtonBusy(()=>Cloud.connect(true))">重新連線</button><button onclick="Cloud.signOut()">重新登入</button>`)}
  }
  function applyData(data){
   const wasDashboard=document.body.dataset.page==='dashboard';
@@ -183,8 +184,8 @@ window.Cloud=(()=>{
  function migrationGate(){
   mode='migration';status('尚未建立雲端資料');backupCandidate=null;
   const count=localSource.rows.length,monthCount=new Set(localSource.rows.map(r=>r.month)).size;
-  gate('選擇首次移轉資料',`<p>雲端目前沒有設備資料。請在原本有資料的電腦操作，或選擇之前下載的完整備份。</p><div class="cloud-source"><strong>這個瀏覽器：${monthCount} 個月份、${count} 筆設備</strong><p>請確認是你的正式資料；此處也可能是原始 DEMO 範例。</p><button onclick="Cloud.exportOriginal()">先下載本機完整備份</button></div><label class="cloud-confirm"><input id="cloudMigrationConfirm" type="checkbox">我確認這是要移轉的資料</label><button class="primary" onclick="Cloud.migrateLocal()" ${role==='viewer'?'disabled':''}>移轉這個瀏覽器的資料</button><hr><label>或選擇完整備份檔<input type="file" id="cloudMigrationFile" accept=".json"></label><div id="cloudBackupPreview"></div><p id="cloudMigrationError" class="cloud-message" role="alert"></p><button onclick="Cloud.signOut()">登出</button>`);
-  $('cloudMigrationFile').onchange=async e=>{backupCandidate=null;try{backupCandidate=await parseBackup(e.target.files[0]);$('cloudBackupPreview').innerHTML=`<p>${esc(e.target.files[0].name)}：${backupCandidate.rows.length} 筆設備</p><button class="primary" onclick="Cloud.migrateBackup()">確認移轉這份備份</button>`}catch(error){$('cloudMigrationError').textContent=error.message}};
+  gate('選擇首次移轉資料',`<p>雲端目前沒有設備資料。請在原本有資料的電腦操作，或選擇之前下載的完整備份。</p><div class="cloud-source"><strong>這個瀏覽器：${monthCount} 個月份、${count} 筆設備</strong><p>請確認是你的正式資料；此處也可能是原始 DEMO 範例。</p><button onclick="Cloud.exportOriginal()">先下載本機完整備份</button></div><label class="cloud-confirm"><input id="cloudMigrationConfirm" type="checkbox">我確認這是要移轉的資料</label><button class="primary" onclick="withButtonBusy(Cloud.migrateLocal)" ${role==='viewer'?'disabled':''}>移轉這個瀏覽器的資料</button><hr><label>或選擇完整備份檔<input type="file" id="cloudMigrationFile" accept=".json"></label><div id="cloudBackupPreview"></div><p id="cloudMigrationError" class="cloud-message" role="alert"></p><button onclick="Cloud.signOut()">登出</button>`);
+  $('cloudMigrationFile').onchange=async e=>{backupCandidate=null;try{backupCandidate=await parseBackup(e.target.files[0]);$('cloudBackupPreview').innerHTML=`<p>${esc(e.target.files[0].name)}：${backupCandidate.rows.length} 筆設備</p><button class="primary" onclick="withButtonBusy(Cloud.migrateBackup)">確認移轉這份備份</button>`}catch(error){$('cloudMigrationError').textContent=error.message}};
  }
  async function parseBackup(file){if(!file)throw Error('請選擇備份檔');const b=JSON.parse(await file.text());if(b.format!=='aming-calibration'||b.version!==1||!b.payload||await hash(JSON.stringify(b.payload))!==b.checksum||!validData(b.payload.db))throw Error('備份格式或完整性檢查失敗');return migrationSource(b.payload.db,b.payload.reportStorage||{})}
  async function uploadInitial(data){
@@ -220,17 +221,20 @@ window.Cloud=(()=>{
  function exportOriginal(){exportData(migrationSource(localSource))}
  async function discardPending(){
   // Explicit, custom confirmation protects unsynced data from accidental loss.
-  gate('載入最新雲端資料？',`<p>本機尚未同步的修改會從工作畫面移除，請先下載備份。雲端資料不會被覆蓋。</p><button onclick="Cloud.exportPending()">下載本機未同步備份</button><button class="primary" onclick="Cloud.confirmReload()">確認載入最新資料</button><button onclick="Cloud.cancelReload()">取消</button>`);
+  gate('載入最新雲端資料？',`<p>本機尚未同步的修改會從工作畫面移除，請先下載備份。雲端資料不會被覆蓋。</p><button onclick="Cloud.exportPending()">下載本機未同步備份</button><button class="primary" onclick="withButtonBusy(Cloud.confirmReload)">確認載入最新資料</button><button onclick="Cloud.cancelReload()">取消</button>`);
  }
- async function confirmReload(){try{const record=await load();if(!validData(record.data))throw Error('INVALID_CALIBRATION_DATA');setAccess(record);revision=Number(record.revision);applyData(record.data);baseline=snapshot();mode='ready';openApp();markDailyRead();status('已載入最新雲端資料')}catch(error){status(friendly(error),true);gate('載入失敗',`<p>${esc(friendly(error))}</p><button onclick="Cloud.confirmReload()">重試</button><button onclick="Cloud.cancelReload()">返回</button>`)}}
+ async function confirmReload(){try{const record=await load();if(!validData(record.data))throw Error('INVALID_CALIBRATION_DATA');setAccess(record);revision=Number(record.revision);applyData(record.data);baseline=snapshot();mode='ready';openApp();markDailyRead();status('已載入最新雲端資料')}catch(error){status(friendly(error),true);gate('載入失敗',`<p>${esc(friendly(error))}</p><button onclick="withButtonBusy(Cloud.confirmReload)">重試</button><button onclick="Cloud.cancelReload()">返回</button>`)}}
  function cancelReload(){if(mode==='conflict'&&$('cloudGate').innerText.includes('工作畫面')){openApp();status('雲端版本衝突，修改仍保留於本機',true)}else connect()}
  async function reload(){if(inflight)await inflight;if(snapshot()!==baseline){await discardPending();return}try{const record=await load();if(snapshot()!==baseline||inflight){status('有新的本機修改，請完成儲存後再載入雲端');return}if(!validData(record.data))throw Error('INVALID_CALIBRATION_DATA');setAccess(record);revision=Number(record.revision);applyData(record.data);baseline=snapshot();markDailyRead();status('已載入最新雲端資料')}catch(error){mode='error';status(friendly(error),true)}}
  async function signOut(force=false){
+  const button=pressedButton;setButtonBusy(button,true);
+  try{
   if(inflight)await inflight;
   if(!force&&session&&role!=='viewer'&&cacheRecord?.pending){gate('仍有尚未同步的修改',`<p>修改會保留於此瀏覽器，重新登入同一帳號後可繼續處理。請先下載備份。</p><button onclick="Cloud.exportPending()">下載未同步備份</button><button onclick="Cloud.signOut(true)">仍要登出</button><button onclick="Cloud.cancelReload()">返回</button>`);return}
   clearTimeout(timer);if(session?.access_token){try{await request('/auth/v1/logout',{},true,false)}catch{}}
   cleanroomDraft=null;
   session=null;displayName='';schedules=[];scheduleUser='';scheduleRead++;sessionStorage.removeItem(SESSION);role='';permissions=[];dataActive=false;if(page==='settings')go('dashboard');loginGate();
+  }finally{setButtonBusy(button,false)}
  }
  function reportKey(key){return key+':cloud:'+config.workspace+':'+identity()}
  function persistData(data){if(workingKey===KEY)localStorage.setItem(KEY,JSON.stringify(data));changed(data)}

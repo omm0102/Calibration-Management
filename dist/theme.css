@@ -1056,3 +1056,12 @@ body.app-shell .settings-size-times{color:var(--color-subtle)}
 body.app-shell .settings-swatch{display:inline-block;width:16px;height:16px;margin-right:12px;vertical-align:-2px}
 body.app-shell .settings-error{color:var(--color-danger);min-height:24px;margin:8px 0 0}
 @media(max-width:1100px){body.app-shell .settings-layout{grid-template-columns:1fr;height:auto}body.app-shell .settings-panel{overflow:visible}body.app-shell .settings-nav{position:static;flex-direction:row;overflow:auto}body.app-shell .settings-nav button{border-left:0;border-bottom:2px solid transparent}body.app-shell .settings-nav button.active{border-bottom-color:var(--color-primary)}}
+
+/* Busy button: the label is hidden and a dashed ring spins and breathes in its place (ui-moments "Broken Ring"). */
+button.is-busy{position:relative;cursor:progress}
+button.is-busy:disabled{opacity:1;cursor:progress}
+button.is-busy>.busy-label{visibility:hidden}
+button.is-busy>.busy-ring{position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;overflow:visible;animation:busy-ring-spin 1.3s linear infinite,busy-ring-breathe 2.6s ease-in-out infinite}
+button.is-busy>.busy-ring circle{fill:none;stroke:currentColor;stroke-width:2;stroke-dasharray:3.8 2.48}
+@keyframes busy-ring-spin{to{rotate:1turn}}
+@keyframes busy-ring-breathe{0%,100%{scale:1;opacity:1}50%{scale:.82;opacity:.55}}
