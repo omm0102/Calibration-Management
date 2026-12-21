@@ -769,7 +769,7 @@ body.app-shell .dashboard-progress-summary .dashboard-month-navigation>button{wi
 
 .dashboard-rebuilt :is(.dashboard-today-calibration,.dashboard-late){display:flex;flex-direction:column}
 .dashboard-rebuilt :is(.dashboard-today-calibration,.dashboard-late) .dashboard-list{max-height:none;min-height:0;align-content:start}
-.dashboard-rebuilt .dashboard-task-list{gap:8px;align-content:start}
+.dashboard-rebuilt .dashboard-task-list{gap:8px;align-content:start;grid-auto-rows:max-content}
 .dashboard-task-row{
  display:flex;align-items:center;gap:12px;padding:8px 8px;min-height:46px;
  border-bottom:1px solid var(--color-border);outline:4px solid transparent;
