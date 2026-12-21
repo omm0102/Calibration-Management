@@ -222,7 +222,12 @@ function dashboardAgenda(events,overdue=false){
 }
 function dashboardAgendaRows(events,overdue=false){
  const isAdmin=!window.Cloud||Cloud.isAdmin();
+ const canWriteInternal=window.Cloud?.canWrite('internal')===true;
  return events.map(event=>{
+  if(event.equipment){const row=event.equipment;return `<li class="dashboard-task-row late">
+   <div class="dashboard-task-label"><strong><span>${esc(row.id)}</span></strong><span><span>${esc(row.name)}</span></span></div>
+   ${dashboardTaskCheckbox(`<input type="checkbox" aria-label="${esc(row.id)} 已完成" data-key="${esc(row.key)}" ${complete(row)?'checked':''} ${canWriteInternal?'':'disabled'} onchange="setOverdueCalibrationComplete(this)">`)}
+  </li>`}
   const type=overdue?'late':eventVisualType(event);
   const canComplete=event.schedule?event.schedule.editable:isAdmin;
   return `<li class="dashboard-task-row ${type}">
@@ -235,6 +240,17 @@ function dashboardAgendaRows(events,overdue=false){
    ${dashboardTaskCheckbox(`<input type="checkbox" aria-label="${esc(event.name)} 已完成" data-event-id="${esc(event.id)}" ${event.schedule?'data-managed-schedule':''} ${event.done?'checked':''} ${canComplete?'':'disabled'} onchange="toggleEvent(this.dataset.eventId,'${overdue?'overdue':'today'}')">`)}
   </li>`;
  }).join('');
+}
+function setOverdueCalibrationComplete(control){
+ const row=db.rows.find(item=>item.key===control.dataset.key);
+ if(!row||row.type!=='內校'||!row.date||row.date>=today()||inactiveEquipment(row)||!window.Cloud?.canWrite('internal')){
+  control.checked=!!row&&complete(row);
+  return;
+ }
+ if(control.checked)row.p=stages(row).map(()=>true);
+ else row.p[2]=false;
+ row.completed=control.checked?today():'';
+ save();
 }
 function setTodayCalibrationComplete(control){
  const row=db.rows.find(item=>item.key===control.dataset.key);
@@ -266,7 +282,10 @@ function renderDashboard(){
   .sort((a,b)=>String(a.id).localeCompare(String(b.id),'zh-Hant',{numeric:true}));
  const todayEvents=events.filter(event=>(event.type!=='internal'||event.schedule)&&(!event.done||event.actionDate===currentDay)&&event.start&&event.start<=currentDay&&event.end>=currentDay);
  const todayCalibrationEvents=todayEvents.filter(event=>event.type==='internal');
- const overdue=events.filter(event=>!event.done&&event.end&&event.end<currentDay).sort((a,b)=>a.end.localeCompare(b.end));
+ // Overdue internal calibration is listed one instrument per row, each with its own checkbox.
+ const overdue=events.filter(event=>!event.done&&event.end&&event.end<currentDay).sort((a,b)=>a.end.localeCompare(b.end))
+  .flatMap(event=>event.type==='internal'&&event.auto?event.rows.filter(row=>!inactiveEquipment(row)&&!complete(row))
+   .sort((a,b)=>String(a.id).localeCompare(String(b.id),'zh-Hant',{numeric:true})).map(row=>({equipment:row})):[event]);
 
  const template=document.createElement('template');
  template.innerHTML=`<div class="dashboard-grid dashboard-rebuilt">
