@@ -226,7 +226,9 @@ function dashboardAgendaRows(events,overdue=false){
   const type=overdue?'late':eventVisualType(event);
   const canComplete=event.schedule?event.schedule.editable:isAdmin;
   return `<li class="dashboard-task-row ${type}">
-   <div class="dashboard-task-label">${event.start
+   <div class="dashboard-task-label">${event.type==='internal'&&event.rows?.length
+    ?event.rows.map(row=>`<strong><span>${esc(row.id)}</span></strong><span><span>${esc(row.name)}</span></span>`).join('')
+    :event.start
     ?`<button type="button" class="dashboard-task-link" data-date="${esc(event.start)}" onclick="dashboardDate(this.dataset.date)"><span>${esc(event.name)}</span></button>`
     :`<strong><span>${esc(event.name)}</span></strong>`}</div>
    ${canComplete?undatedTaskActions(event):''}
