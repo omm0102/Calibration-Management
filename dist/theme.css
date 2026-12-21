@@ -776,7 +776,7 @@ body.app-shell .dashboard-progress-summary .dashboard-month-navigation>button{wi
  outline-offset:-4px;transition:outline-color .2s ease
 }
 .dashboard-calibration-items{grid-auto-rows:max-content}
-.dashboard-calibration-items .dashboard-task-row{padding:12px 16px}
+:is(.dashboard-calibration-items,.dashboard-late) .dashboard-task-row{padding:12px 16px}
 .dashboard-task-row:hover{outline-color:var(--task-color,var(--color-muted))}
 .dashboard-task-row.internal{--task-color:var(--color-accent)}
 .dashboard-task-row.external{--task-color:var(--schedule-yellow)}
