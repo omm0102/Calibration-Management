@@ -1092,4 +1092,5 @@ body.app-shell .progress-date-controls button:has(.tour-date-range),body.app-she
 .dashboard-follow-up .is-reordering{cursor:grabbing}
 .dashboard-follow-up .dashboard-task-row.is-dragging{z-index:2;cursor:grabbing;background:var(--color-surface);outline-color:var(--color-primary);box-shadow:6px 6px 0 var(--color-primary);transform:translate(-2px,calc(var(--drag-y,0px) - 2px));transition:box-shadow .15s ease,outline-color .15s ease}
 .dashboard-follow-up .dashboard-task-row.is-settling{transform:translate(0,var(--drag-y,0px));box-shadow:0 0 0 var(--color-primary);transition:transform .2s ease,box-shadow .2s ease}
+.dashboard-follow-up .is-reordered>.dashboard-task-row{transition:none}
 @media(prefers-reduced-motion:reduce){.dashboard-follow-up .dashboard-task-row{transition:none}.dashboard-follow-up .dashboard-task-row.is-holding::after{animation-duration:1s}}
