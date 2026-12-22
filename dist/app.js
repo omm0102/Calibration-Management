@@ -344,6 +344,77 @@ function renderDashboard(){
  }
 }
 
+// Follow-up items: hold the empty middle of a row for 1 second, then drag it up or down to reorder.
+// While held, a bar fills along the row's bottom edge; once it is full the row lifts and follows the pointer,
+// the other rows slide aside to show where it will land, and on release it settles into place.
+const FOLLOW_UP_HOLD_MS=1000;
+document.addEventListener('pointerdown',event=>{
+ if(event.button!==0||(window.Cloud&&!Cloud.isAdmin()))return;
+ const row=event.target.closest('.dashboard-follow-up .dashboard-task-row');
+ if(!row||event.target.closest('button,input,label,a,.todo-edit-actions'))return;
+ const list=row.parentElement,rows=[...list.children];
+ if(rows.length<2)return;
+ const startY=event.clientY,startX=event.clientX,pointerId=event.pointerId;
+ let dragging=false,from=rows.indexOf(row),to=from,steps=[];
+ row.classList.add('is-holding');
+ const timer=setTimeout(begin,FOLLOW_UP_HOLD_MS);
+ function begin(){
+  dragging=true;row.classList.remove('is-holding');
+  const gap=parseFloat(getComputedStyle(list).rowGap)||0;
+  steps=rows.map(item=>item.getBoundingClientRect().height+gap);
+  try{row.setPointerCapture(pointerId)}catch{}
+  list.classList.add('is-reordering');row.classList.add('is-dragging');
+  navigator.vibrate?.(10);
+ }
+ function move(e){
+  if(e.pointerId!==pointerId)return;
+  if(!dragging){if(Math.hypot(e.clientX-startX,e.clientY-startY)>6)cancel();return}
+  e.preventDefault();
+  const first=rows[0].getBoundingClientRect(),last=rows.at(-1).getBoundingClientRect(),own=rows[from].getBoundingClientRect();
+  // Rows shift while dragging, so measure from the untransformed slot: base = own top minus its current shift.
+  const shift=e.clientY-startY;
+  const base=own.top-(parseFloat(row.style.getPropertyValue('--drag-y'))||0);
+  const minShift=first.top-base-(parseFloat(rows[0].style.getPropertyValue('--shift-y'))||0);
+  const maxShift=last.bottom-own.height-base-(parseFloat(rows.at(-1).style.getPropertyValue('--shift-y'))||0);
+  const y=Math.max(minShift,Math.min(maxShift,shift));
+  row.style.setProperty('--drag-y',y+'px');
+  // Work out the landing index from how far the row has travelled past its neighbours' midpoints.
+  let target=from,travelled=0;
+  if(y>0){for(let i=from+1;i<rows.length&&y>travelled+steps[i]/2;i++){travelled+=steps[i];target=i}}
+  else{for(let i=from-1;i>=0&&-y>travelled+steps[i]/2;i--){travelled+=steps[i];target=i}}
+  to=target;
+  rows.forEach((item,i)=>{if(item===row)return;
+   const offset=to>from&&i>from&&i<=to?-steps[from]:to<from&&i<from&&i>=to?steps[from]:0;
+   item.style.setProperty('--shift-y',offset+'px')});
+ }
+ function end(e){
+  if(e.pointerId!==pointerId)return;
+  if(!dragging)return cancel();
+  cleanupListeners();
+  let landing=0;
+  if(to>from)for(let i=from+1;i<=to;i++)landing+=steps[i];
+  else for(let i=to;i<from;i++)landing-=steps[i];
+  row.classList.add('is-settling');row.style.setProperty('--drag-y',landing+'px');
+  setTimeout(()=>{
+   const ids=rows.map(item=>item.querySelector('input[data-event-id]')?.dataset.eventId);
+   const [moved]=ids.splice(from,1);ids.splice(to,0,moved);
+   const slots=ids.map(id=>db.manual.findIndex(item=>item.id===id)).filter(i=>i>=0).sort((a,b)=>a-b);
+   const items=ids.map(id=>db.manual.find(item=>item.id===id)).filter(Boolean);
+   rows.forEach(item=>{item.style.removeProperty('--shift-y');item.style.removeProperty('--drag-y')});
+   list.classList.remove('is-reordering');row.classList.remove('is-dragging','is-settling');
+   if(to!==from&&slots.length===items.length){slots.forEach((slot,i)=>db.manual[slot]=items[i]);save()}
+  },200);
+ }
+ function cancel(){
+  clearTimeout(timer);cleanupListeners();row.classList.remove('is-holding');
+ }
+ function cleanupListeners(){
+  clearTimeout(timer);
+  document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',end);document.removeEventListener('pointercancel',cancel);
+ }
+ document.addEventListener('pointermove',move,{passive:false});document.addEventListener('pointerup',end);document.addEventListener('pointercancel',cancel);
+});
+
 const registryActionIcons={
  edit:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 5 5M3 21l5-1 13-13a2.1 2.1 0 0 0-5-5L3 15z"/><path d="m3 15 5 5"/></svg>',
  delete:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>'

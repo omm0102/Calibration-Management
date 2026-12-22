@@ -1083,3 +1083,13 @@ body.app-shell #toast.toast-error{background:var(--color-danger-soft);color:var(
 /* A multi-day tour date shows its first and last day on two lines inside the date button. */
 .tour-date-range{white-space:nowrap}
 body.app-shell .progress-date-controls button:has(.tour-date-range),body.app-shell .external-progress-workspace .progress-date-controls button:has(.tour-date-range){width:auto;min-width:116px;flex:0 0 auto;padding-inline:8px}
+
+/* Follow-up reordering (hold 1s, then drag). */
+.dashboard-follow-up .dashboard-task-row{position:relative;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transform:translateY(var(--shift-y,0));transition:transform .2s ease,outline-color .2s ease}
+.dashboard-follow-up .dashboard-task-row::after{content:"";position:absolute;left:0;bottom:-1px;height:2px;width:0;background:var(--color-primary)}
+.dashboard-follow-up .dashboard-task-row.is-holding::after{animation:follow-up-hold 1s linear forwards}
+@keyframes follow-up-hold{to{width:100%}}
+.dashboard-follow-up .is-reordering{cursor:grabbing}
+.dashboard-follow-up .dashboard-task-row.is-dragging{z-index:2;cursor:grabbing;background:var(--color-surface);outline-color:var(--color-primary);box-shadow:6px 6px 0 var(--color-primary);transform:translate(-2px,calc(var(--drag-y,0px) - 2px));transition:box-shadow .15s ease,outline-color .15s ease}
+.dashboard-follow-up .dashboard-task-row.is-settling{transform:translate(0,var(--drag-y,0px));box-shadow:0 0 0 var(--color-primary);transition:transform .2s ease,box-shadow .2s ease}
+@media(prefers-reduced-motion:reduce){.dashboard-follow-up .dashboard-task-row{transition:none}.dashboard-follow-up .dashboard-task-row.is-holding::after{animation-duration:1s}}
