@@ -388,23 +388,20 @@ document.addEventListener('pointerdown',event=>{
   if(e.pointerId!==pointerId)return;
   if(!dragging)return cancel();
   cleanupListeners();
-  let landing=0;
-  if(to>from)for(let i=from+1;i<=to;i++)landing+=steps[i];
-  else for(let i=to;i<from;i++)landing-=steps[i];
-  row.classList.add('is-settling');row.style.setProperty('--drag-y',landing+'px');
-  setTimeout(()=>{
-   const ids=rows.map(item=>item.querySelector('input[data-event-id]')?.dataset.eventId);
-   const [moved]=ids.splice(from,1);ids.splice(to,0,moved);
-   const slots=ids.map(id=>db.manual.findIndex(item=>item.id===id)).filter(i=>i>=0).sort((a,b)=>a-b);
-   const items=ids.map(id=>db.manual.find(item=>item.id===id)).filter(Boolean);
-   // Put the row in its new place in the page right away, with transitions off, so nothing slides back first.
-   list.classList.add('is-reordered');
-   rows.forEach(item=>{item.style.removeProperty('--shift-y');item.style.removeProperty('--drag-y');if(!item.getAttribute('style'))item.removeAttribute('style')});
-   row.classList.remove('is-dragging','is-settling');
-   if(to!==from)list.insertBefore(row,to>from?rows[to].nextSibling:rows[to]);
-   list.offsetHeight;list.classList.remove('is-reordering','is-reordered');
-   if(to!==from&&slots.length===items.length){slots.forEach((slot,i)=>db.manual[slot]=items[i]);save()}
-  },200);
+  // Drop straight into place: no settling animation, the list is redrawn in the new order at once.
+  list.classList.add('is-reordered');
+  rows.forEach(item=>{item.style.removeProperty('--shift-y');item.style.removeProperty('--drag-y');if(!item.getAttribute('style'))item.removeAttribute('style')});
+  row.classList.remove('is-dragging');list.classList.remove('is-reordering');
+  const ids=rows.map(item=>item.querySelector('input[data-event-id]')?.dataset.eventId);
+  const [moved]=ids.splice(from,1);ids.splice(to,0,moved);
+  const slots=ids.map(id=>db.manual.findIndex(item=>item.id===id)).filter(i=>i>=0).sort((a,b)=>a-b);
+  const items=ids.map(id=>db.manual.find(item=>item.id===id)).filter(Boolean);
+  if(to!==from&&slots.length===items.length){
+   slots.forEach((slot,i)=>db.manual[slot]=items[i]);
+   list.insertBefore(row,to>from?rows[to].nextSibling:rows[to]);
+   save();
+  }
+  list.offsetHeight;list.classList.remove('is-reordered');
  }
  function cancel(){
   clearTimeout(timer);cleanupListeners();row.classList.remove('is-holding');
