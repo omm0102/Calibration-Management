@@ -388,20 +388,26 @@ document.addEventListener('pointerdown',event=>{
   if(e.pointerId!==pointerId)return;
   if(!dragging)return cancel();
   cleanupListeners();
-  // Drop straight into place: no settling animation, the list is redrawn in the new order at once.
-  list.classList.add('is-reordered');
-  rows.forEach(item=>{item.style.removeProperty('--shift-y');item.style.removeProperty('--drag-y');if(!item.getAttribute('style'))item.removeAttribute('style')});
-  row.classList.remove('is-dragging');list.classList.remove('is-reordering');
+  // Drop: reorder the page itself first (transitions off, so the other rows don't move), then let the
+  // dropped row glide the last few pixels into its slot. Saving waits until that is done, so the
+  // redraw and storage write never land in the middle of the motion.
   const ids=rows.map(item=>item.querySelector('input[data-event-id]')?.dataset.eventId);
   const [moved]=ids.splice(from,1);ids.splice(to,0,moved);
   const slots=ids.map(id=>db.manual.findIndex(item=>item.id===id)).filter(i=>i>=0).sort((a,b)=>a-b);
   const items=ids.map(id=>db.manual.find(item=>item.id===id)).filter(Boolean);
-  if(to!==from&&slots.length===items.length){
-   slots.forEach((slot,i)=>db.manual[slot]=items[i]);
-   list.insertBefore(row,to>from?rows[to].nextSibling:rows[to]);
-   save();
-  }
+  const before=row.getBoundingClientRect().top;
+  list.classList.add('is-reordered');
+  rows.forEach(item=>{item.style.removeProperty('--shift-y');item.style.removeProperty('--drag-y')});
+  row.classList.remove('is-dragging');list.classList.remove('is-reordering');
+  if(to!==from)list.insertBefore(row,to>from?rows[to].nextSibling:rows[to]);
+  const offset=before-row.getBoundingClientRect().top;
+  row.style.setProperty('--shift-y',offset+'px');
   list.offsetHeight;list.classList.remove('is-reordered');
+  requestAnimationFrame(()=>row.style.setProperty('--shift-y','0px'));
+  setTimeout(()=>{
+   rows.forEach(item=>{item.style.removeProperty('--shift-y');if(!item.getAttribute('style'))item.removeAttribute('style')});
+   if(to!==from&&slots.length===items.length){slots.forEach((slot,i)=>db.manual[slot]=items[i]);save()}
+  },Math.abs(offset)>1?220:0);
  }
  function cancel(){
   clearTimeout(timer);cleanupListeners();row.classList.remove('is-holding');
