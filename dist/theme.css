@@ -427,6 +427,7 @@ body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-event:hover{bac
 body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-card:hover{background:var(--color-surface);border-color:var(--color-border)}
 body.app-shell[data-page="dashboard"] .dashboard-grid :is(.dashboard-card,.dashboard-follow-up .todo-add):hover{box-shadow:8px 8px 0 var(--color-primary);transform:translate(-2px,-2px)}
 body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-follow-up .todo-add:hover{background:var(--color-primary);border-color:var(--color-primary);box-shadow:3px 3px 0 var(--color-primary)}
+body.app-shell #content .dashboard-follow-up .todo-add:enabled:hover{background:var(--color-primary);border-color:var(--color-primary);color:var(--color-surface)}
 body.app-shell[data-page="dashboard"] .dashboard-month-navigation>button:hover{background:transparent}
 body.app-shell[data-page="dashboard"] .dashboard-month-navigation>button:hover{background:var(--color-accent-soft)}
 
@@ -1017,7 +1018,7 @@ html{zoom:var(--ui-zoom,1)}
 :is(body.app-shell :is(#content,#dialog),body.report-shell .controls) button:enabled:not(:where(.tabs button,thead button,.registry-column-sort,.registry-actions button,.registry-edit,.registry-delete,.report-delete-icon,.detail-icon,.todo-edit-actions>button,.dashboard-task-link,.dashboard-month-navigation>button,.dashboard-card,button.link,.settings-nav button)):hover{
  box-shadow:3px 3px 0 var(--color-primary);transform:translate(-2px,-2px);border-color:var(--color-border)
 }
-:is(body.app-shell :is(#content,#dialog),body.report-shell .controls) button:enabled:not(:where(.primary,.danger,[aria-pressed="true"],.tabs button,thead button,.registry-column-sort,.registry-actions button,.registry-edit,.registry-delete,.report-delete-icon,.detail-icon,.todo-edit-actions>button,.dashboard-task-link,.dashboard-month-navigation>button,.dashboard-card,button.link,.dashboard-notice-row,.settings-nav button)):hover{background:var(--color-surface)}
+:is(body.app-shell :is(#content,#dialog),body.report-shell .controls) button:enabled:not(:where(.primary,.danger,[aria-pressed="true"],.tabs button,thead button,.registry-column-sort,.registry-actions button,.registry-edit,.registry-delete,.report-delete-icon,.detail-icon,.todo-edit-actions>button,.dashboard-task-link,.dashboard-month-navigation>button,.dashboard-card,button.link,.dashboard-notice-row,.settings-nav button,.todo-add)):hover{background:var(--color-surface)}
 :is(body.app-shell :is(#content,#dialog),body.report-shell .controls) button.primary:enabled:not([aria-pressed="true"]):hover{background:var(--color-primary);border-color:var(--color-primary)}
 :is(body.app-shell :is(#content,#dialog),body.report-shell .controls) button.danger:enabled:not([aria-pressed="true"]):hover{background:var(--color-surface);color:var(--color-danger);border-color:var(--color-danger-tint);box-shadow:3px 3px 0 var(--color-danger)}
 :is(body.app-shell :is(#content,#dialog),body.report-shell .controls) button:enabled:active{box-shadow:none!important;transform:none!important}

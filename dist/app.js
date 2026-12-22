@@ -302,7 +302,7 @@ function renderDashboard(){
   </section>
   <section class="dashboard-card dashboard-follow-up">
    <div class="dashboard-card-heading"><h2>待追蹤事項</h2>
-    ${!window.Cloud||Cloud.isAdmin()?`<button type="button" class="todo-add" aria-label="新增待追蹤事項" onclick="editManual(null,'','新增待追蹤事項')"><span aria-hidden="true">＋</span></button>`:''}
+    ${!window.Cloud||Cloud.isAdmin()?`<button type="button" class="todo-add" aria-label="新增待追蹤事項" onclick="editManual(null,'','新增待追蹤事項')"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 2v14M2 9h14"/></svg></button>`:''}
    </div>
    ${dashboardAgenda(events.filter(event=>!event.start&&(!event.done||(event.actionDate||event.done)===currentDay)))}
   </section>
