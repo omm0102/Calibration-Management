@@ -618,14 +618,15 @@ body.app-shell .internal-equipment-table td:nth-child(5){white-space:normal;over
 /* A vendor stage reflects all applicable devices independently. */
 .external-progress-workspace .vendor-progress-title{flex-wrap:wrap;gap:16px}
 .external-progress-workspace .vendor-progress-title>.vendor-name{flex:0 0 155px}
-.vendor-stage-progress{position:relative;display:flex;flex:1;min-width:440px;padding:2px 0;color:var(--color-primary);font-weight:400;font-size:12px}
-.vendor-stage-node{position:relative;flex:1;min-width:0;display:flex;align-items:center;flex-direction:column;gap:8px;text-align:center}
-.vendor-stage-dot{box-sizing:border-box;display:grid;place-items:center;width:28px;height:28px;border:2px solid var(--color-border);border-radius:50%;background:var(--color-surface);color:var(--color-muted);font-size:12px}
-.vendor-stage-label{line-height:1.4;padding:0 3px;color:var(--color-muted)}
-.vendor-stage-node.is-done .vendor-stage-dot{background:var(--color-warning);border-color:var(--color-warning);color:var(--color-primary)}
-.vendor-stage-node.is-done .vendor-stage-label{color:var(--color-primary)}
-.vendor-stage-progress.is-complete .vendor-stage-dot{background:var(--color-success);border-color:var(--color-success);color:white}
-@media(max-width:800px){.vendor-stage-progress{flex-basis:100%;min-width:0;font-size:12px}.external-progress-workspace .vendor-progress-title>.vendor-name{flex-basis:auto}.vendor-stage-label{overflow-wrap:anywhere}.vendor-stage-dot{width:24px;height:24px}}
+.vendor-stage-progress{display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) 48px;gap:8px;flex:1;min-width:640px;align-items:stretch;font-size:14px;font-weight:400}
+.vendor-stage-chip{display:flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:6px 8px;border:1px solid var(--color-border);background:var(--color-surface);color:var(--color-subtle);text-align:center;line-height:1.3}
+.vendor-stage-chip.is-done{border-color:var(--color-warning-border);background:var(--color-warning-soft);color:var(--color-warning-text);font-weight:600}
+.vendor-stage-chip.is-done svg{flex:none}
+.vendor-stage-chip.is-empty{border:0;background:none}
+.vendor-stage-progress.is-complete .vendor-stage-chip.is-done{border-color:var(--color-success);background:var(--color-success-soft);color:var(--color-success)}
+.vendor-stage-count{align-self:center;text-align:right;font-size:16px;font-weight:600;color:var(--color-muted)}
+.vendor-stage-progress.is-complete .vendor-stage-count{color:var(--color-success)}
+@media(max-width:800px){.vendor-stage-progress{flex-basis:100%;min-width:0;font-size:12px;grid-template-columns:repeat(3,minmax(0,1fr))}.external-progress-workspace .vendor-progress-title>.vendor-name{flex-basis:auto}.vendor-stage-chip.is-empty{display:none}.vendor-stage-count{grid-column:1/-1}}
 
 .todo-edit-actions{display:flex;flex-shrink:0;gap:3px;margin-left:auto}
 body.app-shell .todo-edit-actions button{display:grid;place-items:center;padding:4px;width:30px;height:30px;background:transparent;border:1px solid transparent;color:inherit}
