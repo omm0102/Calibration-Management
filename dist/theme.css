@@ -622,6 +622,9 @@ body.app-shell .internal-equipment-table td:nth-child(5){white-space:normal;over
 .vendor-stage-chip{display:flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:6px 8px;border:1px solid var(--color-border);background:var(--color-surface);color:var(--color-subtle);text-align:center;line-height:1.3}
 .vendor-stage-chip.is-done{border-color:var(--color-warning-border);background:var(--color-warning-soft);color:var(--color-warning-text);font-weight:600}
 .vendor-stage-chip.is-empty{border:0;background:none}
+/* Some of the vendor's equipment done: the chip fills from the left by that share, with the count beside the name. */
+.vendor-stage-chip.is-partial{border-color:var(--color-warning-border);background:linear-gradient(90deg,var(--color-warning-soft) var(--partial),var(--color-surface) var(--partial));color:var(--color-warning-text)}
+.vendor-stage-fraction{font-size:12px;font-weight:600}
 .vendor-stage-progress.is-complete .vendor-stage-chip.is-done{border-color:var(--color-success);background:var(--color-success-soft);color:var(--color-success)}
 .vendor-stage-count{align-self:center;text-align:right;font-size:16px;font-weight:600;color:var(--color-muted)}
 .vendor-stage-progress.is-complete .vendor-stage-count{color:var(--color-success)}

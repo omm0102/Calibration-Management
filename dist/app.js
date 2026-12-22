@@ -1717,8 +1717,8 @@ function vendorProgressStages(equipment){
   [['報價單',0],['請購單',1],['遊校日期','date'],['校驗日期','calibration']];
  return definitions.map(([label,key])=>{
   const applicable=equipment.filter(r=>!(r.type==='遊校'&&(key===2||key===3)));
-  const done=applicable.length>0&&applicable.every(r=>key==='date'?!!r.date:key==='calibration'?!!r.calibrationDate:!!r.p[key]);
-  return {label,done};
+  const count=applicable.filter(r=>key==='date'?!!r.date:key==='calibration'?!!r.calibrationDate:!!r.p[key]).length;
+  return {label,done:applicable.length>0&&count===applicable.length,count,total:applicable.length};
  });
 }
 // Steps are a checklist without order: one square chip per step on a fixed six-column grid, so every
@@ -1726,7 +1726,8 @@ function vendorProgressStages(equipment){
 function vendorProgressBar(equipment){
  const nodes=vendorProgressStages(equipment),completed=nodes.filter(node=>node.done).length;
  const slots=nodes.length===4?[nodes[0],nodes[1],null,null,nodes[2],nodes[3]]:nodes;
- return `<div class="vendor-stage-progress ${completed===nodes.length?'is-complete':''}" role="group" aria-label="廠商進度：已完成 ${completed}／${nodes.length} 項">${slots.map(node=>node?`<span class="vendor-stage-chip ${node.done?'is-done':''}" aria-label="${node.label}${node.done?' 已完成':' 未完成'}"><span>${node.label}</span></span>`:'<span class="vendor-stage-chip is-empty" aria-hidden="true"></span>').join('')}<span class="vendor-stage-count">${completed}/${nodes.length}</span></div>`;
+ return `<div class="vendor-stage-progress ${completed===nodes.length?'is-complete':''}" role="group" aria-label="廠商進度：已完成 ${completed}／${nodes.length} 項">${slots.map(node=>node?(node.done||!node.count?`<span class="vendor-stage-chip ${node.done?'is-done':''}" aria-label="${node.label}${node.done?' 已完成':' 未完成'}"><span>${node.label}</span></span>`
+  :`<span class="vendor-stage-chip is-partial" style="--partial:${Math.round(100*node.count/node.total)}%" aria-label="${node.label} 已完成 ${node.count}／${node.total}"><span>${node.label}</span><span class="vendor-stage-fraction">${node.count}/${node.total}</span></span>`):'<span class="vendor-stage-chip is-empty" aria-hidden="true"></span>').join('')}<span class="vendor-stage-count">${completed}/${nodes.length}</span></div>`;
 }
 function renderExternalProgress(){
  const list=filtered('外校／遊校').filter(r=>!inactiveEquipment(r)),vendors=new Map();
