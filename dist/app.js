@@ -547,7 +547,7 @@ function cleanroomAreaShapes(areas){
  return shapes;
 }
 // Labels are drawn at this fraction of the size that fills a typical block.
-const CLEANROOM_LABEL_SCALE=1;
+const CLEANROOM_LABEL_SCALE=.85;
 // Splits a machine code into its letters and its trailing number (LBT28 → LBT / 28), for two-line labels.
 function cleanroomLabelLines(id){const match=/^(.*\D)(\d+)$/.exec(String(id));return match?[match[1].replace(/[-_\s]+$/,'')||match[1],match[2]]:null}
 function cleanroomMarkers(items,deleting,scaleX,scaleY,moving=false,shown=cleanroomItemShown,wrap=true){
