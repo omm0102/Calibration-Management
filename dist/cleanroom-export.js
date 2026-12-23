@@ -145,7 +145,7 @@ async function exportCleanroomFloor(plan,type,kinds){
  const floorBox=cleanroomViewBox(plan,{x:0,y:0,zoom:1});
  const picture=await renderPicture(await planSvg(plan,areas,{type,path:null},floorBox,kinds),floorBox,`精科廠-${plan.title} 平面圖`,legend);
  const blob=await buildWorkbook([{name:`${plan.title} 平面圖`,picture}]);
- const name=type==='dust'?'落塵監控':cleanroomItemTypes.filter(([key])=>kinds.has(key)).map(([,label])=>label).join('、');
+ const name=type==='dust'?'落塵監控':type==='grounding'?'機台接地':cleanroomItemTypes.filter(([key])=>kinds.has(key)).map(([,label])=>label).join('、');
  download(blob,`${name}_${fileStamp()}.xlsx`);
 }
 
@@ -162,11 +162,12 @@ window.openCleanroomExport=function(){
  }
  const areas=floorAreas(plan,type);
  if(!areas.length){toast(`精科廠-${plan.title} 尚未畫任何${areaTypeLabel(type)}區域`);return}
- modal('匯出平面圖 Excel',`<label class="field">區域<select id="cleanroomExportArea">${areas.map((area,index)=>`<option value="${index}">${esc(area.id)}</option>`).join('')}</select></label>`,async()=>{
-  const area=areas[Number($('cleanroomExportArea').value)];
-  if(!area)return;
+ modal('匯出平面圖 Excel',`<label class="field">區域<select id="cleanroomExportArea"><option value="all">全部</option>${areas.map((area,index)=>`<option value="${index}">${esc(area.id)}</option>`).join('')}</select></label>`,async()=>{
+  const choice=$('cleanroomExportArea').value,area=areas[Number(choice)];
+  if(choice!=='all'&&!area)return;
   const save=document.querySelector('#modal .modal-actions button.primary');setButtonBusy(save,true);
-  try{await exportCleanroomArea(plan,area,kinds);closeModal();toast('平面圖 Excel 已匯出')}
+  // 全部 exports only the whole floor with every grounding area; a single area adds its own sheet.
+  try{await (choice==='all'?exportCleanroomFloor(plan,type,kinds):exportCleanroomArea(plan,area,kinds));closeModal();toast('平面圖 Excel 已匯出')}
   catch(error){toast('匯出失敗：'+error.message);setButtonBusy(save,false)}
  },'匯出');
 };
