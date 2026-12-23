@@ -4,7 +4,7 @@
  --motion-ease:cubic-bezier(.22,1,.36,1);--motion-enter:250ms;--motion-exit:150ms;--motion-hover-in:120ms;--motion-hover-out:200ms;--motion-press:80ms;--motion-release:150ms;--motion-press-scale:.97;--motion-press-scale-icon:.95;
  --color-canvas:#EFEDEB;--color-surface:#FFFFFF;--color-soft:#F7F6F5;--color-muted-surface:#EFEDEB;
  --color-text:#213957;--color-muted:#65615E;--color-subtle:#787470;
- --color-primary:#496B9D;--color-primary-hover:#355988;--color-accent:#496B9D;--color-accent-soft:#E0EDFF;--color-internal:#77A6DC;
+ --color-primary:#3A3735;--color-primary-hover:#272523;--color-accent:#3A3735;--color-accent-soft:#E7E4E1;--color-internal:#77A6DC;--color-internal-strong:#496B9D;
  --color-border:#DFDCDA;--color-divider:#EFEDEB;--color-focus:#618AC0;--color-frame:#213957;
  --color-warning:#EEC364;--color-warning-soft:#FFF6E3;--color-warning-text:#624903;--color-warning-border:#EEC364;
  --color-danger:#B94349;--color-danger-hover:#9C3239;--color-danger-soft:#FFF3F3;--color-danger-tint:#FFE5E4;
@@ -13,7 +13,7 @@
  --color-overlay:rgba(33,57,87,.32);--color-shadow:rgba(33,57,87,.08);
  --font-ui:-apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft JhengHei',sans-serif;
  --radius-card:0px;--radius-control:0px;--shadow-card:0 6px 22px rgba(40,59,84,.06);--shadow-dialog:0 20px 64px rgba(40,59,84,.2);
- --color-tour:#4B7560;--color-tour-tint:#A4C6B4;--color-manual-managed:#65615E;--color-total-ring:#999590;--color-surface-muted:#E0EDFF;
+ --color-tour:#4B7560;--color-tour-tint:#A4C6B4;--color-manual-managed:#65615E;--color-total-ring:#999590;--color-surface-muted:#E7E4E1;
  --color-cleanroom-area:#B94349;--color-cleanroom-area-text:#9C3239;--color-cleanroom-highlight:#EEC364;--color-cleanroom-highlight-text:#7D5E06;--color-cleanroom-selection:#496B9D;--color-cleanroom-invalid:#9C3239;
  --machine-lbt:#1565C0;--machine-cleave:#795548;--machine-scribe:#B45309;--machine-avi:#8E24AA;--machine-probe:#1B5E20;--machine-sort:#AD1457;--machine-aoi:#42728A;--machine-atp:#776C40;--machine-aps:#4B5E95;--machine-adt:#4B7B42;--machine-counter:#7B4B8B;--machine-split:#8F4D5D;--machine-rack:#00796B;--machine-workbench:#4527A0;
 

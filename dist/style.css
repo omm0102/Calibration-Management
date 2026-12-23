@@ -26,7 +26,7 @@
 .event.late.done{color:var(--color-danger);border-left-color:var(--color-danger);background:var(--red);opacity:1;text-decoration-thickness:1.5px}
 
 /* User-selected swatch palette. Completion overrides every source/overdue state. */
-:root{--schedule-blue:var(--color-accent);--schedule-yellow:var(--color-warning);--schedule-red:var(--color-danger);--schedule-charcoal:var(--color-manual);--schedule-complete:var(--color-complete)}
+:root{--schedule-blue:var(--color-internal-strong);--schedule-yellow:var(--color-warning);--schedule-red:var(--color-danger);--schedule-charcoal:var(--color-manual);--schedule-complete:var(--color-complete)}
 .event,.todo{background:var(--schedule-charcoal);color:var(--color-surface);border-left-color:var(--schedule-charcoal)}
 .event.internal,.todo.internal{background:var(--schedule-blue);color:var(--color-surface);border-left-color:var(--schedule-blue)}
 .event.external,.todo.external{background:var(--schedule-yellow);color:var(--color-manual);border-left-color:var(--schedule-yellow)}
