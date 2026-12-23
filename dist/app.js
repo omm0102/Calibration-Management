@@ -550,7 +550,7 @@ function cleanroomAreaShapes(areas){
 const CLEANROOM_LABEL_SCALE=.85;
 // Splits a machine code into its letters and its trailing number (LBT28 → LBT / 28), for two-line labels.
 function cleanroomLabelLines(id){const match=/^(.*\D)(\d+)$/.exec(String(id));return match?[match[1].replace(/[-_\s]+$/,'')||match[1],match[2]]:null}
-function cleanroomMarkers(items,deleting,scaleX,scaleY,moving=false,shown=cleanroomItemShown,wrap=false){
+function cleanroomMarkers(items,deleting,scaleX,scaleY,moving=false,shown=cleanroomItemShown,wrap=true){
  // Every label on the floor uses one size, taken from the typical (median) block so a single
  // cramped block cannot shrink them all; a label too long for its own block is narrowed to fit (fitCleanroomLabels).
  const labelFit=item=>{
@@ -598,6 +598,12 @@ function fitCleanroomLabels(map){
   if(length<=available)continue;
   if(available/length<CLEANROOM_LABEL_MIN_SQUEEZE){text.style.fontSize=parseFloat(text.style.fontSize)*available/length/CLEANROOM_LABEL_MIN_SQUEEZE+'px';length=text.getComputedTextLength()}
   if(length>available){text.setAttribute('textLength',available);text.setAttribute('lengthAdjust','spacingAndGlyphs')}
+ }
+ // Two-line labels (LBT / 28): narrow any line that is still wider than its block.
+ for(const text of map.querySelectorAll('.cleanroom-marker text[data-fit-lines]')){
+  const available=parseFloat(text.dataset.fitLines);
+  for(const line of text.querySelectorAll('tspan')){const length=line.getComputedTextLength();if(length>available){line.setAttribute('textLength',available);line.setAttribute('lengthAdjust','spacingAndGlyphs')}}
+  text.removeAttribute('data-fit-lines');
  }
 }
 function syncCleanroomLabels(map){
