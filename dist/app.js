@@ -493,7 +493,7 @@ const cleanroomMachineTypes=[
  ['lbt','LBT','var(--machine-lbt)'],['cleave','劈裂','var(--machine-cleave)'],['scribe','畫線','var(--machine-scribe)'],
  ['avi','AVI','var(--machine-avi)'],['probe','點測','var(--machine-probe)'],['sort','分選','var(--machine-sort)'],
  ['aoi','AOI','var(--machine-aoi)'],['atp','ATP','var(--machine-atp)'],
- ['aps','APS','var(--machine-aps)'],['adt','ADT','var(--machine-adt)'],['counter','counter','var(--machine-counter)'],['demount','下膜','var(--machine-demount)']
+ ['aps','APS','var(--machine-aps)'],['adt','ADT','var(--machine-adt)'],['counter','counter','var(--machine-counter)'],['split','分片','var(--machine-split)']
 ];
 const cleanroomOtherSwatches=[['rack','料架','var(--machine-rack)'],['workbench','工作桌','var(--machine-workbench)']];
 // [key, label, colour] used for both the marker fill and the legend.
@@ -704,7 +704,8 @@ function renderCleanroomPlans(){
  const baseSize=preset??{width:1,height:1};
  const size=rotated?{width:baseSize.height,height:baseSize.width}:baseSize;
  const equipmentId=()=>machine
-  ? (/^\d+$/.test(cleanroomDraft.suffix)?cleanroomDraft.prefix.trim()+cleanroomDraft.suffix:'')
+  // The serial is optional: blank uses the code alone; filled in, it must be digits and steps up after each placement.
+  ? (cleanroomDraft.suffix===''?cleanroomDraft.prefix.trim():/^\d+$/.test(cleanroomDraft.suffix)?cleanroomDraft.prefix.trim()+cleanroomDraft.suffix:'')
   : $('cleanroomEquipmentId').value.trim();
  const saved=cleanroomItems().filter(item=>!drafting||!cleanroomDraft.removed.has(cleanroomItemKey(item)));
  const items=[...saved,...(drafting?cleanroomDraft.added:[])].filter(item=>item.floor===plan.title&&!legacyCleanroomStructureTypes.has(item.type));
@@ -1119,16 +1120,16 @@ function renderCleanroomPlans(){
    $('cleanroomAreaId').focus();
    return;
   }
-  if(!id){toast(machine?'請輸入數字序號':'請先輸入編號');$(machine?'cleanroomSuffix':'cleanroomEquipmentId').focus();return}
+  if(!id){const badSerial=machine&&cleanroomDraft.suffix!=='';toast(badSerial?'序號只能是數字':'請先輸入編號');$(badSerial?'cleanroomSuffix':machine?'cleanroomPrefix':'cleanroomEquipmentId').focus();return}
   if(!isInside(area)){toast('選取範圍須在平面圖內');return}
   if(occupied(area)){toast('選取範圍已有物件，請選其他方格');return}
   cleanroomDraft.added.push({type:selectedCleanroomItemType,equipmentId:id,...(machine?{machineType}:{}),...storedArea(area)});
-  if(machine){
+  if(machine&&cleanroomDraft.suffix){
    const next=String(BigInt(cleanroomDraft.suffix)+1n).padStart(cleanroomDraft.suffix.length,'0');
    cleanroomDraft.suffix=next.length<=12?next:'';
   }
   renderCleanroomPlans();
-  $(machine?'cleanroomSuffix':'cleanroomEquipmentId').focus();
+  $(machine?(cleanroomDraft.suffix?'cleanroomSuffix':'cleanroomPrefix'):'cleanroomEquipmentId').focus();
  }
  function pointerPosition(event){
   const point=new DOMPoint(event.clientX,event.clientY).matrixTransform(grid.getScreenCTM().inverse());
