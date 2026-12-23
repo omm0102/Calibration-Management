@@ -105,7 +105,7 @@ async function animateRowOut(row){
  row.style.overflow='hidden';
  await row.animate([rowSlot(row),rowFolded(row)],{duration:200,easing:MOTION_EASE,fill:'forwards'}).finished;
 }
-// Page changes: the new page's content rises 6px into place while fading in.
+// Page changes: the new page's content rises 6px into place while fading in (the dashboard has its own card entrance instead).
 function enterPage(){
  if(reducedMotion())return;
  $('content').animate([{opacity:0,translate:'0 6px'},{opacity:1,translate:'0 0'}],{duration:250,easing:MOTION_EASE});
@@ -151,7 +151,7 @@ function toast(t,type=toastType(t)){const box=$('toast');box.className='toast-'+
 const rows=()=>db.rows.filter(r=>r.month===month);const months=()=>[...new Set(db.rows.map(r=>r.month))].sort();const complete=r=>r.type==='內校'?!!r.p[2]:!!r.calibrationDate;const stages=r=>r.type==='內校'?['預計校驗日','收件確認','已完成']:r.type==='外校'?['報價單','請購單','外送單','設備確認','寄出／收件時間','校驗日期']:['報價單','請購單','遊校日期','校驗日期'];
 tab=db.settings.registryTab||tab;
 function canManageUsers(){return window.Cloud?.isAdmin()===true}
-function go(p){if(SETTINGS_PAGES.includes(p)){settingsSection=p;p='settings'}if(p==='settings'&&!canManageUsers())return;if(page==='registry'&&p!=='registry')registryPinnedObserver?.disconnect();if(['calendar','dashboard'].includes(p))window.Cloud?.refreshSchedules?.();const fromPage=page;page=p;hideNavigationTooltip();query=p==='registry'?(monthlyFilterMemory().registrySearches[tab]||''):p==='internal'?(monthlyFilterMemory().internalSearch||''):'';status='all';render();if(fromPage!==p)enterPage()}window.go=go;
+function go(p){if(SETTINGS_PAGES.includes(p)){settingsSection=p;p='settings'}if(p==='settings'&&!canManageUsers())return;if(page==='registry'&&p!=='registry')registryPinnedObserver?.disconnect();if(['calendar','dashboard'].includes(p))window.Cloud?.refreshSchedules?.();const fromPage=page;page=p;hideNavigationTooltip();query=p==='registry'?(monthlyFilterMemory().registrySearches[tab]||''):p==='internal'?(monthlyFilterMemory().internalSearch||''):'';status='all';render();if(fromPage!==p&&p!=='dashboard')enterPage()}window.go=go;
 function missingExternalVendorMonths(){return [...new Set(db.rows.filter(r=>['外校','遊校'].includes(r.type)&&!String(r.vendor??'').trim()).map(r=>String(r.month||'')))].sort()}
 function hasMissingExternalVendor(){return missingExternalVendorMonths().length>0}
 function formatNoticeMonth(month){
@@ -248,8 +248,9 @@ function titleWarning(message){return `<span class="title-warning" role="img" ar
 function animateDashboardEntrance(){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  document.querySelectorAll('.dashboard-grid>.dashboard-card').forEach((card,index)=>{
-  card.dataset.entranceDelay=String(index*100);
-  card.animate([{transform:'translateY(48px)',visibility:'hidden'},{transform:'translateY(48px)',visibility:'visible',offset:0.001},{transform:'translateY(0)',visibility:'visible'}],{duration:800,delay:index*100,easing:'cubic-bezier(.2,.7,.2,1)',fill:'backwards'});
+  card.dataset.entranceDelay=String(index*50);
+  // Cards fade up 16px one after another (50ms apart, 450ms each) so the whole grid settles within about half a second.
+  card.animate([{opacity:0,translate:'0 16px'},{opacity:1,translate:'0 0'}],{duration:450,delay:index*50,easing:MOTION_EASE,fill:'backwards'});
  });
 }
 
