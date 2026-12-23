@@ -28,6 +28,8 @@ async function planSvg(plan,areas,chosen,viewBox,kinds,within=null){
  host.innerHTML=`<g transform="translate(${plan.origin.join(' ')}) scale(${scaleX} ${scaleY})">${cleanroomMarkers(items,false,scaleX,scaleY,false,()=>true)}</g>`;
  document.body.append(host);
  try{
+  // Machine codes are semi-bold in the export so thin strokes survive printing; set before fitting so widths are measured bold.
+  for(const text of host.querySelectorAll('.cleanroom-marker text'))text.style.fontWeight='600';
   fitCleanroomLabels(host);
   for(const marker of host.querySelectorAll('.cleanroom-marker')){
    const rect=marker.querySelector('rect'),text=marker.querySelector('text');
