@@ -3,14 +3,14 @@
  /* Motion (transitions.dev): enter slower than exit, hover in quicker than out, one smooth-out curve. */
  --motion-ease:cubic-bezier(.22,1,.36,1);--motion-enter:250ms;--motion-exit:150ms;--motion-hover-in:120ms;--motion-hover-out:200ms;--motion-press:80ms;--motion-release:150ms;--motion-press-scale:.97;--motion-press-scale-icon:.95;
  --color-canvas:#EFEDEB;--color-surface:#FFFFFF;--color-soft:#F7F6F5;--color-muted-surface:#EFEDEB;
- --color-text:#213957;--color-muted:#65615E;--color-subtle:#787470;
+ --color-text:#33302E;--color-muted:#65615E;--color-subtle:#787470;
  --color-primary:#3A3735;--color-primary-hover:#272523;--color-accent:#3A3735;--color-accent-soft:#E7E4E1;--color-internal:#77A6DC;--color-internal-strong:#496B9D;
- --color-border:#DFDCDA;--color-divider:#EFEDEB;--color-focus:#618AC0;--color-frame:#213957;
+ --color-border:#DFDCDA;--color-divider:#EFEDEB;--color-focus:#618AC0;--color-frame:#33302E;
  --color-warning:#EEC364;--color-warning-soft:#FFF6E3;--color-warning-text:#624903;--color-warning-border:#EEC364;
  --color-danger:#B94349;--color-danger-hover:#9C3239;--color-danger-soft:#FFF3F3;--color-danger-tint:#FFE5E4;
  --color-manual:#3A3735;--color-complete:#FFF6E3;--color-complete-text:#65615E;--color-complete-border:#C9C6C2;
  --color-success:#4B7560;--color-success-hover:#3C624F;--color-success-soft:#F0FAF4;
- --color-overlay:rgba(33,57,87,.32);--color-shadow:rgba(33,57,87,.08);
+ --color-overlay:rgba(51,48,46,.32);--color-shadow:rgba(51,48,46,.08);
  --font-ui:-apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft JhengHei',sans-serif;
  --radius-card:0px;--radius-control:0px;--shadow-card:0 6px 22px rgba(40,59,84,.06);--shadow-dialog:0 20px 64px rgba(40,59,84,.2);
  --color-tour:#4B7560;--color-tour-tint:#A4C6B4;--color-manual-managed:#65615E;--color-total-ring:#999590;--color-surface-muted:#E7E4E1;
