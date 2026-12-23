@@ -55,7 +55,7 @@ cleanroom-machines:          # 無塵室平面圖機台色塊與圖例（CSS tok
   分片: "#8F4D5D"  # 不常用：中彩度（約常用一半）
   料架: "#00796B"  # 常用：鮮艷
   工作桌: "#4527A0"  # 常用：鮮艷
-  area-line: "#BA272E"       # 區域紅框 6px
+  area-line: "#BA272E"       # 區域紅框：網頁 6px；匯出 Excel 依圖片在表上的大小換算，一般 3px、選定區域 4.5px
   hover-highlight: "#FFB300" # 移動／刪除模式滑過時
 
 typography:

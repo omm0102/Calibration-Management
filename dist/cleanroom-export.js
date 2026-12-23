@@ -6,6 +6,7 @@ const SVG_NS='http://www.w3.org/2000/svg';
 const RENDER_LONG_SIDE=7200;          // picture pixels on its longest side: high enough that machine codes stay sharp when zoomed in
 const RENDER_BASE=2400;               // title, legend and margins are laid out for this width, then scaled up
 const DISPLAY_SCALE=.5*RENDER_BASE/RENDER_LONG_SIDE; // shown in Excel at the same size as before (1200px on the long side)
+const AREA_LINE_PX=3,CHOSEN_AREA_LINE_PX=4.5; // red area outlines, in pixels as shown in Excel
 const EMU_PER_PIXEL=9525,ROW_PIXELS=20,COL_PIXELS=64,AREA_PICTURE_ROWS=35;
 const xml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 const cssVar=value=>{const match=/^var\((--[\w-]+)\)$/.exec(String(value).trim());return match?getComputedStyle(document.documentElement).getPropertyValue(match[1]).trim():value};
@@ -17,7 +18,7 @@ function floorAreas(plan,type){return cleanroomAreaShapes((db.settings.cleanroom
 function areaTypeLabel(type){return cleanroomAreaTypes.find(([key])=>key===type)?.[1]??type}
 
 // The plan as a self-contained SVG (background embedded, colours and fonts written inline), for one viewBox.
-async function planSvg(plan,areas,chosen,viewBox,kinds,within=null){
+async function planSvg(plan,areas,chosen,viewBox,kinds,within=null,shownLongSide=RENDER_BASE/2){
  const scaleX=plan.span[0]/plan.width,scaleY=plan.span[1]/plan.height;
  const items=floorItems(plan,kinds,within);
  const background=await fetch(plan.src).then(r=>r.blob()).then(blob=>new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob)}));
@@ -43,11 +44,13 @@ async function planSvg(plan,areas,chosen,viewBox,kinds,within=null){
   const areaColor=token('--color-cleanroom-area'),areaText=token('--color-cleanroom-area-text');
   // Area IDs are sized in grid cells like on screen, but never taller than 6% of the picture, so a zoomed-in area stays readable.
   const maxLabel=Number(viewBox.split(' ')[3])*.06/plan.gridStep;
+  // Outlines are drawn in plan units sized from how big the picture appears in Excel, so they keep a set on-sheet thickness at any render resolution.
+  const [,,boxWidth,boxHeight]=viewBox.split(' ').map(Number),perShownPixel=Math.max(boxWidth,boxHeight)/shownLongSide/plan.gridStep;
   const areaMarkup=areas.map(area=>{
    const picked=area.path===chosen.path,faded=chosen.path&&!picked,{label}=area,fontSize=Math.min(5,maxLabel,label.height*.6,label.width/(Math.max(1,[...area.id].length)*.75+.4));
    // Group opacity tints the union once, so overlapping boxes don't look darker.
    const fill=picked?`<g opacity=".08">${area.members.map(box=>`<rect x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}" fill="rgb(186,39,46)"/>`).join('')}</g>`:'';
-   return `${fill}<path d="${area.path}" fill="none" stroke="${areaColor}" stroke-width="${picked?9:6}"${faded?' stroke-opacity=".4"':''} stroke-linecap="square" vector-effect="non-scaling-stroke"/>
+   return `${fill}<path d="${area.path}" fill="none" stroke="${areaColor}" stroke-width="${(picked?CHOSEN_AREA_LINE_PX:AREA_LINE_PX)*perShownPixel}"${faded?' stroke-opacity=".4"':''} stroke-linecap="square"/>
     <text x="${label.x+label.width-.5}" y="${label.y+label.height-.45}" font-size="${fontSize}" font-weight="600" text-anchor="end" fill="${areaText}" stroke="#ffffff" stroke-width=".09" paint-order="stroke" opacity="${faded?.4:area.type==='dust'?.9:.7}" font-family="${xml(token('--font-ui'))}">${xml(area.id)}</text>`;
   }).join('');
   // Dust points go with the dust-monitoring areas: a red cell with its ID to the right.
@@ -133,7 +136,10 @@ async function exportCleanroomArea(plan,area,kinds){
  const step=plan.gridStep,pad=1;
  const areaBox=[plan.gridOrigin[0]+(area.x-pad)*step,plan.gridOrigin[1]+(area.y-pad)*step,(area.width+pad*2)*step,(area.height+pad*2)*step].join(' ');
  const floorPicture=await renderPicture(await planSvg(plan,areas,area,floorBox,kinds),floorBox,`精科廠-${plan.title} 平面圖`,legend);
- const areaPicture=await renderPicture(await planSvg(plan,[area],area,areaBox,kinds,area),areaBox,`精科廠-${plan.title} ${area.id}`,areaLegend);
+ // The area picture is shrunk to AREA_PICTURE_ROWS rows in Excel (title and legend included), so its plan appears this long on its long side.
+ const [,,areaWidth,areaHeight]=areaBox.split(' ').map(Number),k=RENDER_LONG_SIDE/RENDER_BASE,planHeight=areaHeight*RENDER_LONG_SIDE/Math.max(areaWidth,areaHeight);
+ const areaShown=AREA_PICTURE_ROWS*ROW_PIXELS*planHeight/(planHeight+140*k+(areaLegend.length?90*k:0))*Math.max(areaWidth,areaHeight)/areaHeight;
+ const areaPicture=await renderPicture(await planSvg(plan,[area],area,areaBox,kinds,area,areaShown),areaBox,`精科廠-${plan.title} ${area.id}`,areaLegend);
  const blob=await buildWorkbook([
   {name:`${plan.title} 平面圖`,picture:floorPicture},
   {name:area.id,picture:areaPicture,rows:AREA_PICTURE_ROWS}
