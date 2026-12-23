@@ -1077,7 +1077,7 @@ body.app-shell .settings-error{color:var(--color-danger);min-height:24px;margin:
 
 /* Busy button: the label is hidden and a dashed ring spins and breathes in its place (ui-moments "Broken Ring"). */
 button.is-busy{position:relative;cursor:progress}
-button.is-busy:disabled{opacity:1;cursor:progress}
+button:is(.is-busy,.is-pending):disabled{opacity:1;cursor:progress}
 button.is-busy>.busy-label{visibility:hidden}
 button.is-busy>.busy-ring{position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;overflow:visible;animation:busy-ring-spin 1.3s linear infinite,busy-ring-breathe 2.6s ease-in-out infinite}
 button.is-busy>.busy-ring circle{fill:none;stroke:currentColor;stroke-width:2;stroke-dasharray:3.8 2.48}
@@ -1085,8 +1085,10 @@ button.is-busy>.busy-ring circle{fill:none;stroke:currentColor;stroke-width:2;st
 @keyframes busy-ring-breathe{0%,100%{scale:1;opacity:1}50%{scale:.82;opacity:.55}}
 
 /* Toast: like a detached field status. Soft tinted box, status glyph before the text, square corners. */
-body.app-shell #toast{display:flex;align-items:flex-start;gap:8px;max-width:min(560px,calc(var(--app-w) - 48px));padding:12px 16px;border:1px solid;font-size:16px;line-height:24px;box-shadow:0 8px 24px var(--color-shadow);transform:translate(-50%,8px);transition:opacity .2s ease,transform .2s ease;overflow-wrap:anywhere}
-body.app-shell #toast.visible{transform:translate(-50%,0)}
+body.app-shell #toast{display:flex;align-items:flex-start;gap:8px;max-width:min(560px,calc(var(--app-w) - 48px));padding:12px 16px;border:1px solid;font-size:16px;line-height:24px;box-shadow:0 8px 24px var(--color-shadow);transform:translate(-50%,16px) scale(.97);filter:blur(2px);transition:opacity 250ms var(--motion-ease),transform 250ms var(--motion-ease),filter 250ms var(--motion-ease);overflow-wrap:anywhere}
+/* Toast rises from the bottom edge with a slight scale and blur; it arrives slower (350ms) than it leaves (250ms). */
+body.app-shell #toast.visible{transform:translate(-50%,0);filter:none;transition-duration:350ms}
+@media(prefers-reduced-motion:reduce){body.app-shell #toast{transform:translate(-50%,0);filter:none}}
 body.app-shell #toast .toast-icon{flex:none;width:20px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 body.app-shell #toast.toast-success{background:var(--color-success-soft);color:var(--color-success);border-color:color-mix(in srgb,var(--color-success) 35%,transparent)}
 body.app-shell #toast.toast-warning{background:var(--color-warning-soft);color:var(--color-warning-text);border-color:var(--color-warning-border)}
@@ -1118,3 +1120,18 @@ body.app-shell .progress-date-controls button:has(.tour-date-range),body.app-she
   body.app-shell #dialog[open]::backdrop{background:transparent;backdrop-filter:blur(0)}
  }
 }
+
+/* Invalid field: one short side-to-side shake, then still (transitions.dev error shake: 6px, overshoot 4px). */
+@keyframes field-shake{
+ 0%{translate:0}
+ 18%{translate:-6px 0}
+ 36%{translate:6px 0}
+ 54%{translate:-4px 0}
+ 72%{translate:4px 0}
+ 100%{translate:0}
+}
+@media(prefers-reduced-motion:no-preference){.is-shaking{animation:field-shake 340ms var(--motion-ease)}}
+/* Dashboard counts: digits keep one width; a changed count settles in from slightly below. */
+.dashboard-progress-value strong{font-variant-numeric:tabular-nums}
+@keyframes count-settle{from{translate:0 .14em;opacity:0;filter:blur(.042em)}to{translate:0 0;opacity:1;filter:none}}
+@media(prefers-reduced-motion:no-preference){.dashboard-progress-value strong.is-changed{animation:count-settle 455ms var(--motion-ease) both}}

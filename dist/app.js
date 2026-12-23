@@ -78,22 +78,67 @@ function loadMonthlyFilters(){
  sortKey=state.registrySortKey;sortDir=state.registrySortDir;
  query=page==='registry'?(state.registrySearches[tab]||''):page==='internal'?(state.internalSearch||''):'';
 }
+// Motion helpers (see DESIGN.md「動態」): skipped when the system asks for reduced motion.
+const reducedMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const MOTION_EASE='cubic-bezier(.22,1,.36,1)';
+// A field that failed validation takes focus and shakes once (restarts cleanly if it fails again).
+function flagInvalid(field){
+ if(!field)return;field.focus();
+ if(reducedMotion())return;
+ field.classList.remove('is-shaking');void field.offsetWidth;field.classList.add('is-shaking');
+ field.addEventListener('animationend',()=>field.classList.remove('is-shaking'),{once:true});
+}
+// Follow-up rows: a new row opens from its slot; a removed row fades, then its slot folds.
+function followUpRow(id){return document.querySelector(`.dashboard-follow-up li[data-event-id="${CSS.escape(id)}"]`)}
+function rowSlot(row){const style=getComputedStyle(row);return {height:row.offsetHeight+'px',minHeight:style.minHeight,paddingTop:style.paddingTop,paddingBottom:style.paddingBottom,marginBottom:'0px'}}
+function rowFolded(row){return {height:'0px',minHeight:'0px',paddingTop:'0px',paddingBottom:'0px',marginBottom:-(parseFloat(getComputedStyle(row.parentElement).rowGap)||0)+'px'}}
+function animateRowIn(id){
+ const row=followUpRow(id);if(!row||reducedMotion())return;
+ row.style.overflow='hidden';
+ row.animate([{...rowFolded(row),opacity:0,translate:'0 -4px'},{...rowSlot(row),opacity:1,translate:'0 0'}],{duration:250,easing:MOTION_EASE})
+  .finished.finally(()=>row.style.overflow='');
+}
+async function animateRowOut(row){
+ if(!row||reducedMotion())return;
+ row.style.pointerEvents='none';
+ await row.animate([{opacity:1},{opacity:0}],{duration:150,easing:MOTION_EASE,fill:'forwards'}).finished;
+ row.style.overflow='hidden';
+ await row.animate([rowSlot(row),rowFolded(row)],{duration:200,easing:MOTION_EASE,fill:'forwards'}).finished;
+}
+// Page changes: the new page's content rises 6px into place while fading in.
+function enterPage(){
+ if(reducedMotion())return;
+ $('content').animate([{opacity:0,translate:'0 6px'},{opacity:1,translate:'0 0'}],{duration:250,easing:MOTION_EASE});
+}
 // Busy buttons: while a click waits on loading, the label is hidden and a spinning broken ring takes its place (no waiting text).
 let pressedButton=null;
 document.addEventListener('click',event=>{pressedButton=event.target.closest?.('button')||null},true);
+// The ring waits BUSY_DELAY_MS so quick work shows none, and once shown stays at least BUSY_MIN_MS so it never flashes.
+const BUSY_DELAY_MS=300,BUSY_MIN_MS=500,busyState=new WeakMap();
 function setButtonBusy(button,on){
  if(!button)return;
  if(on){
-  if(button.classList.contains('is-busy'))return;
-  button.dataset.busyHtml=button.innerHTML;button.dataset.busyDisabled=String(button.disabled);
-  button.innerHTML=`<span class="busy-label">${button.innerHTML}</span><svg class="busy-ring" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/></svg>`;
-  button.classList.add('is-busy');button.setAttribute('aria-busy','true');button.disabled=true;
- }else if(button.classList.contains('is-busy')){
-  button.innerHTML=button.dataset.busyHtml;button.disabled=button.dataset.busyDisabled==='true';
-  button.classList.remove('is-busy');button.removeAttribute('aria-busy');delete button.dataset.busyHtml;delete button.dataset.busyDisabled;
+  if(busyState.has(button))return;
+  const state={disabled:button.disabled,html:null,shownAt:0};
+  busyState.set(button,state);button.disabled=true;button.classList.add('is-pending');button.setAttribute('aria-busy','true');
+  state.timer=setTimeout(()=>{
+   state.html=button.innerHTML;state.shownAt=performance.now();
+   button.innerHTML=`<span class="busy-label">${button.innerHTML}</span><svg class="busy-ring" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/></svg>`;
+   button.classList.add('is-busy');
+  },BUSY_DELAY_MS);
+  return;
  }
+ const state=busyState.get(button);if(!state)return;
+ clearTimeout(state.timer);
+ const finish=()=>{
+  busyState.delete(button);
+  if(state.html!==null)button.innerHTML=state.html;
+  button.disabled=state.disabled;button.classList.remove('is-busy','is-pending');button.removeAttribute('aria-busy');
+ };
+ const left=state.html===null?0:BUSY_MIN_MS-(performance.now()-state.shownAt);
+ return left>0?new Promise(resolve=>setTimeout(()=>{finish();resolve()},left)):finish();
 }
-async function withButtonBusy(task,button=pressedButton){setButtonBusy(button,true);try{return await task()}finally{setButtonBusy(button,false)}}
+async function withButtonBusy(task,button=pressedButton){setButtonBusy(button,true);try{return await task()}finally{await setButtonBusy(button,false)}}
 function persist(){if(window.Cloud)Cloud.persistData(db);else localStorage.setItem(KEY,JSON.stringify(db))}function save(){persist();render()}// Toast styled like a detached field status: tinted box, status glyph, then the message. The tone is read from the wording unless given.
 const TOAST_ICONS={
  success:'<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/>',
@@ -106,7 +151,7 @@ function toast(t,type=toastType(t)){const box=$('toast');box.className='toast-'+
 const rows=()=>db.rows.filter(r=>r.month===month);const months=()=>[...new Set(db.rows.map(r=>r.month))].sort();const complete=r=>r.type==='內校'?!!r.p[2]:!!r.calibrationDate;const stages=r=>r.type==='內校'?['預計校驗日','收件確認','已完成']:r.type==='外校'?['報價單','請購單','外送單','設備確認','寄出／收件時間','校驗日期']:['報價單','請購單','遊校日期','校驗日期'];
 tab=db.settings.registryTab||tab;
 function canManageUsers(){return window.Cloud?.isAdmin()===true}
-function go(p){if(SETTINGS_PAGES.includes(p)){settingsSection=p;p='settings'}if(p==='settings'&&!canManageUsers())return;if(page==='registry'&&p!=='registry')registryPinnedObserver?.disconnect();if(['calendar','dashboard'].includes(p))window.Cloud?.refreshSchedules?.();page=p;hideNavigationTooltip();query=p==='registry'?(monthlyFilterMemory().registrySearches[tab]||''):p==='internal'?(monthlyFilterMemory().internalSearch||''):'';status='all';render()}window.go=go;
+function go(p){if(SETTINGS_PAGES.includes(p)){settingsSection=p;p='settings'}if(p==='settings'&&!canManageUsers())return;if(page==='registry'&&p!=='registry')registryPinnedObserver?.disconnect();if(['calendar','dashboard'].includes(p))window.Cloud?.refreshSchedules?.();const fromPage=page;page=p;hideNavigationTooltip();query=p==='registry'?(monthlyFilterMemory().registrySearches[tab]||''):p==='internal'?(monthlyFilterMemory().internalSearch||''):'';status='all';render();if(fromPage!==p)enterPage()}window.go=go;
 function missingExternalVendorMonths(){return [...new Set(db.rows.filter(r=>['外校','遊校'].includes(r.type)&&!String(r.vendor??'').trim()).map(r=>String(r.month||'')))].sort()}
 function hasMissingExternalVendor(){return missingExternalVendorMonths().length>0}
 function formatNoticeMonth(month){
@@ -230,7 +275,7 @@ function dashboardAgendaRows(events,overdue=false){
   </li>`}
   const type=overdue?'late':eventVisualType(event);
   const canComplete=event.schedule?event.schedule.editable:isAdmin;
-  return `<li class="dashboard-task-row ${type}">
+  return `<li class="dashboard-task-row ${type}"${event.id&&!event.start?` data-event-id="${esc(event.id)}"`:''}>
    <div class="dashboard-task-label">${event.type==='internal'&&event.rows?.length
     ?event.rows.map(row=>`<strong><span>${esc(row.id)}</span></strong><span><span>${esc(row.name)}</span></span>`).join('')
     :event.start
@@ -287,6 +332,7 @@ function renderDashboard(){
   .flatMap(event=>event.type==='internal'&&event.auto?event.rows.filter(row=>!inactiveEquipment(row)&&!complete(row))
    .sort((a,b)=>String(a.id).localeCompare(String(b.id),'zh-Hant',{numeric:true})).map(row=>({equipment:row})):[event]);
 
+ const previousCounts=new Map([...content.querySelectorAll('.dashboard-progress-value')].map(value=>[value.firstElementChild.textContent,value.lastElementChild.textContent]));
  const template=document.createElement('template');
  template.innerHTML=`<div class="dashboard-grid dashboard-rebuilt">
   <section class="dashboard-card dashboard-today-calibration">
@@ -341,6 +387,11 @@ function renderDashboard(){
  }
  for(const control of content.querySelectorAll(taskCheckboxes)){
   if(control.checked&&previouslyUnchecked.has(taskKey(control)))control.closest('.dashboard-task-row').classList.add('just-completed');
+ }
+ // A count that changed settles in softly from below.
+ for(const value of content.querySelectorAll('.dashboard-progress-value')){
+  const before=previousCounts.get(value.firstElementChild.textContent);
+  if(before!==undefined&&before!==value.lastElementChild.textContent)value.lastElementChild.classList.add('is-changed');
  }
 }
 
@@ -1139,7 +1190,7 @@ function renderCleanroomPlans(){
    $('cleanroomAreaId').focus();
    return;
   }
-  if(!id){const badSerial=machine&&cleanroomDraft.suffix!=='';toast(badSerial?'序號只能是數字':'請先輸入編號');$(badSerial?'cleanroomSuffix':machine?'cleanroomPrefix':'cleanroomEquipmentId').focus();return}
+  if(!id){const badSerial=machine&&cleanroomDraft.suffix!=='';toast(badSerial?'序號只能是數字':'請先輸入編號');flagInvalid($(badSerial?'cleanroomSuffix':machine?'cleanroomPrefix':'cleanroomEquipmentId'));return}
   if(!isInside(area)){toast('選取範圍須在平面圖內');return}
   if(occupied(area)){toast('選取範圍已有物件，請選其他方格');return}
   cleanroomDraft.added.push({type:selectedCleanroomItemType,equipmentId:id,...(machine?{machineType}:{}),...storedArea(area)});
@@ -1382,7 +1433,7 @@ function editCalendarSchedule(id,date){
   <label class="field full">備註<textarea id="note" maxlength="10000">${esc(entry?.note||legacy?.note||'')}</textarea></label>
  </div>`,()=>{
   const name=$('en').value.trim(),start_date=$('es').value,end_date=$('ee').value;
-  if(!name){$('en').focus();return toast('請填寫行程名稱')}
+  if(!name){flagInvalid($('en'));return toast('請填寫行程名稱')}
   if(!start_date||!end_date||end_date<start_date)return toast('請填寫有效的起訖日期');
   const category=$('scheduleCategory').value;
   changeManagedSchedule(id?'update':'create',scheduleId,{name,start_date,end_date,category,
@@ -1531,7 +1582,7 @@ function toggleDetail(event){
  detailAnimations.set(details,{animation,opening});
  animation.onfinish=()=>{details.open=opening;details.style.overflow='';details.classList.remove('is-closing');detailAnimations.delete(details)};
 }
-function deleteManual(id){if(confirm('確定刪除整筆行程？')){db.manual=db.manual.filter(e=>e.id!==id);closeModal();save()}}
+async function deleteManual(id){if(!confirm('確定刪除整筆行程？'))return;closeModal();await animateRowOut(followUpRow(id));db.manual=db.manual.filter(e=>e.id!==id);save()}
 function syncTourDates(){const start=$('schedule').value,end=$('scheduleEnd');if(start&&end.value<start)end.value=start}
 function syncEventDates(){const start=$('es').value,end=$('ee');if(start&&end.value<start)end.value=start}
 function editManual(id,date,dialogTitle){
@@ -1541,12 +1592,12 @@ function editManual(id,date,dialogTitle){
  const title=dialogTitle||((id?'編輯':'新增')+(isTodo?'待辦事項':'行程'));
  modal(title,`<div class="formgrid"><label class="field full">${isTodo?'項目':'行程名稱'}<input id="en" required value="${esc(e.name)}"></label>${isTodo?'':`<label class="field">開始日期（必填）<input id="es" type="date" required value="${e.start}" oninput="syncEventDates()" onchange="syncEventDates()"></label><label class="field">結束日期（必填）<input id="ee" type="date" required value="${e.end}"></label>`}<label class="field full">備註<textarea id="note">${esc(e.note)}</textarea></label></div>`,()=>{
   const name=$('en').value.trim(),start=isTodo?'':$('es').value,end=isTodo?'':$('ee').value;
-  if(!name){$('en').focus();return toast(isTodo?'請填寫項目':'請填寫行程名稱')}
-  if(!isTodo&&(!start||!end)){(!start?$('es'):$('ee')).focus();return toast('行程必須填寫開始與結束日期')}
+  if(!name){flagInvalid($('en'));return toast(isTodo?'請填寫項目':'請填寫行程名稱')}
+  if(!isTodo&&(!start||!end)){flagInvalid(!start?$('es'):$('ee'));return toast('行程必須填寫開始與結束日期')}
   if(!isTodo&&end<start)return toast('結束日期不可早於開始日期');
   const reset=start!==e.start||end!==e.end;
   Object.assign(e,{name,start,end,note:$('note').value,done:reset?'':e.done||'',actionDate:reset?'':e.actionDate||''});
-  if(!id){e.id=uid();db.manual.push(e)}closeModal();save();
+  if(!id){e.id=uid();db.manual.push(e)}closeModal();save();if(!id)animateRowIn(e.id);
  });
 }
 
@@ -1605,8 +1656,10 @@ function registryMatches(r,exceptKey,type=tab){return Object.entries((r.month===
 function closeRegistryFilter(){
  if(!registryFilterMenu)return;
  const {element}=registryFilterMenu;registryFilterMenu=null;
- if(element.matches(':popover-open'))element.hidePopover();element.remove();
+ if(element.matches(':popover-open'))element.hidePopover();removeAfterExit(element);
 }
+// Let a closing popover finish its 150ms exit before it leaves the page.
+function removeAfterExit(element){setTimeout(()=>element.remove(),reducedMotion()?0:150)}
 function openRegistryFilter(event,key){
  event.stopPropagation();closeRegistryFilter();
  const internal=page==='internal',scope=registryFilterScope();
@@ -1616,7 +1669,7 @@ function openRegistryFilter(event,key){
  element.id='registry-filter-menu';element.setAttribute('popover','auto');element.setAttribute('role','dialog');element.setAttribute('aria-label',label+'篩選');
  element.innerHTML=`<div class="filter-menu-title">${esc(label)}</div><div class="filter-sort"><button type="button" onclick="sortRegistryFilter(1)">A → Z 升冪</button><button type="button" onclick="sortRegistryFilter(-1)">Z → A 降冪</button></div><button type="button" class="filter-clear" onclick="clearRegistryFilter()">清除這個欄位的篩選</button><input aria-label="搜尋篩選選項" placeholder="搜尋" oninput="searchRegistryFilter(this.value)"><label class="filter-option filter-all"><input type="checkbox" id="registry-filter-all" onchange="selectRegistryFilterAll(this.checked)">全選</label><div class="filter-options">${values.map((value,i)=>`<label class="filter-option" data-option="${i}"><input type="checkbox" data-value-index="${i}" ${selected.has(value)?'checked':''} onchange="selectRegistryFilterValue(${i},this.checked)"><span>${esc(value||'(空白)')}</span></label>`).join('')}</div><div class="filter-no-results" hidden>沒有符合的選項</div><div class="filter-actions"><button type="button" onclick="closeRegistryFilter()">取消</button><button type="button" class="primary" onclick="applyRegistryFilter()">確定</button></div>`;
  registryFilterMenu={key,values,selected,element};
- element.addEventListener('toggle',e=>{if(e.newState==='closed'&&registryFilterMenu?.element===element){registryFilterMenu=null;element.remove()}});
+ element.addEventListener('toggle',e=>{if(e.newState==='closed'&&registryFilterMenu?.element===element){registryFilterMenu=null;removeAfterExit(element)}});
  document.body.append(element);element.showPopover();
  const rect=event.currentTarget.uiRect(),bounds=element.uiRect();
  element.style.left=Math.max(8,Math.min(rect.right-bounds.width,uiViewW()-bounds.width-8))+'px';

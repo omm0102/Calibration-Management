@@ -216,7 +216,13 @@ body:has(.registry-workspace) #content{flex:1;min-height:0}
 .registry-columns-dialog .registry-restore{margin-right:auto;background:var(--color-warning-soft);border:1px solid var(--color-warning-border);color:var(--color-warning-text)}
 .registry-columns-dialog .registry-restore:hover{background:var(--color-warning-soft);border-color:var(--color-warning-border)}
 #registry-filter-menu{position:fixed;inset:auto;margin:0;width:286px;max-width:calc(var(--app-w) - 16px);max-height:calc(var(--app-h) - 16px);padding:16px;border:1px solid var(--color-border);box-shadow:0 12px 40px var(--color-shadow);background:var(--color-surface);color:var(--color-text);font-size:16px;flex-direction:column;gap:12px;overflow:hidden}
-#registry-filter-menu:popover-open{display:flex;animation:filter-menu-enter .2s ease}
+#registry-filter-menu:popover-open{display:flex}
+/* Filter menu grows from its button (top edge) on open, and shrinks back a touch faster on close. */
+@media(prefers-reduced-motion:no-preference){
+ #registry-filter-menu{transform-origin:top center;opacity:0;transform:scale(.99);transition:opacity 150ms cubic-bezier(.22,1,.36,1),transform 150ms cubic-bezier(.22,1,.36,1),display 150ms allow-discrete,overlay 150ms allow-discrete}
+ #registry-filter-menu:popover-open{opacity:1;transform:none;transition-duration:250ms}
+ @starting-style{#registry-filter-menu:popover-open{opacity:0;transform:scale(.97)}}
+}
 #registry-filter-menu .filter-menu-title{font-weight:600}
 #registry-filter-menu .filter-sort{display:flex;gap:8px}
 #registry-filter-menu .filter-sort button{font-size:12px;padding:8px 8px;flex:1}
@@ -230,7 +236,7 @@ body:has(.registry-workspace) #content{flex:1;min-height:0}
 #registry-filter-menu .filter-actions{display:flex;justify-content:flex-end;gap:8px;padding-top:8px;border-top:1px solid var(--color-divider)}
 #registry-filter-menu .filter-actions button{font-size:16px;padding:8px 16px}
 #registry-filter-menu .filter-no-results{font-size:16px;color:var(--color-subtle);text-align:center;padding:12px}
-@keyframes filter-menu-enter{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+
 @media(max-width:650px){
  .registry-lookup{flex-basis:100%;gap:8px}
  .registry-lookup .registry-month{min-width:110px;font-size:16px}
@@ -239,7 +245,7 @@ body:has(.registry-workspace) #content{flex:1;min-height:0}
  .registry-columns-dialog .modal-actions{gap:8px}
  .registry-columns-dialog .modal-actions button{padding:8px 12px}
 }
-@media(prefers-reduced-motion:reduce){#registry-filter-menu:popover-open{animation:none}}
+
 
 .registry-workspace>.tabs{align-items:center;gap:24px}
 
