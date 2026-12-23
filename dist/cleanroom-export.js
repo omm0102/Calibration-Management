@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 const SVG_NS='http://www.w3.org/2000/svg';
-const RENDER_LONG_SIDE=4800;          // picture pixels on its longest side: high enough that machine codes stay sharp when zoomed in
+const RENDER_LONG_SIDE=7200;          // picture pixels on its longest side: high enough that machine codes stay sharp when zoomed in
 const RENDER_BASE=2400;               // title, legend and margins are laid out for this width, then scaled up
 const DISPLAY_SCALE=.5*RENDER_BASE/RENDER_LONG_SIDE; // shown in Excel at the same size as before (1200px on the long side)
 const EMU_PER_PIXEL=9525,ROW_PIXELS=20,COL_PIXELS=64,AREA_PICTURE_ROWS=35;
