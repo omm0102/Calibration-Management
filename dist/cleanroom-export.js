@@ -3,7 +3,9 @@
 (function(){
 'use strict';
 const SVG_NS='http://www.w3.org/2000/svg';
-const RENDER_LONG_SIDE=2400;          // picture pixels on its longest side (drawn at half size in Excel, so it stays sharp)
+const RENDER_LONG_SIDE=4800;          // picture pixels on its longest side: high enough that machine codes stay sharp when zoomed in
+const RENDER_BASE=2400;               // title, legend and margins are laid out for this width, then scaled up
+const DISPLAY_SCALE=.5*RENDER_BASE/RENDER_LONG_SIDE; // shown in Excel at the same size as before (1200px on the long side)
 const EMU_PER_PIXEL=9525,ROW_PIXELS=20,COL_PIXELS=64,AREA_PICTURE_ROWS=35;
 const xml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 const cssVar=value=>{const match=/^var\((--[\w-]+)\)$/.exec(String(value).trim());return match?getComputedStyle(document.documentElement).getPropertyValue(match[1]).trim():value};
@@ -63,16 +65,16 @@ async function renderPicture(svg,viewBox,title,legend){
  const image=new Image();
  image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
  await image.decode();
- const font=token('--font-ui'),pad=40,titleHeight=100,legendHeight=legend.length?90:0;
+ const k=RENDER_LONG_SIDE/RENDER_BASE,font=token('--font-ui'),pad=40*k,titleHeight=100*k,legendHeight=legend.length?90*k:0;
  const canvas=document.createElement('canvas');
- canvas.width=planWidth+pad*2;canvas.height=titleHeight+planHeight+legendHeight+pad;
+ canvas.width=Math.round(planWidth+pad*2);canvas.height=Math.round(titleHeight+planHeight+legendHeight+pad);
  const ctx=canvas.getContext('2d');
  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);
- ctx.fillStyle=token('--color-text');ctx.font=`600 48px ${font}`;ctx.textBaseline='middle';ctx.fillText(title,pad,titleHeight/2+10);
+ ctx.fillStyle=token('--color-text');ctx.font=`600 ${48*k}px ${font}`;ctx.textBaseline='middle';ctx.fillText(title,pad,titleHeight/2+10*k);
  ctx.drawImage(image,pad,titleHeight,planWidth,planHeight);
- ctx.strokeStyle=token('--color-border');ctx.lineWidth=2;ctx.strokeRect(pad,titleHeight,planWidth,planHeight);
- let x=pad;const y=titleHeight+planHeight+legendHeight/2+10;ctx.font=`32px ${font}`;
- for(const [label,color] of legend){ctx.fillStyle=color;ctx.fillRect(x,y-16,32,32);ctx.fillStyle=token('--color-text');ctx.fillText(label,x+44,y);x+=44+ctx.measureText(label).width+48}
+ ctx.strokeStyle=token('--color-border');ctx.lineWidth=2*k;ctx.strokeRect(pad,titleHeight,planWidth,planHeight);
+ let x=pad;const y=titleHeight+planHeight+legendHeight/2+10*k;ctx.font=`${32*k}px ${font}`;
+ for(const [label,color] of legend){ctx.fillStyle=color;ctx.fillRect(x,y-16*k,32*k,32*k);ctx.fillStyle=token('--color-text');ctx.fillText(label,x+44*k,y);x+=44*k+ctx.measureText(label).width+48*k}
  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
  return {bytes:new Uint8Array(await blob.arrayBuffer()),width:canvas.width,height:canvas.height};
 }
@@ -107,9 +109,9 @@ async function buildWorkbook(sheets){
  zip.file('xl/_rels/workbook.xml.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${PKG}">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${REL}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="${REL}/styles" Target="styles.xml"/></Relationships>`);
  zip.file('xl/styles.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="${NS}"><fonts count="1"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`);
  sheets.forEach((sheet,i)=>{
-  // Pictures show at half size, or scaled to a given number of default rows (20px each).
+  // Pictures show at the old half-of-2400 size, or scaled to a given number of default rows (20px each).
   // Printing: A4, orientation by the picture's shape, scaled to fit one page (it is wider than A4 otherwise).
-  const shown=sheet.rows?sheet.rows*ROW_PIXELS/sheet.picture.height:.5;
+  const shown=sheet.rows?sheet.rows*ROW_PIXELS/sheet.picture.height:DISPLAY_SCALE;
   // Anchored the way Excel anchors a pasted picture (two cells, moves with the first): with Calibri 11 as the
   // workbook font a column is exactly 64px and a row 20px, so the bottom-right cell can be worked out in pixels.
   const px={w:Math.round(sheet.picture.width*shown),h:Math.round(sheet.picture.height*shown)};
