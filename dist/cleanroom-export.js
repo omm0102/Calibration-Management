@@ -49,7 +49,7 @@ async function planSvg(plan,areas,chosen,viewBox,kinds,within=null,shownLongSide
   const areaMarkup=areas.map(area=>{
    const picked=area.path===chosen.path,faded=chosen.path&&!picked,{label}=area,fontSize=Math.min(5,maxLabel,label.height*.6,label.width/(Math.max(1,[...area.id].length)*.75+.4));
    // Group opacity tints the union once, so overlapping boxes don't look darker.
-   const fill=picked?`<g opacity=".08">${area.members.map(box=>`<rect x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}" fill="rgb(186,39,46)"/>`).join('')}</g>`:'';
+   const fill=picked?`<g opacity=".08">${area.members.map(box=>`<rect x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}" fill="${areaColor}"/>`).join('')}</g>`:'';
    return `${fill}<path d="${area.path}" fill="none" stroke="${areaColor}" stroke-width="${(picked?CHOSEN_AREA_LINE_PX:AREA_LINE_PX)*perShownPixel}"${faded?' stroke-opacity=".4"':''} stroke-linecap="square"/>
     <text x="${label.x+label.width-.5}" y="${label.y+label.height-.45}" font-size="${fontSize}" font-weight="600" text-anchor="end" fill="${areaText}" stroke="#ffffff" stroke-width=".09" paint-order="stroke" opacity="${faded?.4:area.type==='dust'?.9:.7}" font-family="${xml(token('--font-ui'))}">${xml(area.id)}</text>`;
   }).join('');
