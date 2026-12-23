@@ -12,7 +12,7 @@
  --color-success:#4B7560;--color-success-hover:#3C624F;--color-success-soft:#F0FAF4;
  --color-overlay:rgba(51,48,46,.32);--color-shadow:rgba(51,48,46,.08);
  --font-ui:-apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft JhengHei',sans-serif;
- --radius-card:0px;--radius-control:0px;--shadow-card:0 6px 22px rgba(40,59,84,.06);--shadow-dialog:0 20px 64px rgba(40,59,84,.2);
+ --radius-card:0px;--radius-control:0px;--shadow-card:0 6px 22px rgba(51,48,46,.06);--shadow-dialog:0 20px 64px rgba(51,48,46,.2);
  --color-tour:#4B7560;--color-tour-tint:#A4C6B4;--color-manual-managed:#65615E;--color-total-ring:#999590;--color-surface-muted:#E7E4E1;
  --color-cleanroom-area:#B94349;--color-cleanroom-area-text:#9C3239;--color-cleanroom-highlight:#EEC364;--color-cleanroom-highlight-text:#7D5E06;--color-cleanroom-selection:#496B9D;--color-cleanroom-invalid:#9C3239;
  --machine-lbt:#1565C0;--machine-cleave:#795548;--machine-scribe:#B45309;--machine-avi:#8E24AA;--machine-probe:#1B5E20;--machine-sort:#AD1457;--machine-aoi:#42728A;--machine-atp:#776C40;--machine-aps:#4B5E95;--machine-adt:#4B7B42;--machine-counter:#7B4B8B;--machine-split:#8F4D5D;--machine-rack:#00796B;--machine-workbench:#4527A0;
@@ -368,13 +368,13 @@ body.app-shell main{margin-left:0;padding-left:32px}
 body.app-shell main>header{padding-left:56px;min-height:54px}
 .navigation-toggle{position:fixed;top:31px;left:28px;z-index:52;width:40px;height:40px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;padding:8px;background:white}
 .navigation-toggle span{display:block;width:20px;height:2px;background:var(--color-primary)}
-.navigation-backdrop{display:none;position:fixed;inset:0;width:100%;height:100%;border:0;border-radius:0;background:rgb(40 59 84 / 30%);z-index:50}
+.navigation-backdrop{display:none;position:fixed;inset:0;width:100%;height:100%;border:0;border-radius:0;background:rgb(51 48 46 / 30%);z-index:50}
 .navigation-open .navigation-backdrop{display:block}
 body.app-shell aside nav{display:block;overflow:visible}body.app-shell aside .navgroup{display:block;margin-top:24px}body.app-shell aside .navgroup label{display:block}body.app-shell aside .navgroup button{width:100%}
 body.app-shell[data-page="dashboard"]{overflow:auto}
 .dashboard-grid{display:grid;grid-template-columns:1fr 1.2fr 1fr;grid-template-areas:"overview progress calendar" "agenda overdue calendar" "agenda fees fees";gap:24px;max-width:1800px;margin:0 auto}
-.dashboard-card{background:var(--color-surface);border:1px solid var(--color-border);padding:24px;min-width:0;text-align:left;box-shadow:0 5px 20px rgb(40 59 84 / 3%);white-space:normal}
-@media(hover:hover){button.dashboard-card:hover{background:white;border-color:var(--color-primary);box-shadow:0 8px 24px rgb(40 59 84 / 9%);transform:translateY(-2px)}}
+.dashboard-card{background:var(--color-surface);border:1px solid var(--color-border);padding:24px;min-width:0;text-align:left;box-shadow:0 5px 20px rgb(51 48 46 / 3%);white-space:normal}
+@media(hover:hover){button.dashboard-card:hover{background:white;border-color:var(--color-primary);box-shadow:0 8px 24px rgb(51 48 46 / 9%);transform:translateY(-2px)}}
 .dashboard-card button{white-space:normal}.dashboard-card-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.dashboard-card-heading h2{margin:0;font-size:20px;color:var(--color-primary)}.dashboard-card-heading>span,.dashboard-card-heading h2 small{font-size:12px;color:var(--color-muted);font-weight:400}
 .dashboard-more{padding:0;border:0;background:transparent;font-size:12px;color:var(--color-muted)}
 .dashboard-overview{grid-area:overview}.dashboard-calibration{grid-area:progress}.dashboard-calendar{grid-area:calendar;align-self:start}.dashboard-agenda{grid-area:agenda}.dashboard-overdue{grid-area:overdue}.dashboard-fees{grid-area:fees}.dashboard-data{grid-area:data}
