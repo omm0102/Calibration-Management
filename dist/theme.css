@@ -1135,3 +1135,6 @@ body.app-shell .progress-date-controls button:has(.tour-date-range),body.app-she
 .dashboard-progress-value strong{font-variant-numeric:tabular-nums}
 @keyframes count-settle{from{translate:0 .14em;opacity:0;filter:blur(.042em)}to{translate:0 0;opacity:1;filter:none}}
 @media(prefers-reduced-motion:no-preference){.dashboard-progress-value strong.is-changed{animation:count-settle 455ms var(--motion-ease) both}}
+
+/* Registry: collapsed copies of the widest rows hold the column widths while the remaining rows load in. */
+.registry-workspace tr.registry-sizer{visibility:collapse}
