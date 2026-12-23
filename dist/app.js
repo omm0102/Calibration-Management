@@ -548,12 +548,19 @@ function cleanroomAreaShapes(areas){
 }
 // Labels are drawn at this fraction of the size that fills a typical block.
 const CLEANROOM_LABEL_SCALE=.85;
-function cleanroomMarkers(items,deleting,scaleX,scaleY,moving=false,shown=cleanroomItemShown){
+// Splits a machine code into its letters and its trailing number (LBT28 → LBT / 28), for two-line labels.
+function cleanroomLabelLines(id){const match=/^(.*\D)(\d+)$/.exec(String(id));return match?[match[1].replace(/[-_\s]+$/,'')||match[1],match[2]]:null}
+function cleanroomMarkers(items,deleting,scaleX,scaleY,moving=false,shown=cleanroomItemShown,wrap=false){
  // Every label on the floor uses one size, taken from the typical (median) block so a single
  // cramped block cannot shrink them all; a label too long for its own block is narrowed to fit (fitCleanroomLabels).
  const labelFit=item=>{
   const width=item.width??legacyCleanroomItemSize,height=item.height??legacyCleanroomItemSize;
-  return Math.min((height-6)*scaleY*.65,(width-6)*scaleX/Math.max(1,[...item.equipmentId].length)*1.4);
+  const single=Math.min((height-6)*scaleY*.65,(width-6)*scaleX/Math.max(1,[...item.equipmentId].length)*1.4);
+  // With wrap on, a code that splits into letters and number may use two lines when that allows a bigger size.
+  const lines=wrap&&cleanroomLabelLines(item.equipmentId);
+  if(!lines)return single;
+  const double=Math.min((height-6)*scaleY*.85/2.3,(width-6)*scaleX/Math.max(...lines.map(line=>[...line].length))*1.4);
+  return Math.max(single,double);
  };
  const fits=items.filter(shown).map(labelFit).sort((a,b)=>a-b);
  const fontSize=CLEANROOM_LABEL_SCALE*Math.min(9,fits.length?fits[Math.floor((fits.length-1)/2)]:9);
@@ -566,7 +573,13 @@ function cleanroomMarkers(items,deleting,scaleX,scaleY,moving=false,shown=cleanr
   const textPosition=`translate(${item.x+width/2} ${item.y+height/2}) scale(${1/scaleX} ${1/scaleY})`;
   const deleteControl=deleting?` data-delete-item="${index}" role="button" tabindex="0" aria-label="刪除 ${esc(item.equipmentId)}"`:'';
   const moveControl=moving?` data-move-item="${index}" aria-label="移動 ${esc(item.equipmentId)}"`:'';
-  return `<g class="cleanroom-marker" data-kind="${esc(item.type)}"${color}${deleteControl}${moveControl}><title>${esc(type)} · ${esc(item.equipmentId)}</title><rect x="${item.x+3}" y="${item.y+3}" width="${width-6}" height="${height-6}" rx="5"/><text transform="${textPosition}" style="font-size:${fontSize}px" data-fit-width="${((width-6)*scaleX*.88).toFixed(2)}">${esc(item.equipmentId)}</text></g>`;
+  return `<g class="cleanroom-marker" data-kind="${esc(item.type)}"${color}${deleteControl}${moveControl}><title>${esc(type)} · ${esc(item.equipmentId)}</title><rect x="${item.x+3}" y="${item.y+3}" width="${width-6}" height="${height-6}" rx="5"/>${(()=>{
+   const available=(width-6)*scaleX*.88,lines=wrap&&cleanroomLabelLines(item.equipmentId);
+   // Two lines only when one line would run past the block edge and two lines fit its height.
+   if(lines&&[...item.equipmentId].length*fontSize/1.4>available&&fontSize*2.3<=(height-6)*scaleY*.9)
+    return `<text transform="${textPosition}" style="font-size:${fontSize}px" data-fit-lines="${available.toFixed(2)}"><tspan x="0" dy="-0.55em">${esc(lines[0])}</tspan><tspan x="0" dy="1.1em">${esc(lines[1])}</tspan></text>`;
+   return `<text transform="${textPosition}" style="font-size:${fontSize}px" data-fit-width="${available.toFixed(2)}">${esc(item.equipmentId)}</text>`;
+  })()}</g>`;
  });
  return markers.join('');
 }

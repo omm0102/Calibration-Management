@@ -25,12 +25,18 @@ async function planSvg(plan,areas,chosen,viewBox,kinds,within=null){
  const host=document.createElementNS(SVG_NS,'svg');
  host.setAttribute('viewBox',viewBox);host.setAttribute('width','2000');host.setAttribute('height','2000');
  Object.assign(host.style,{position:'fixed',left:'-10000px',top:'0',visibility:'hidden'});
- host.innerHTML=`<g transform="translate(${plan.origin.join(' ')}) scale(${scaleX} ${scaleY})">${cleanroomMarkers(items,false,scaleX,scaleY,false,()=>true)}</g>`;
+ host.innerHTML=`<g transform="translate(${plan.origin.join(' ')}) scale(${scaleX} ${scaleY})">${cleanroomMarkers(items,false,scaleX,scaleY,false,()=>true,true)}</g>`;
  document.body.append(host);
  try{
   // Machine codes are semi-bold in the export so thin strokes survive printing; set before fitting so widths are measured bold.
   for(const text of host.querySelectorAll('.cleanroom-marker text'))text.style.fontWeight='600';
   fitCleanroomLabels(host);
+  // Two-line labels: narrow any line that is still wider than its block.
+  for(const text of host.querySelectorAll('text[data-fit-lines]')){
+   const available=parseFloat(text.dataset.fitLines);
+   for(const line of text.querySelectorAll('tspan'))if(line.getComputedTextLength()>available){line.setAttribute('textLength',available);line.setAttribute('lengthAdjust','spacingAndGlyphs')}
+   text.removeAttribute('data-fit-lines');
+  }
   for(const marker of host.querySelectorAll('.cleanroom-marker')){
    const rect=marker.querySelector('rect'),text=marker.querySelector('text');
    rect.setAttribute('fill',getComputedStyle(rect).fill);
