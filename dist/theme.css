@@ -1,5 +1,7 @@
 /* Shared design tokens for the application, monthly report and XLSX export. */
 :root{
+ /* Motion (transitions.dev): enter slower than exit, hover in quicker than out, one smooth-out curve. */
+ --motion-ease:cubic-bezier(.22,1,.36,1);--motion-enter:250ms;--motion-exit:150ms;--motion-hover-in:120ms;--motion-hover-out:200ms;--motion-press:80ms;--motion-release:150ms;--motion-press-scale:.97;--motion-press-scale-icon:.95;
  --color-canvas:#F5F1EB;--color-surface:#FFFFFF;--color-soft:#F7F9FC;--color-muted-surface:#EDF0F4;
  --color-text:#283446;--color-muted:#6F7D90;--color-subtle:#8B97A8;
  --color-primary:#283B54;--color-primary-hover:#354F70;--color-accent:#2E5894;--color-accent-soft:#EAF0F8;
@@ -52,7 +54,10 @@ body.app-shell .upload{border-style:dashed;background:var(--color-soft)}
 body.app-shell :is(.muted,.subtle,.tablefoot,p,.field){color:var(--color-muted)}
 body.app-shell dialog{border:1px solid var(--color-border);box-shadow:var(--shadow-dialog);color:var(--color-text);background:var(--color-surface)}
 body.app-shell .modal-head{border-bottom:1px solid var(--color-divider);padding-bottom:16px}
-body.app-shell :is(button,input,select,textarea,.panel,.event,.todo){transition:background-color .2s ease,color .2s ease,border-color .2s ease,box-shadow .2s ease,transform .2s ease,opacity .2s ease}
+body.app-shell :is(button,input,select,textarea,.panel,.event,.todo){transition-property:background-color,color,border-color,box-shadow,transform,opacity;transition-duration:var(--motion-hover-out);transition-timing-function:var(--motion-ease)}
+@media(hover:hover){body.app-shell :is(button,input,select,textarea,.panel,.event,.todo):hover{transition-duration:var(--motion-hover-in)}}
+/* Focus shows at once: inputs firm their border without a tween. */
+body.app-shell :is(input,select,textarea):focus{transition-duration:0s}
 body.app-shell .registry-export{color:var(--color-success);border-color:var(--color-success)}
 body.app-shell .registry-restore{background:var(--color-warning-soft);color:var(--color-warning-text);border-color:var(--color-warning-border)}
 /* Monthly report controls share the shell; the fixed report canvas keeps its geometry. */
@@ -369,7 +374,7 @@ body.app-shell aside nav{display:block;overflow:visible}body.app-shell aside .na
 body.app-shell[data-page="dashboard"]{overflow:auto}
 .dashboard-grid{display:grid;grid-template-columns:1fr 1.2fr 1fr;grid-template-areas:"overview progress calendar" "agenda overdue calendar" "agenda fees fees";gap:24px;max-width:1800px;margin:0 auto}
 .dashboard-card{background:var(--color-surface);border:1px solid var(--color-border);padding:24px;min-width:0;text-align:left;box-shadow:0 5px 20px rgb(40 59 84 / 3%);white-space:normal}
-button.dashboard-card:hover{background:white;border-color:var(--color-primary);box-shadow:0 8px 24px rgb(40 59 84 / 9%);transform:translateY(-2px)}
+@media(hover:hover){button.dashboard-card:hover{background:white;border-color:var(--color-primary);box-shadow:0 8px 24px rgb(40 59 84 / 9%);transform:translateY(-2px)}}
 .dashboard-card button{white-space:normal}.dashboard-card-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.dashboard-card-heading h2{margin:0;font-size:20px;color:var(--color-primary)}.dashboard-card-heading>span,.dashboard-card-heading h2 small{font-size:12px;color:var(--color-muted);font-weight:400}
 .dashboard-more{padding:0;border:0;background:transparent;font-size:12px;color:var(--color-muted)}
 .dashboard-overview{grid-area:overview}.dashboard-calibration{grid-area:progress}.dashboard-calendar{grid-area:calendar;align-self:start}.dashboard-agenda{grid-area:agenda}.dashboard-overdue{grid-area:overdue}.dashboard-fees{grid-area:fees}.dashboard-data{grid-area:data}
@@ -425,7 +430,7 @@ iframe.report-workspace.report-initializing{visibility:hidden}
 body.app-shell[data-page="dashboard"] .dashboard-grid button:hover{background:transparent;transform:none}
 body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-event:hover{background:var(--color-soft)}
 body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-card:hover{background:var(--color-surface);border-color:var(--color-border)}
-body.app-shell[data-page="dashboard"] .dashboard-grid :is(.dashboard-card,.dashboard-follow-up .todo-add):hover{box-shadow:8px 8px 0 var(--color-primary);transform:translate(-2px,-2px)}
+@media(hover:hover){body.app-shell[data-page="dashboard"] .dashboard-grid :is(.dashboard-card,.dashboard-follow-up .todo-add):hover{box-shadow:8px 8px 0 var(--color-primary);transform:translate(-2px,-2px)}}
 body.app-shell[data-page="dashboard"] .dashboard-grid .dashboard-follow-up .todo-add:hover{background:var(--color-primary);border-color:var(--color-primary);box-shadow:3px 3px 0 var(--color-primary)}
 body.app-shell #content .dashboard-follow-up .todo-add:enabled:hover{background:var(--color-primary);border-color:var(--color-primary);color:var(--color-surface)}
 body.app-shell[data-page="dashboard"] .dashboard-month-navigation>button:hover{background:transparent}
@@ -1018,17 +1023,25 @@ html{zoom:var(--ui-zoom,1)}
 :where(body.app-shell,body.report-shell) :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select){min-height:44px}
 :where(body.app-shell,body.report-shell) :is(button,a,summary,[role=button]):focus-visible{outline:2px solid var(--color-focus);outline-offset:2px}
 :where(body.app-shell,body.report-shell) button:disabled{opacity:.4;cursor:not-allowed}
+@media(hover:hover){
 :is(body.app-shell :is(#content,#dialog),body.report-shell .controls) button:enabled:not(:where(.tabs button,thead button,.registry-column-sort,.registry-actions button,.registry-edit,.registry-delete,.report-delete-icon,.detail-icon,.todo-edit-actions>button,.dashboard-task-link,.dashboard-month-navigation>button,.dashboard-card,button.link,.settings-nav button)):hover{
  box-shadow:3px 3px 0 var(--color-primary);transform:translate(-2px,-2px);border-color:var(--color-border)
 }
 :is(body.app-shell :is(#content,#dialog),body.report-shell .controls) button:enabled:not(:where(.primary,.danger,[aria-pressed="true"],.tabs button,thead button,.registry-column-sort,.registry-actions button,.registry-edit,.registry-delete,.report-delete-icon,.detail-icon,.todo-edit-actions>button,.dashboard-task-link,.dashboard-month-navigation>button,.dashboard-card,button.link,.dashboard-notice-row,.settings-nav button,.todo-add)):hover{background:var(--color-surface)}
 :is(body.app-shell :is(#content,#dialog),body.report-shell .controls) button.primary:enabled:not([aria-pressed="true"]):hover{background:var(--color-primary);border-color:var(--color-primary)}
 :is(body.app-shell :is(#content,#dialog),body.report-shell .controls) button.danger:enabled:not([aria-pressed="true"]):hover{background:var(--color-surface);color:var(--color-danger);border-color:var(--color-danger-tint);box-shadow:3px 3px 0 var(--color-danger)}
+}
 :is(body.app-shell :is(#content,#dialog),body.report-shell .controls) button:enabled:active{box-shadow:none!important;transform:none!important}
 body.app-shell button.primary:disabled:hover,.report-shell .controls button.primary:disabled:hover{background:var(--color-primary);border-color:var(--color-primary)}
 body.app-shell button.danger:disabled:hover{background:var(--color-surface);color:var(--color-danger)}
 body.app-shell button.link:enabled:is(:hover,:active){background:transparent;color:var(--color-text)}
-@media(prefers-reduced-motion:no-preference){:is(body.app-shell :is(#content,#dialog),body.report-shell .controls) button{transition:transform .2s ease,box-shadow .2s ease,background-color .2s ease,color .2s ease,border-color .2s ease}}
+@media(prefers-reduced-motion:no-preference){
+ :is(body.app-shell :is(#content,#dialog),body.report-shell .controls) button{transition-property:transform,box-shadow,background-color,color,border-color;transition-duration:var(--motion-hover-out);transition-timing-function:var(--motion-ease)}
+ @media(hover:hover){:is(body.app-shell :is(#content,#dialog),body.report-shell .controls) button:enabled:hover{transition-duration:var(--motion-hover-in)}}
+ /* Press: boxed buttons shrink a little (icon-only ones a little more) and spring back on release; borderless and large ones stay flat. */
+ :is(body.app-shell :is(#content,#dialog),body.report-shell .controls) button:enabled:not(:where(.tabs button,thead button,.registry-column-sort,.registry-actions button,.registry-edit,.registry-delete,.report-delete-icon,.detail-icon,.todo-edit-actions>button,.dashboard-task-link,.dashboard-month-navigation>button,.dashboard-card,button.link,.settings-nav button)):active{transform:scale(var(--motion-press-scale))!important;transition-duration:var(--motion-press)}
+ :is(body.app-shell :is(#content,#dialog),body.report-shell .controls) button:enabled:not(:where(.tabs button,thead button,.registry-column-sort,.registry-actions button,.registry-edit,.registry-delete,.report-delete-icon,.detail-icon,.todo-edit-actions>button,.dashboard-task-link,.dashboard-month-navigation>button,.dashboard-card,button.link,.settings-nav button)):has(>svg:only-child):active{transform:scale(var(--motion-press-scale-icon))!important}
+}
 @media(prefers-reduced-motion:reduce){:is(body.app-shell :is(#content,#dialog),body.report-shell .controls) button:hover{transform:none!important}}
 /* Floor-plan Excel export button: same green outline as the registry export. */
 body.app-shell .excel-export{flex:none;width:44px;height:44px;padding:0;display:inline-grid;place-items:center;border:1px solid var(--color-success);background:var(--color-surface);color:var(--color-success)}body.app-shell .excel-export:where(:enabled):hover{background:var(--color-success-soft);border-color:var(--color-success-hover);color:var(--color-success-hover)}body.app-shell .excel-export svg{display:block}
@@ -1093,3 +1106,15 @@ body.app-shell .progress-date-controls button:has(.tour-date-range),body.app-she
 .dashboard-follow-up .dashboard-task-row.is-dragging{z-index:2;cursor:grabbing;background:var(--color-surface);outline-color:var(--color-primary);box-shadow:6px 6px 0 var(--color-primary);transform:translate(-2px,calc(var(--drag-y,0px) - 2px));transition:box-shadow .15s ease,outline-color .15s ease}
 .dashboard-follow-up .is-reordered>.dashboard-task-row{transition:none}
 @media(prefers-reduced-motion:reduce){.dashboard-follow-up .dashboard-task-row{transition:none}.dashboard-follow-up .dashboard-task-row.is-holding::after{animation-duration:1s}}
+
+/* Dialogs (all pages): scale up from the centre with the backdrop fading in step; closing is quicker and travels less. */
+@media(prefers-reduced-motion:no-preference){
+ body.app-shell #dialog{opacity:0;transform:scale(.98);transition:opacity var(--motion-exit) var(--motion-ease),transform var(--motion-exit) var(--motion-ease),display var(--motion-exit) allow-discrete,overlay var(--motion-exit) allow-discrete}
+ body.app-shell #dialog[open]{opacity:1;transform:none;transition-duration:var(--motion-enter)}
+ body.app-shell #dialog::backdrop{background:transparent;backdrop-filter:blur(0);transition:background-color var(--motion-exit) var(--motion-ease),backdrop-filter var(--motion-exit) var(--motion-ease),display var(--motion-exit) allow-discrete,overlay var(--motion-exit) allow-discrete}
+ body.app-shell #dialog[open]::backdrop{background:var(--color-overlay);backdrop-filter:blur(2px);transition-duration:var(--motion-enter)}
+ @starting-style{
+  body.app-shell #dialog[open]{opacity:0;transform:scale(.96)}
+  body.app-shell #dialog[open]::backdrop{background:transparent;backdrop-filter:blur(0)}
+ }
+}
