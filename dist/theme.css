@@ -4,7 +4,7 @@
  --motion-ease:cubic-bezier(.22,1,.36,1);--motion-enter:250ms;--motion-exit:150ms;--motion-hover-in:120ms;--motion-hover-out:200ms;--motion-press:80ms;--motion-release:150ms;--motion-press-scale:.97;--motion-press-scale-icon:.95;
  --color-canvas:#EFEDEB;--color-surface:#FFFFFF;--color-soft:#F7F6F5;--color-muted-surface:#EFEDEB;
  --color-text:#33302E;--color-muted:#65615E;--color-subtle:#787470;
- --color-primary:#3A3735;--color-primary-hover:#272523;--color-accent:#3A3735;--color-accent-soft:#E7E4E1;--color-internal:#77A6DC;--color-internal-strong:#496B9D;
+ --color-primary:#3A3735;--color-primary-hover:#272523;--color-accent:#3A3735;--color-accent-soft:#E7E4E1;--color-internal:#77A6DC;--color-internal-strong:#496B9D;--color-internal-soft:#E0EDFF;
  --color-border:#DFDCDA;--color-divider:#EFEDEB;--color-focus:#618AC0;--color-frame:#33302E;
  --color-warning:#EEC364;--color-warning-soft:#FFF6E3;--color-warning-text:#624903;--color-warning-border:#EEC364;
  --color-danger:#B94349;--color-danger-hover:#9C3239;--color-danger-soft:#FFF3F3;--color-danger-tint:#FFE5E4;
