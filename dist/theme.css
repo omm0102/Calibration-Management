@@ -15,7 +15,7 @@
  --radius-card:0px;--radius-control:0px;--shadow-card:0 6px 22px rgba(51,48,46,.06);--shadow-dialog:0 20px 64px rgba(51,48,46,.2);
  --color-tour:#4B7560;--color-tour-tint:#A4C6B4;--color-manual-managed:#65615E;--color-total-ring:#999590;--color-surface-muted:#E7E4E1;
  --color-cleanroom-area:#B94349;--color-cleanroom-area-text:#9C3239;--color-cleanroom-highlight:#EEC364;--color-cleanroom-highlight-text:#7D5E06;--color-cleanroom-selection:#496B9D;--color-cleanroom-invalid:#9C3239;
- --machine-lbt:#1565C0;--machine-cleave:#795548;--machine-scribe:#B45309;--machine-avi:#8E24AA;--machine-probe:#1B5E20;--machine-sort:#AD1457;--machine-aoi:#42728A;--machine-atp:#776C40;--machine-aps:#4B5E95;--machine-adt:#4B7B42;--machine-counter:#7B4B8B;--machine-split:#8F4D5D;--machine-rack:#00796B;--machine-workbench:#4527A0;
+ --machine-lbt:#1565C0;--machine-cleave:#1B5E20;--machine-scribe:#B45309;--machine-avi:#8E24AA;--machine-probe:#795548;--machine-sort:#AD1457;--machine-aoi:#42728A;--machine-atp:#776C40;--machine-aps:#4B5E95;--machine-adt:#4B7B42;--machine-counter:#7B4B8B;--machine-split:#8F4D5D;--machine-rack:#00796B;--machine-workbench:#4527A0;
 
  --ink:var(--color-text);--muted:var(--color-muted);--line:var(--color-border);--bg:var(--color-canvas);
 }
