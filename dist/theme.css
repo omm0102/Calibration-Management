@@ -598,7 +598,8 @@ body.app-shell .external-progress-workspace .vendor-progress-body .external-equi
 .vendor-contact-line{min-height:25px;line-height:1.55}.vendor-contact-line+ .vendor-contact-line{margin-top:8px}.vendor-contact-line small{color:var(--color-muted)}
 .vendor-cycle-history{display:inline-grid;grid-template-columns:4ch auto;column-gap:.35em;align-items:baseline;border:0;background:transparent;padding:4px 0;color:var(--color-primary);font-weight:600;font-variant-numeric:tabular-nums}
 .vendor-cycle-history>span:first-child{text-align:right}
-.vendor-info-table:not(.calibration-reminders-table) :is(th,td):nth-child(2){text-align:center}
+body.app-shell .vendor-info-table:not(.calibration-reminders-table) :is(th,td):nth-child(2){text-align:center}
+body.app-shell .vendor-info-table:not(.calibration-reminders-table) th:nth-child(2) .registry-column-sort{margin-inline:auto;justify-content:center}
 .vendor-info-table:not(.calibration-reminders-table) th:nth-child(2) .registry-column-head{justify-content:center}.vendor-cycle-history:hover{text-decoration:underline}
 .vendor-contact-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.vendor-contact-heading h3{margin:0;font-size:16px}.vendor-contact-heading button{font-size:16px;padding:8px 8px}
 .vendor-contact-editor{border-top:1px solid var(--color-border);padding-top:16px;margin-top:4px}.vendor-contact-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 48px;align-items:end;gap:12px;margin-top:12px}.vendor-contact-pair label{font-size:16px;color:var(--color-muted)}.vendor-contact-pair input{display:block;width:100%;margin-top:4px}.vendor-contact-remove{font-size:12px;border:0;padding:8px 0}
