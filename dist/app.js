@@ -1849,6 +1849,7 @@ function renderInternalProgress(){
   }
   if(moved)persist();
  }
+ const oldFrame=document.querySelector('.internal-calendar .calendar-focus-frame')?.uiRect();
  const start=internalCalendarStart(),count=INTERNAL_CALENDAR_WEEKS*7,end=add(start,count-1),now=today();
  const canMove=!window.Cloud||Cloud.canWrite('internal');
  const byDate=new Map();
@@ -1870,29 +1871,37 @@ function renderInternalProgress(){
   }).join('')}</div>`;
  }).join('');
  $('content').innerHTML=`<div class="calendar-workspace internal-calendar-workspace"><div class="toolbar calendar-toolbar"><button class="arrow-icon-button" aria-label="上一週" onclick="moveInternalWeek(-1)">${arrow('m15 6-6 6 6 6')}</button><input aria-label="月曆年月" type="month" value="${add(start,3).slice(0,7)}" onchange="setInternalCalendarMonth(this.value)"><button class="arrow-icon-button" aria-label="下一週" onclick="moveInternalWeek(1)">${arrow('m9 6 6 6-6 6')}</button><button onclick="resetInternalCalendar()">今日</button></div><div class="calendar internal-calendar" style="--calendar-weeks:${INTERNAL_CALENDAR_WEEKS}">${['一','二','三','四','五'].map(s=>`<div class="weekday">${s}</div>`).join('')}${days}</div></div>`;
- bindInternalCalendar();placeInternalTodayFrame();
+ bindInternalCalendar();placeInternalFocusFrame(oldFrame);
 }
 const INTERNAL_CALENDAR_WEEKS=4,INTERNAL_LONG_PRESS_MS=400;
-let internalCalendarAnchor='';
+let internalCalendarAnchor='',internalWeekSelected=false;
 const internalCalendarExpanded=new Set();
 function internalCalendarRows(){return db.rows.filter(matchesInternalProgressScope)}
 function isWeekend(date){const d=new Date(date+'T12:00:00').getDay();return d===0||d===6}
 function isOffDay(date){return isWeekend(date)||!!taiwanCalendarDay(date).holiday}
 function previousWorkday(date){let d=add(date,-1);while(isOffDay(d))d=add(d,-1);return d}
 function nextWorkday(date){let d=add(date,1);while(isOffDay(d))d=add(d,1);return d}
-function placeInternalTodayFrame(){
- const calendar=document.querySelector('.internal-calendar'),cell=calendar?.querySelector('.day.today');
- calendarFrameObserver?.disconnect();if(!cell)return;
+function placeInternalFocusFrame(oldFrame){
+ const calendar=document.querySelector('.internal-calendar');
+ calendarFrameObserver?.disconnect();if(!calendar)return;
+ const days=[...calendar.querySelectorAll('.day')],cells=internalWeekSelected?days.slice(0,5):days.filter(d=>d.classList.contains('today'));
+ if(!cells.length)return;
  const frame=document.createElement('div');frame.className='calendar-focus-frame';frame.setAttribute('aria-hidden','true');calendar.append(frame);
- const place=()=>{const c=cell.uiRect(),base=calendar.uiRect();Object.assign(frame.style,{left:(c.left-base.left-calendar.clientLeft)+'px',top:(c.top-base.top-calendar.clientTop)+'px',width:c.width+'px',height:c.height+'px'})};
- place();calendarFrameObserver=new ResizeObserver(place);calendarFrameObserver.observe(calendar);
+ const base=()=>calendar.uiRect();
+ const place=()=>{const first=cells[0].uiRect(),last=cells.at(-1).uiRect(),b=base();Object.assign(frame.style,{left:(first.left-b.left-calendar.clientLeft)+'px',top:(first.top-b.top-calendar.clientTop)+'px',width:(last.right-first.left)+'px',height:first.height+'px'})};
+ place();
+ if(oldFrame&&!reducedMotion()){
+  const b=base();
+  frame.animate([{left:(oldFrame.left-b.left-calendar.clientLeft)+'px',top:(oldFrame.top-b.top-calendar.clientTop)+'px',width:oldFrame.width+'px',height:oldFrame.height+'px'},{left:frame.style.left,top:frame.style.top,width:frame.style.width,height:frame.style.height}],{duration:200,easing:'ease'});
+ }
+ calendarFrameObserver=new ResizeObserver(place);calendarFrameObserver.observe(calendar);
 }
 function internalGroupPrefix(r){return String(r.id??'').replace(/-[^-]+$/,'')}
 function weekStart(date){return add(date,-new Date(date+'T12:00:00').getDay())}
 function internalCalendarStart(){return internalCalendarAnchor||weekStart(today())}
-function moveInternalWeek(direction){internalCalendarAnchor=add(internalCalendarStart(),direction*7);render()}
-function resetInternalCalendar(){internalCalendarAnchor='';render()}
-function setInternalCalendarMonth(month){if(!/^\d{4}-\d{2}$/.test(month))return;internalCalendarAnchor=month===today().slice(0,7)?'':weekStart(month+'-01');render()}
+function moveInternalWeek(direction){internalCalendarAnchor=add(internalCalendarStart(),direction*7);internalWeekSelected=true;render()}
+function resetInternalCalendar(){internalCalendarAnchor='';internalWeekSelected=false;render()}
+function setInternalCalendarMonth(month){if(!/^\d{4}-\d{2}$/.test(month))return;internalCalendarAnchor=month===today().slice(0,7)?'':weekStart(month+'-01');internalWeekSelected=false;render()}
 function internalRowsForDrag(el){
  if(el.dataset.key)return db.rows.filter(r=>r.key===el.dataset.key);
  const [date,site,prefix]=el.dataset.group.split('|');
