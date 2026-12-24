@@ -1849,7 +1849,7 @@ function renderInternalProgress(){
   }
   if(moved)persist();
  }
- const oldFrame=document.querySelector('.internal-calendar .calendar-focus-frame')?.uiRect();
+ const oldEl=document.querySelector('.internal-calendar .calendar-focus-frame'),oldFrame=oldEl&&{left:oldEl.style.left,top:oldEl.style.top,width:oldEl.style.width,height:oldEl.style.height};
  const start=internalCalendarStart(),count=INTERNAL_CALENDAR_WEEKS*7,end=add(start,count-1),now=today();
  const canMove=!window.Cloud||Cloud.canWrite('internal');
  const selected=internalSelectedDate||now;
@@ -1875,7 +1875,7 @@ function renderInternalProgress(){
  }).join('');
  const sd=new Date(selected+'T12:00:00'),selectedHoliday=taiwanCalendarDay(selected);
  const panelGroups=groupsOn(selected);
- const panel=`<section class="internal-day-panel" aria-label="${esc(selected)} 內校項目"><div class="internal-day-head"><h2>${selected.replaceAll('-','/')}（${'日一二三四五六'[sd.getDay()]}）</h2>${selectedHoliday.label?`<span class="holiday-label">${esc(selectedHoliday.label)}</span>`:''}</div>${panelGroups.length?panelGroups.map(g=>`<details class="internal-day-group ${g.siteClass}" data-group="${esc(g.k)}" ${internalPanelOpen.has(g.k)?'open':''} ontoggle="toggleInternalPanelGroup(this)"><summary>${esc(g.label)}</summary>${g.list.map(r=>`<div class="internal-calendar-item ${g.siteClass} ${complete(r)?'done':''} ${canMove&&!complete(r)&&selected>now?'is-movable':''}" data-key="${esc(r.key)}" data-date="${selected}"><b>${esc(r.id)}</b><span>${esc(r.name||'')}</span><small>有效日期 ${esc(r.due||'—')}</small></div>`).join('')}</details>`).join(''):'<p class="internal-day-empty">這天沒有內校項目</p>'}</section>`;
+ const panel=`<section class="internal-day-panel" aria-label="${esc(selected)} 內校項目"><div class="internal-day-head"><h2>${selected.replaceAll('-','/')}（${'日一二三四五六'[sd.getDay()]}）</h2>${selectedHoliday.label?`<span class="holiday-label">${esc(selectedHoliday.label)}</span>`:''}</div>${panelGroups.length?panelGroups.map(g=>`<details class="internal-day-group ${g.siteClass}" data-group="${esc(g.k)}" ${internalPanelOpen.has(g.k)?'open':''} ontoggle="toggleInternalPanelGroup(this)"><summary>${esc(g.label)}</summary>${g.list.map(r=>`<div class="internal-calendar-item ${g.siteClass} ${complete(r)?'done':''} ${canMove&&!complete(r)&&selected>now?'is-movable':''}" data-key="${esc(r.key)}" data-date="${selected}"><b>${esc(r.id)}</b><span>${esc(r.name||'')}</span><small>有效日期 ${esc(r.due||'—')}</small></div>`).join('')}</details>`).join(''):''}</section>`;
  $('content').innerHTML=`<div class="calendar-workspace internal-calendar-workspace"><div class="toolbar calendar-toolbar"><button class="arrow-icon-button" aria-label="上一週" onclick="moveInternalWeek(-1)">${arrow('m15 6-6 6 6 6')}</button><input aria-label="月曆年月" type="month" value="${add(start,3).slice(0,7)}" onchange="setInternalCalendarMonth(this.value)"><button class="arrow-icon-button" aria-label="下一週" onclick="moveInternalWeek(1)">${arrow('m9 6 6 6-6 6')}</button><button onclick="resetInternalCalendar()">今日</button></div><div class="calendar internal-calendar" style="--calendar-weeks:${INTERNAL_CALENDAR_WEEKS}">${['一','二','三','四','五'].map(s=>`<div class="weekday">${s}</div>`).join('')}${days}</div>${panel}</div>`;
  bindInternalCalendar();placeInternalFocusFrame(oldFrame);runInternalMotion();
 }
@@ -1894,13 +1894,11 @@ function placeInternalFocusFrame(oldFrame){
  const days=[...calendar.querySelectorAll('.day')],cells=internalWeekSelected?days.slice(0,5):days.filter(d=>d.classList.contains('today'));
  if(!cells.length)return;
  const frame=document.createElement('div');frame.className='calendar-focus-frame';frame.setAttribute('aria-hidden','true');calendar.append(frame);
- const base=()=>calendar.uiRect();
- const place=()=>{const first=cells[0].uiRect(),last=cells.at(-1).uiRect(),b=base();Object.assign(frame.style,{left:(first.left-b.left-calendar.clientLeft)+'px',top:(first.top-b.top-calendar.clientTop)+'px',width:(last.right-first.left)+'px',height:first.height+'px'})};
+ // Layout offsets ignore transforms, so cells mid-animation never shift the frame.
+ const rect=()=>{const first=cells[0],last=cells.at(-1);return {left:first.offsetLeft+'px',top:first.offsetTop+'px',width:(last.offsetLeft+last.offsetWidth-first.offsetLeft)+'px',height:first.offsetHeight+'px'}};
+ const place=()=>Object.assign(frame.style,rect());
  place();
- if(oldFrame&&!reducedMotion()){
-  const b=base();
-  frame.animate([{left:(oldFrame.left-b.left-calendar.clientLeft)+'px',top:(oldFrame.top-b.top-calendar.clientTop)+'px',width:oldFrame.width+'px',height:oldFrame.height+'px'},{left:frame.style.left,top:frame.style.top,width:frame.style.width,height:frame.style.height}],{duration:200,easing:'ease'});
- }
+ if(oldFrame&&!reducedMotion()&&JSON.stringify(oldFrame)!==JSON.stringify(rect()))frame.animate([oldFrame,rect()],{duration:200,easing:'ease'});
  calendarFrameObserver=new ResizeObserver(place);calendarFrameObserver.observe(calendar);
 }
 function internalGroupKey(r){return r.date+'|'+internalProgressSite(r)+'|'+internalGroupPrefix(r)}
