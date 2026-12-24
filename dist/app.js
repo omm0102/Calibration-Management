@@ -1942,7 +1942,7 @@ function vendorContacts(v){
 function vendorInfoValue(v,key){if(['contact','contactMethod','email'].includes(key))return vendorContacts(v).map(c=>key==='contact'?c.name:key==='email'?c.email:c.method).join('\n');return key==='cycleDays'?vendorCycleStats(v).days??'':v[key]??''}
 function vendorInfoCell(v,key){
  if(key==='name')return `<strong class="vendor-name-main">${esc(v.name)}</strong>${v.vendorNote?`<span class="vendor-name-note">${esc(v.vendorNote)}</span>`:''}`;
- if(key==='cycleDays'){const stats=vendorCycleStats(v);return `<button class="vendor-cycle-history" aria-label="查看 ${esc(v.name)} 校驗週期紀錄" title="${stats.count?'依 '+stats.count+' 台設備平均計算':'查看校驗週期紀錄'}" onclick="showVendorCycleHistory('${esc(v.id)}')">${stats.days==null?'—':esc(stats.days)+' 天'}</button>`}
+ if(key==='cycleDays'){const stats=vendorCycleStats(v);return `<button class="vendor-cycle-history" aria-label="查看 ${esc(v.name)} 校驗週期紀錄" title="${stats.count?'依 '+stats.count+' 台設備平均計算':'查看校驗週期紀錄'}" onclick="showVendorCycleHistory('${esc(v.id)}')"><span>${stats.days==null?'—':esc(stats.days)}</span><span>${stats.days==null?'':'天'}</span></button>`}
  if(['contact','contactMethod','email'].includes(key)){const contacts=vendorContacts(v);return contacts.length?contacts.map((c,i)=>`<div class="vendor-contact-line">${contacts.length>1?`<small>${i+1}.</small> `:''}${esc(key==='contact'?c.name:key==='email'?c.email:c.method)||'—'}</div>`).join(''):'—'}
  return esc(v[key])||'—';
 }
