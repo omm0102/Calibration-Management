@@ -293,7 +293,7 @@ body:has(.registry-workspace) #content{flex:1;min-height:0}
 .internal-day-head .holiday-label{font-size:16px;font-weight:600;color:var(--color-danger)}
 .internal-day-total{margin-left:auto;color:var(--color-muted)}
 .internal-day-group{margin-bottom:8px}
-.internal-day-group>summary{display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:16px;font-weight:600;cursor:pointer;list-style:none;background:var(--color-internal);color:var(--color-surface);user-select:none}
+.internal-day-group>summary{display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:16px;font-weight:400;cursor:pointer;list-style:none;background:var(--color-internal);color:var(--color-surface);user-select:none}
 .internal-day-group>summary::-webkit-details-marker{display:none}
 .internal-day-group>summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg)}
 .internal-day-group[open]>summary{margin-bottom:8px}
@@ -316,6 +316,10 @@ body:has(.internal-calendar-workspace) .internal-calendar-workspace .internal-ca
  body:has(.internal-calendar-workspace) .internal-calendar-workspace :is(.event,.internal-calendar-item,.internal-day-group>summary):hover{filter:brightness(1.06);transition-duration:var(--motion-press),var(--motion-hover-in)!important}
  body:has(.internal-calendar-workspace) .internal-calendar-workspace .internal-calendar .day:hover{transition-duration:var(--motion-hover-in)!important}
 }
-body:has(.internal-calendar-workspace) .internal-calendar-workspace .is-pressed{transform:scale(var(--motion-press-scale));transition-duration:var(--motion-press)!important}
+/* Long press: the item fills from the left like a progress bar; it lifts when full. */
+.internal-calendar .event.is-main{--press-fill:var(--color-internal-strong)}
+.internal-calendar .event.is-cleanroom{--press-fill:color-mix(in srgb,var(--color-internal-strong),var(--color-text) 40%)}
+.internal-day-panel .internal-calendar-item{--press-fill:var(--color-internal)}
+body:has(.internal-calendar-workspace) .internal-calendar-workspace .is-pressing{background-image:linear-gradient(var(--press-fill),var(--press-fill))!important;background-repeat:no-repeat!important;background-size:0% 100%;filter:none}
 body:has(.internal-calendar-workspace) .internal-calendar-workspace .internal-calendar-ghost{transition:none!important;filter:none}
 body:has(.internal-calendar-workspace) .internal-calendar-workspace .internal-day-group>summary::after{transition:transform var(--motion-enter) var(--motion-ease)!important}

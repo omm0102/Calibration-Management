@@ -1879,7 +1879,7 @@ function renderInternalProgress(){
  $('content').innerHTML=`<div class="calendar-workspace internal-calendar-workspace"><div class="toolbar calendar-toolbar"><button class="arrow-icon-button" aria-label="上一週" onclick="moveInternalWeek(-1)">${arrow('m15 6-6 6 6 6')}</button><input aria-label="月曆年月" type="month" value="${add(start,3).slice(0,7)}" onchange="setInternalCalendarMonth(this.value)"><button class="arrow-icon-button" aria-label="下一週" onclick="moveInternalWeek(1)">${arrow('m9 6 6 6-6 6')}</button><button onclick="resetInternalCalendar()">今日</button></div><div class="calendar internal-calendar" style="--calendar-weeks:${INTERNAL_CALENDAR_WEEKS}">${['一','二','三','四','五'].map(s=>`<div class="weekday">${s}</div>`).join('')}${days}</div>${panel}</div>`;
  bindInternalCalendar();placeInternalFocusFrame(oldFrame);runInternalMotion();
 }
-const INTERNAL_CALENDAR_WEEKS=4,INTERNAL_LONG_PRESS_MS=400;
+const INTERNAL_CALENDAR_WEEKS=4,INTERNAL_LONG_PRESS_MS=600;
 let internalCalendarAnchor='',internalWeekSelected=false,internalSelectedDate='';
 const internalPanelOpen=new Set();
 function toggleInternalPanelGroup(el){el.open?internalPanelOpen.add(el.dataset.group):internalPanelOpen.delete(el.dataset.group)}
@@ -1950,7 +1950,7 @@ function bindInternalCalendar(){
  const grid=document.querySelector('.internal-calendar'),area=document.querySelector('.internal-calendar-workspace');if(!grid)return;
  let press=null,suppressClick=false;
  const reset=p=>{
-  clearTimeout(p.timer);p.el.classList.remove('is-pressed','is-lifted');
+  clearTimeout(p.timer);p.fill?.cancel();p.el.classList.remove('is-pressing','is-lifted');
   grid.classList.remove('is-dragging');grid.querySelectorAll('.is-drop-allowed,.is-drop-target').forEach(d=>d.classList.remove('is-drop-allowed','is-drop-target'));
  };
  const clear=()=>{if(!press)return;press.ghost?.remove();reset(press);press=null};
@@ -1967,13 +1967,14 @@ function bindInternalCalendar(){
   clear();
   press={el,x:event.clientX,y:event.clientY,lifted:false,id:event.pointerId};
   if(!el.classList.contains('is-movable'))return;
-  el.classList.add('is-pressed');
+  el.classList.add('is-pressing');
+  press.fill=el.animate([{backgroundSize:'0% 100%'},{backgroundSize:'100% 100%'}],{duration:reducedMotion()?1:INTERNAL_LONG_PRESS_MS,easing:'linear',fill:'forwards'});
   press.timer=setTimeout(()=>{
-   if(!press)return;press.lifted=true;el.classList.remove('is-pressed');
+   if(!press)return;press.lifted=true;press.fill.cancel();el.classList.remove('is-pressing');
    try{area.setPointerCapture(press.id)}catch{}
    const from=el.dataset.date||'',now=today();
    const box=el.getBoundingClientRect();press.dx=press.x-box.left;press.dy=press.y-box.top;
-   press.ghost=el.cloneNode(true);press.ghost.classList.remove('is-pressed');press.ghost.classList.add('internal-calendar-ghost');
+   press.ghost=el.cloneNode(true);press.ghost.classList.remove('is-pressing');press.ghost.classList.add('internal-calendar-ghost');
    press.ghost.style.width=Math.round(box.width/uiZoom)+'px';
    el.parentElement.append(press.ghost);place({clientX:press.x,clientY:press.y});
    el.classList.add('is-lifted');grid.classList.add('is-dragging');
@@ -1983,7 +1984,7 @@ function bindInternalCalendar(){
  };
  area.onpointermove=event=>{
   if(!press)return;
-  if(!press.lifted){if(Math.hypot(event.clientX-press.x,event.clientY-press.y)>8){clearTimeout(press.timer);press.el.classList.remove('is-pressed');press.moved=true}return}
+  if(!press.lifted){if(Math.hypot(event.clientX-press.x,event.clientY-press.y)>8){clearTimeout(press.timer);press.fill?.cancel();press.el.classList.remove('is-pressing');press.moved=true}return}
   event.preventDefault();place(event);
   const day=dayAt(event),old=grid.querySelector('.is-drop-target');
   if(old!==day){old?.classList.remove('is-drop-target');if(day?.classList.contains('is-drop-allowed')){day.classList.add('is-drop-target');internalAnimate(day,[{outlineColor:'transparent'},{outlineColor:'var(--color-internal-strong)'}],120)}}
