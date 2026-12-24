@@ -1840,35 +1840,53 @@ function renderInternalProgress(){
   r.internalDateInitialized=true;initialized=true;
  }
  if(initialized)persist();
- const site=internalSite();
- const switcher=`<div class="tabs internal-site-tabs">${INTERNAL_SITES.map(([s,title])=>`<button type="button" class="${s===site?'active':''}" aria-pressed="${s===site}" onclick="setInternalSite('${s}')">${title}_${internalSiteRows(s).length}</button>`).join('')}</div>`;
+ if(!window.Cloud||Cloud.canWrite('internal')){
+  let moved=false;
+  for(const r of internalCalendarRows()){
+   if(!r.date||complete(r)||!isWeekend(r.date))continue;
+   let d=previousWorkday(r.date);if(d<today())d=nextWorkday(r.date);
+   r.date=d;moved=true;
+  }
+  if(moved)persist();
+ }
  const start=internalCalendarStart(),count=INTERNAL_CALENDAR_WEEKS*7,end=add(start,count-1),now=today();
  const canMove=!window.Cloud||Cloud.canWrite('internal');
  const byDate=new Map();
- for(const r of internalCalendarRows(site)){
+ for(const r of internalCalendarRows()){
   if(!r.date||r.date<start||r.date>end||inactiveEquipment(r))continue;
-  const prefix=internalGroupPrefix(r),k=r.date+'|'+prefix;
+  const prefix=internalGroupPrefix(r),k=r.date+'|'+internalProgressSite(r)+'|'+prefix;
   if(!byDate.has(r.date))byDate.set(r.date,new Map());
   const day=byDate.get(r.date);if(!day.has(k))day.set(k,[]);day.get(k).push(r);
  }
  const arrow=d=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
- const days=Array.from({length:count},(_,i)=>{
-  const date=add(start,i),holiday=taiwanCalendarDay(date),n=new Date(date+'T12:00:00').getDate();
+ const days=Array.from({length:count},(_,i)=>add(start,i)).filter(date=>!isWeekend(date)).map((date,i)=>{
+  const holiday=taiwanCalendarDay(date),n=new Date(date+'T12:00:00').getDate();
   const groups=[...(byDate.get(date)||new Map()).entries()].sort(([a],[b])=>a.localeCompare(b,'zh-Hant',{numeric:true}));
   return `<div data-date="${date}" class="day ${holiday.holiday?'weekend is-holiday':''} ${date===now?'today':''} ${date<now?'is-past':''}" title="${esc(date+(holiday.label?' · '+holiday.label:''))}"><div class="daynum"><span>${n===1||i===0?(new Date(date+'T12:00:00').getMonth()+1)+'/'+n:n}</span>${holiday.label?`<span class="holiday-label">${esc(shortHolidayLabel(holiday.label))}</span>`:''}</div>${groups.map(([k,list])=>{
    list.sort((a,b)=>Number(complete(a))-Number(complete(b))||String(a.id).localeCompare(String(b.id),'zh-Hant',{numeric:true}));
-   const open=internalCalendarExpanded.has(k),done=list.every(complete),movable=canMove&&!done&&date>now;
+   const open=internalCalendarExpanded.has(k),done=list.every(complete),movable=canMove&&!done&&date>now,siteClass=internalProgressSite(list[0])==='jingke-cleanroom'?'is-cleanroom':'is-main';
    const label=internalGroupPrefix(list[0])+' '+(list[0].name||'');
-   return `<div class="internal-calendar-group ${open?'is-open':''}"><div class="event internal ${done?'done':''} ${movable?'is-movable':''}" data-group="${esc(k)}" title="${esc(label)}"><span class="internal-calendar-label">${esc(label)}</span>${list.length>1?`<span class="internal-calendar-count">${list.length}</span>`:''}</div>${open?`<div class="internal-calendar-items">${list.map(r=>`<div class="internal-calendar-item ${complete(r)?'done':''} ${canMove&&!complete(r)&&date>now?'is-movable':''}" data-key="${esc(r.key)}" title="${esc(r.id+' '+(r.name||''))}"><b>${esc(r.id)}</b> ${esc(r.name||'')}</div>`).join('')}</div>`:''}</div>`;
+   return `<div class="internal-calendar-group ${siteClass} ${open?'is-open':''}"><div class="event internal ${siteClass} ${done?'done':''} ${movable?'is-movable':''}" data-group="${esc(k)}" title="${esc(label)}"><span class="internal-calendar-label">${esc(label)}</span>${list.length>1?`<span class="internal-calendar-count">${list.length}</span>`:''}</div>${open?`<div class="internal-calendar-items">${list.map(r=>`<div class="internal-calendar-item ${complete(r)?'done':''} ${canMove&&!complete(r)&&date>now?'is-movable':''}" data-key="${esc(r.key)}" title="${esc(r.id+' '+(r.name||''))}"><b>${esc(r.id)}</b> ${esc(r.name||'')}</div>`).join('')}</div>`:''}</div>`;
   }).join('')}</div>`;
  }).join('');
- $('content').innerHTML=`<div class="calendar-workspace internal-calendar-workspace"><div class="toolbar calendar-toolbar">${switcher}<span class="spacer"></span><button class="arrow-icon-button" aria-label="上一週" onclick="moveInternalWeek(-1)">${arrow('m15 6-6 6 6 6')}</button><input aria-label="月曆年月" type="month" value="${add(start,3).slice(0,7)}" onchange="setInternalCalendarMonth(this.value)"><button class="arrow-icon-button" aria-label="下一週" onclick="moveInternalWeek(1)">${arrow('m9 6 6 6-6 6')}</button><button onclick="resetInternalCalendar()">今日</button></div><div class="calendar internal-calendar" style="--calendar-weeks:${INTERNAL_CALENDAR_WEEKS}">${['日','一','二','三','四','五','六'].map(s=>`<div class="weekday">${s}</div>`).join('')}${days}</div></div>`;
- bindInternalCalendar();
+ $('content').innerHTML=`<div class="calendar-workspace internal-calendar-workspace"><div class="toolbar calendar-toolbar"><button class="arrow-icon-button" aria-label="上一週" onclick="moveInternalWeek(-1)">${arrow('m15 6-6 6 6 6')}</button><input aria-label="月曆年月" type="month" value="${add(start,3).slice(0,7)}" onchange="setInternalCalendarMonth(this.value)"><button class="arrow-icon-button" aria-label="下一週" onclick="moveInternalWeek(1)">${arrow('m9 6 6 6-6 6')}</button><button onclick="resetInternalCalendar()">今日</button></div><div class="calendar internal-calendar" style="--calendar-weeks:${INTERNAL_CALENDAR_WEEKS}">${['一','二','三','四','五'].map(s=>`<div class="weekday">${s}</div>`).join('')}${days}</div></div>`;
+ bindInternalCalendar();placeInternalTodayFrame();
 }
 const INTERNAL_CALENDAR_WEEKS=4,INTERNAL_LONG_PRESS_MS=400;
 let internalCalendarAnchor='';
 const internalCalendarExpanded=new Set();
-function internalCalendarRows(site=internalSite()){return db.rows.filter(r=>matchesInternalProgressScope(r)&&internalProgressSite(r)===site)}
+function internalCalendarRows(){return db.rows.filter(matchesInternalProgressScope)}
+function isWeekend(date){const d=new Date(date+'T12:00:00').getDay();return d===0||d===6}
+function isOffDay(date){return isWeekend(date)||!!taiwanCalendarDay(date).holiday}
+function previousWorkday(date){let d=add(date,-1);while(isOffDay(d))d=add(d,-1);return d}
+function nextWorkday(date){let d=add(date,1);while(isOffDay(d))d=add(d,1);return d}
+function placeInternalTodayFrame(){
+ const calendar=document.querySelector('.internal-calendar'),cell=calendar?.querySelector('.day.today');
+ calendarFrameObserver?.disconnect();if(!cell)return;
+ const frame=document.createElement('div');frame.className='calendar-focus-frame';frame.setAttribute('aria-hidden','true');calendar.append(frame);
+ const place=()=>{const c=cell.uiRect(),base=calendar.uiRect();Object.assign(frame.style,{left:(c.left-base.left-calendar.clientLeft)+'px',top:(c.top-base.top-calendar.clientTop)+'px',width:c.width+'px',height:c.height+'px'})};
+ place();calendarFrameObserver=new ResizeObserver(place);calendarFrameObserver.observe(calendar);
+}
 function internalGroupPrefix(r){return String(r.id??'').replace(/-[^-]+$/,'')}
 function weekStart(date){return add(date,-new Date(date+'T12:00:00').getDay())}
 function internalCalendarStart(){return internalCalendarAnchor||weekStart(today())}
@@ -1877,8 +1895,8 @@ function resetInternalCalendar(){internalCalendarAnchor='';render()}
 function setInternalCalendarMonth(month){if(!/^\d{4}-\d{2}$/.test(month))return;internalCalendarAnchor=month===today().slice(0,7)?'':weekStart(month+'-01');render()}
 function internalRowsForDrag(el){
  if(el.dataset.key)return db.rows.filter(r=>r.key===el.dataset.key);
- const [date,prefix]=el.dataset.group.split('|');
- return internalCalendarRows().filter(r=>r.date===date&&internalGroupPrefix(r)===prefix&&!inactiveEquipment(r)&&!complete(r));
+ const [date,site,prefix]=el.dataset.group.split('|');
+ return internalCalendarRows().filter(r=>r.date===date&&internalProgressSite(r)===site&&internalGroupPrefix(r)===prefix&&!inactiveEquipment(r)&&!complete(r));
 }
 function moveInternalRows(list,target){
  if(!list.length)return;
@@ -1898,7 +1916,7 @@ function bindInternalCalendar(){
   grid.classList.remove('is-dragging');grid.querySelectorAll('.is-drop-allowed,.is-drop-target').forEach(d=>d.classList.remove('is-drop-allowed','is-drop-target'));
   press=null;
  };
- const place=event=>{press.ghost.style.left=event.clientX/uiZoom+'px';press.ghost.style.top=event.clientY/uiZoom+'px'};
+ const place=event=>{press.ghost.style.left=(event.clientX-press.dx)/uiZoom+'px';press.ghost.style.top=(event.clientY-press.dy)/uiZoom+'px'};
  const dayAt=event=>document.elementFromPoint(event.clientX,event.clientY)?.closest('.internal-calendar .day');
  grid.onpointerdown=event=>{
   if(event.button!==0)return;
@@ -1911,10 +1929,10 @@ function bindInternalCalendar(){
    try{grid.setPointerCapture(press.id)}catch{}
    const from=(el.closest('.day')?.dataset.date)||'',now=today();
    grid.querySelectorAll('.day').forEach(d=>{if(d.dataset.date>=now&&d.dataset.date<from)d.classList.add('is-drop-allowed')});
-   const rows=internalRowsForDrag(el);
-   press.ghost=document.createElement('div');press.ghost.className='internal-calendar-ghost';
-   press.ghost.textContent=el.dataset.key?el.textContent.trim():el.querySelector('.internal-calendar-label').textContent+(rows.length>1?' · '+rows.length+' 台':'');
-   document.body.append(press.ghost);place({clientX:press.x,clientY:press.y});
+   const box=el.getBoundingClientRect();press.dx=press.x-box.left;press.dy=press.y-box.top;
+   press.ghost=el.cloneNode(true);press.ghost.classList.remove('is-lifted');press.ghost.classList.add('internal-calendar-ghost');
+   press.ghost.style.width=box.width/uiZoom+'px';
+   grid.append(press.ghost);place({clientX:press.x,clientY:press.y});
   },INTERNAL_LONG_PRESS_MS);
  };
  grid.onpointermove=event=>{

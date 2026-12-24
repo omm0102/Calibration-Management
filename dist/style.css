@@ -259,21 +259,27 @@ body:has(.registry-workspace) #content{flex:1;min-height:0}
 
 .calibration-login-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 
-/* Internal schedule calendar: four weeks from the current week; long-press an item to move it earlier. */
-.internal-calendar-workspace .calendar-toolbar .internal-site-tabs{margin:0}
+/* Internal schedule calendar: weekdays of four weeks from the current week; long-press an item to lift it and move it earlier. */
+.calendar-workspace .internal-calendar{grid-template-columns:repeat(5,minmax(0,1fr))}
+.calendar-workspace .internal-calendar>:is(.day,.weekday):nth-child(7n){border-right:1px solid var(--color-border)}
+.calendar-workspace .internal-calendar>:is(.day,.weekday):nth-child(5n){border-right:0}
 .internal-calendar .day{cursor:default}
 .internal-calendar .day.is-past .daynum{color:var(--color-subtle)}
-.internal-calendar .event{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.calendar-workspace .internal-calendar .event{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.calendar-workspace .internal-calendar .event.is-main:not(.done){background:var(--color-internal);border-left-color:var(--color-internal);color:var(--color-text)}
+.calendar-workspace .internal-calendar .event.is-cleanroom:not(.done){background:var(--color-internal-strong);border-left-color:var(--color-internal-strong);color:var(--color-surface)}
 .internal-calendar-label{min-width:0;overflow:hidden;text-overflow:ellipsis}
-.internal-calendar-count{flex:none;margin-left:auto;padding:0 6px;font-size:12px;line-height:20px;background:color-mix(in srgb,var(--color-surface) 25%,transparent)}
-.internal-calendar-items{margin:0 0 8px 4px;padding-left:4px;border-left:2px solid var(--color-internal-strong)}
+.internal-calendar-count{flex:none;margin-left:auto;padding:0 6px;font-size:12px;line-height:20px;background:color-mix(in srgb,var(--color-surface) 30%,transparent)}
+.internal-calendar-items{margin:0 0 8px 4px;padding-left:4px;border-left:2px solid var(--color-internal)}
+.internal-calendar-group.is-cleanroom .internal-calendar-items{border-left-color:var(--color-internal-strong)}
 .internal-calendar-item{margin:4px 0;padding:4px 8px;font-size:14px;background:var(--color-internal-soft);color:var(--color-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .internal-calendar-item.done{background:var(--color-complete);color:var(--color-complete-text);text-decoration:line-through}
 .internal-calendar .is-movable{cursor:grab}
-.internal-calendar .is-lifted{opacity:.35}
+.calendar-workspace .internal-calendar :is(.event.is-main,.event.is-cleanroom,.internal-calendar-item).is-lifted{background:transparent;border-left-color:transparent;color:transparent;box-shadow:none;outline:2px dashed var(--color-border);outline-offset:-2px}
+.internal-calendar .is-lifted *{visibility:hidden}
 .internal-calendar.is-dragging,.internal-calendar.is-dragging *{cursor:grabbing}
 .internal-calendar.is-dragging .day:not(.is-drop-allowed){background:var(--color-muted-surface)}
 .internal-calendar.is-dragging .day:not(.is-drop-allowed)>*{opacity:.45}
 .calendar-workspace .internal-calendar.is-dragging .day.is-drop-allowed{background:var(--color-surface)}
 .internal-calendar.is-dragging .day.is-drop-target{background:var(--color-internal-soft);outline:3px solid var(--color-internal-strong);outline-offset:-3px}
-.internal-calendar-ghost{position:fixed;z-index:1000;pointer-events:none;transform:translate(12px,12px);max-width:320px;padding:4px 12px;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--color-internal-strong);color:var(--color-surface);box-shadow:6px 6px 0 var(--color-primary)}
+.calendar-workspace .internal-calendar .internal-calendar-ghost{position:fixed;z-index:1000;margin:0;pointer-events:none;transform:translate(-2px,-4px) scale(1.04) rotate(-1deg);box-shadow:6px 8px 0 var(--color-primary),0 12px 24px var(--color-shadow);opacity:1}
