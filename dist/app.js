@@ -1934,7 +1934,7 @@ function schedule(key,i){let r=db.rows.find(x=>x.key===key);modal('設定日期'
  }if(!d&&!confirm('清除日期及後續進度？'))return;if(r.date!==d){r.date=d;r.p[i]=!!d;r.p[stages(r).length-1]=false;r.completed='';if(!d)for(let j=i;j<stages(r).length;j++)r.p[j]=false}closeModal();save()})}
 function vendors(){return [...new Set(rows().filter(r=>r.type!=='內校').map(r=>r.vendor||'未指定廠商'))]}
 let vendorSearch='',vendorSortKey='frequency',vendorSortDir=-1;
-const vendorInfoFields=[['name','廠商名稱'],['cycleDays','校驗週期（天）'],['contact','聯絡人'],['contactMethod','聯絡方式'],['email','E-mail'],['notes','備註']];
+const vendorInfoFields=[['name','廠商名稱'],['cycleDays','校驗週期'],['contact','聯絡人'],['contactMethod','聯絡方式'],['email','E-mail'],['notes','備註']];
 function vendorContacts(v){
  if(Array.isArray(v.contacts)&&v.contacts.length)return v.contacts.map((c,i)=>({name:String(c.name||''),method:String(c.method||''),email:String(c.email===undefined&&i===0?v.email||'':c.email||'')})).filter(c=>c.name||c.method||c.email);
  return v.contact||v.contactMethod||v.email?[{name:v.contact||'',method:v.contactMethod||'',email:v.email||''}]:[];
