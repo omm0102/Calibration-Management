@@ -266,7 +266,7 @@ body:has(.registry-workspace) #content{flex:1;min-height:0}
 .internal-calendar .day{cursor:default}
 .internal-calendar .day.is-past .daynum{color:var(--color-subtle)}
 .calendar-workspace .internal-calendar .event{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.calendar-workspace .internal-calendar .event.is-main:not(.done){background:var(--color-internal);border-left-color:var(--color-internal);color:var(--color-text)}
+.calendar-workspace .internal-calendar .event.is-main:not(.done){background:var(--color-internal);border-left-color:var(--color-internal);color:var(--color-surface)}
 .calendar-workspace .internal-calendar .event.is-cleanroom:not(.done){background:var(--color-internal-strong);border-left-color:var(--color-internal-strong);color:var(--color-surface)}
 .internal-calendar-label{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .internal-calendar-count{flex:none;margin-left:auto;padding:0 6px;font-size:12px;line-height:20px;background:color-mix(in srgb,var(--color-surface) 30%,transparent)}
@@ -279,10 +279,10 @@ body:has(.registry-workspace) #content{flex:1;min-height:0}
 .internal-calendar-workspace .is-lifted *{visibility:hidden}
 .internal-calendar.is-dragging,.internal-calendar.is-dragging *{cursor:grabbing}
 .internal-calendar.is-dragging .day:not(.is-drop-allowed){background:var(--color-muted-surface)}
-.internal-calendar.is-dragging .day:not(.is-drop-allowed)>*{opacity:.45}
+.internal-calendar.is-dragging .day:not(.is-drop-allowed)>:not(.internal-calendar-ghost){opacity:.45}
 .calendar-workspace .internal-calendar.is-dragging .day.is-drop-allowed{background:var(--color-surface)}
 .internal-calendar.is-dragging .day.is-drop-target{background:var(--color-internal-soft);outline:3px solid var(--color-internal-strong);outline-offset:-3px}
-.internal-calendar-workspace .internal-calendar-ghost{position:fixed;z-index:1000;margin:0;pointer-events:none;transform:translate(-2px,-4px) scale(1.04) rotate(-1deg);box-shadow:6px 8px 0 var(--color-primary),0 12px 24px var(--color-shadow);opacity:1}
+.internal-calendar-workspace .internal-calendar-ghost{position:fixed;z-index:1000;margin:0;pointer-events:none;transform:translate(-2px,-4px);box-shadow:6px 8px 0 var(--color-primary);opacity:1}
 /* Internal schedule: calendar 80%, selected-day details 20%. */
 .calendar-workspace.internal-calendar-workspace{grid-template-columns:minmax(0,4fr) minmax(0,1fr);column-gap:16px}
 .internal-calendar-workspace>.calendar-toolbar{grid-column:1/-1}
@@ -293,7 +293,7 @@ body:has(.registry-workspace) #content{flex:1;min-height:0}
 .internal-day-head .holiday-label{font-size:16px;font-weight:600;color:var(--color-danger)}
 .internal-day-total{margin-left:auto;color:var(--color-muted)}
 .internal-day-group{margin-bottom:8px}
-.internal-day-group>summary{display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:16px;font-weight:600;cursor:pointer;list-style:none;background:var(--color-internal);color:var(--color-text);user-select:none}
+.internal-day-group>summary{display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:16px;font-weight:600;cursor:pointer;list-style:none;background:var(--color-internal);color:var(--color-surface);user-select:none}
 .internal-day-group>summary::-webkit-details-marker{display:none}
 .internal-day-group>summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg)}
 .internal-day-group[open]>summary{margin-bottom:8px}
@@ -309,3 +309,13 @@ body:has(.registry-workspace) #content{flex:1;min-height:0}
 .calendar-workspace .internal-calendar .holiday-label{font-size:16px;font-weight:600}
 .calendar-workspace .internal-calendar .day.is-holiday .holiday-label{color:var(--color-danger)}
 .calendar-workspace .internal-day-panel .internal-calendar-item.is-lifted{background:transparent;color:transparent;outline:2px dashed var(--color-border);outline-offset:-2px}
+/* Internal schedule motion: the calendar pages switch transitions off globally, so these re-enable them for this workspace only. */
+body:has(.internal-calendar-workspace) .internal-calendar-workspace :is(.event,.internal-calendar-item,.internal-day-group>summary){transition:transform var(--motion-release) var(--motion-ease),filter var(--motion-hover-out) var(--motion-ease)!important}
+body:has(.internal-calendar-workspace) .internal-calendar-workspace .internal-calendar .day{transition:background-color var(--motion-hover-out) var(--motion-ease)!important}
+@media(hover:hover){
+ body:has(.internal-calendar-workspace) .internal-calendar-workspace :is(.event,.internal-calendar-item,.internal-day-group>summary):hover{filter:brightness(1.06);transition-duration:var(--motion-press),var(--motion-hover-in)!important}
+ body:has(.internal-calendar-workspace) .internal-calendar-workspace .internal-calendar .day:hover{transition-duration:var(--motion-hover-in)!important}
+}
+body:has(.internal-calendar-workspace) .internal-calendar-workspace .is-pressed{transform:scale(var(--motion-press-scale));transition-duration:var(--motion-press)!important}
+body:has(.internal-calendar-workspace) .internal-calendar-workspace .internal-calendar-ghost{transition:none!important;filter:none}
+body:has(.internal-calendar-workspace) .internal-calendar-workspace .internal-day-group>summary::after{transition:transform var(--motion-enter) var(--motion-ease)!important}

@@ -1877,7 +1877,7 @@ function renderInternalProgress(){
  const panelGroups=groupsOn(selected);
  const panel=`<section class="internal-day-panel" aria-label="${esc(selected)} 內校項目"><div class="internal-day-head"><h2>${selected.replaceAll('-','/')}（${'日一二三四五六'[sd.getDay()]}）</h2>${selectedHoliday.label?`<span class="holiday-label">${esc(selectedHoliday.label)}</span>`:''}</div>${panelGroups.length?panelGroups.map(g=>`<details class="internal-day-group ${g.siteClass}" data-group="${esc(g.k)}" ${internalPanelOpen.has(g.k)?'open':''} ontoggle="toggleInternalPanelGroup(this)"><summary>${esc(g.label)}</summary>${g.list.map(r=>`<div class="internal-calendar-item ${g.siteClass} ${complete(r)?'done':''} ${canMove&&!complete(r)&&selected>now?'is-movable':''}" data-key="${esc(r.key)}" data-date="${selected}"><b>${esc(r.id)}</b><span>${esc(r.name||'')}</span><small>有效日期 ${esc(r.due||'—')}</small></div>`).join('')}</details>`).join(''):'<p class="internal-day-empty">這天沒有內校項目</p>'}</section>`;
  $('content').innerHTML=`<div class="calendar-workspace internal-calendar-workspace"><div class="toolbar calendar-toolbar"><button class="arrow-icon-button" aria-label="上一週" onclick="moveInternalWeek(-1)">${arrow('m15 6-6 6 6 6')}</button><input aria-label="月曆年月" type="month" value="${add(start,3).slice(0,7)}" onchange="setInternalCalendarMonth(this.value)"><button class="arrow-icon-button" aria-label="下一週" onclick="moveInternalWeek(1)">${arrow('m9 6 6 6-6 6')}</button><button onclick="resetInternalCalendar()">今日</button></div><div class="calendar internal-calendar" style="--calendar-weeks:${INTERNAL_CALENDAR_WEEKS}">${['一','二','三','四','五'].map(s=>`<div class="weekday">${s}</div>`).join('')}${days}</div>${panel}</div>`;
- bindInternalCalendar();placeInternalFocusFrame(oldFrame);
+ bindInternalCalendar();placeInternalFocusFrame(oldFrame);runInternalMotion();
 }
 const INTERNAL_CALENDAR_WEEKS=4,INTERNAL_LONG_PRESS_MS=400;
 let internalCalendarAnchor='',internalWeekSelected=false,internalSelectedDate='';
@@ -1907,8 +1907,8 @@ function internalGroupKey(r){return r.date+'|'+internalProgressSite(r)+'|'+inter
 function internalGroupPrefix(r){return String(r.id??'').replace(/-[^-]+$/,'')}
 function weekStart(date){return add(date,-new Date(date+'T12:00:00').getDay())}
 function internalCalendarStart(){return internalCalendarAnchor||weekStart(today())}
-function moveInternalWeek(direction){internalCalendarAnchor=add(internalCalendarStart(),direction*7);internalWeekSelected=true;render()}
-function resetInternalCalendar(){internalCalendarAnchor='';internalWeekSelected=false;internalSelectedDate='';render()}
+function moveInternalWeek(direction){internalCalendarAnchor=add(internalCalendarStart(),direction*7);internalWeekSelected=true;internalMotion={type:'week',dir:direction};render()}
+function resetInternalCalendar(){const dir=internalCalendarStart()>weekStart(today())?-1:1;internalCalendarAnchor='';internalWeekSelected=false;internalSelectedDate='';internalMotion={type:'week',dir};render()}
 function setInternalCalendarMonth(month){if(!/^\d{4}-\d{2}$/.test(month))return;internalCalendarAnchor=month===today().slice(0,7)?'':weekStart(month+'-01');internalWeekSelected=false;render()}
 function internalRowsForDrag(el){
  if(el.dataset.key)return db.rows.filter(r=>r.key===el.dataset.key);
@@ -1925,47 +1925,84 @@ function moveInternalRows(list,target){
  }
  save();toast('已移到 '+target.replaceAll('-','/'));
 }
+let internalMotion=null;
+function internalAnimate(el,frames,duration,extra={}){if(!el||reducedMotion())return null;return el.animate(frames,{duration,easing:MOTION_EASE,fill:'backwards',...extra})}
+function runInternalMotion(){
+ const m=internalMotion;internalMotion=null;if(!m||reducedMotion())return;
+ if(m.type==='week'){
+  document.querySelectorAll('.internal-calendar .day').forEach(d=>internalAnimate(d,[{opacity:0,transform:`translateY(${m.dir*16}px)`},{opacity:1,transform:'none'}],250));
+ }else if(m.type==='day'){
+  [...document.querySelectorAll('.internal-day-panel>*')].slice(0,8).forEach((el,i)=>internalAnimate(el,[{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],250,{delay:i*30}));
+ }else if(m.type==='drop'){
+  const target=document.querySelector(`.internal-calendar .event[data-group="${CSS.escape(m.group)}"]`);if(!target)return;
+  const to=target.uiRect();
+  internalAnimate(target,[{transform:`translate(${m.from.left-to.left}px,${m.from.top-to.top}px)`,boxShadow:'6px 8px 0 var(--color-primary)'},{transform:'none',boxShadow:'none'}],250);
+ }
+}
+function animateInternalGroup(details,open){
+ const items=[...details.querySelectorAll('.internal-calendar-item')];
+ if(open){details.open=true;items.slice(0,12).forEach((el,i)=>internalAnimate(el,[{opacity:0,transform:'translateY(-4px)'},{opacity:1,transform:'none'}],250,{delay:i*20}));return}
+ if(reducedMotion()||!items.length){details.open=false;return}
+ const run=items.map(el=>el.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-4px)'}],{duration:150,easing:MOTION_EASE,fill:'forwards'}));
+ Promise.all(run.map(x=>x.finished.catch(()=>{}))).then(()=>{details.open=false;run.forEach(x=>x.cancel())});
+}
 function bindInternalCalendar(){
  const grid=document.querySelector('.internal-calendar'),area=document.querySelector('.internal-calendar-workspace');if(!grid)return;
  let press=null,suppressClick=false;
- const clear=()=>{
-  if(!press)return;clearTimeout(press.timer);press.ghost?.remove();press.el.classList.remove('is-lifted');
+ const reset=p=>{
+  clearTimeout(p.timer);p.el.classList.remove('is-pressed','is-lifted');
   grid.classList.remove('is-dragging');grid.querySelectorAll('.is-drop-allowed,.is-drop-target').forEach(d=>d.classList.remove('is-drop-allowed','is-drop-target'));
-  press=null;
  };
- const place=event=>{press.ghost.style.left=(event.clientX-press.dx)/uiZoom+'px';press.ghost.style.top=(event.clientY-press.dy)/uiZoom+'px'};
+ const clear=()=>{if(!press)return;press.ghost?.remove();reset(press);press=null};
+ const place=event=>{press.ghost.style.left=Math.round((event.clientX-press.dx)/uiZoom)+'px';press.ghost.style.top=Math.round((event.clientY-press.dy)/uiZoom)+'px'};
  const dayAt=event=>document.elementFromPoint(event.clientX,event.clientY)?.closest('.internal-calendar .day');
+ const flyBack=p=>{
+  const ghost=p.ghost,home=p.el.uiRect(),now=ghost.uiRect();
+  if(reducedMotion()){ghost.remove();reset(p);return}
+  ghost.animate([{transform:'translate(-2px,-4px)'},{transform:`translate(${home.left-now.left}px,${home.top-now.top}px)`,boxShadow:'none'}],{duration:200,easing:MOTION_EASE,fill:'forwards'}).finished.catch(()=>{}).then(()=>{ghost.remove();reset(p)});
+ };
  area.onpointerdown=event=>{
   if(event.button!==0)return;
   const el=event.target.closest('.internal-calendar-item,.internal-calendar .event');if(!el)return;event.preventDefault();
   clear();
   press={el,x:event.clientX,y:event.clientY,lifted:false,id:event.pointerId};
   if(!el.classList.contains('is-movable'))return;
+  el.classList.add('is-pressed');
   press.timer=setTimeout(()=>{
-   if(!press)return;press.lifted=true;el.classList.add('is-lifted');grid.classList.add('is-dragging');
+   if(!press)return;press.lifted=true;el.classList.remove('is-pressed');
    try{area.setPointerCapture(press.id)}catch{}
    const from=el.dataset.date||'',now=today();
-   grid.querySelectorAll('.day').forEach(d=>{if(d.dataset.date>=now&&d.dataset.date<from)d.classList.add('is-drop-allowed')});
    const box=el.getBoundingClientRect();press.dx=press.x-box.left;press.dy=press.y-box.top;
-   press.ghost=el.cloneNode(true);press.ghost.classList.remove('is-lifted');press.ghost.classList.add('internal-calendar-ghost');
-   press.ghost.style.width=box.width/uiZoom+'px';
+   press.ghost=el.cloneNode(true);press.ghost.classList.remove('is-pressed');press.ghost.classList.add('internal-calendar-ghost');
+   press.ghost.style.width=Math.round(box.width/uiZoom)+'px';
    el.parentElement.append(press.ghost);place({clientX:press.x,clientY:press.y});
+   el.classList.add('is-lifted');grid.classList.add('is-dragging');
+   grid.querySelectorAll('.day').forEach(d=>{if(d.dataset.date>=now&&d.dataset.date<from)d.classList.add('is-drop-allowed')});
+   internalAnimate(press.ghost,[{transform:'none',boxShadow:'0 0 0 var(--color-primary)'},{transform:'translate(-2px,-4px)',boxShadow:'6px 8px 0 var(--color-primary)'}],150);
   },INTERNAL_LONG_PRESS_MS);
  };
  area.onpointermove=event=>{
   if(!press)return;
-  if(!press.lifted){if(Math.hypot(event.clientX-press.x,event.clientY-press.y)>8){clearTimeout(press.timer);press.moved=true}return}
+  if(!press.lifted){if(Math.hypot(event.clientX-press.x,event.clientY-press.y)>8){clearTimeout(press.timer);press.el.classList.remove('is-pressed');press.moved=true}return}
   event.preventDefault();place(event);
-  grid.querySelectorAll('.is-drop-target').forEach(d=>d.classList.remove('is-drop-target'));
-  const day=dayAt(event);if(day?.classList.contains('is-drop-allowed'))day.classList.add('is-drop-target');
+  const day=dayAt(event),old=grid.querySelector('.is-drop-target');
+  if(old!==day){old?.classList.remove('is-drop-target');if(day?.classList.contains('is-drop-allowed')){day.classList.add('is-drop-target');internalAnimate(day,[{outlineColor:'transparent'},{outlineColor:'var(--color-internal-strong)'}],120)}}
  };
  area.onpointerup=event=>{
-  if(!press)return;const p=press;
-  if(p.lifted){suppressClick=true;setTimeout(()=>suppressClick=false);const day=dayAt(event),rows=internalRowsForDrag(p.el);clear();if(day&&day.dataset.date!==rows[0]?.date)moveInternalRows(rows,day.dataset.date);return}
-  clear();
+  if(!press)return;const p=press;press=null;
+  if(!p.lifted){reset(p);return}
+  suppressClick=true;setTimeout(()=>suppressClick=false);
+  const day=dayAt(event),rows=internalRowsForDrag(p.el),target=day?.dataset.date;
+  if(target&&day.classList.contains('is-drop-allowed')&&rows.length){
+   const r=rows[0];internalMotion={type:'drop',from:p.ghost.uiRect(),group:target+'|'+internalProgressSite(r)+'|'+internalGroupPrefix(r)};
+   p.ghost.remove();reset(p);moveInternalRows(rows,target);return;
+  }
+  if(target&&target!==rows[0]?.date)toast('只能往前移動，最早到今天');
+  flyBack(p);
  };
- grid.onclick=event=>{const day=event.target.closest('.day');if(!day||suppressClick)return;internalSelectedDate=day.dataset.date;render()};
- area.onpointercancel=clear;
+ grid.onclick=event=>{const day=event.target.closest('.day');if(!day||suppressClick||day.dataset.date===(internalSelectedDate||today()))return;internalSelectedDate=day.dataset.date;internalMotion={type:'day'};render()};
+ area.onclick=event=>{const summary=event.target.closest('.internal-day-group>summary');if(!summary)return;event.preventDefault();animateInternalGroup(summary.parentElement,!summary.parentElement.open)};
+ area.onpointercancel=()=>{if(press?.lifted){const p=press;press=null;flyBack(p)}else clear()};
  area.oncontextmenu=event=>{if(event.target.closest('.is-movable'))event.preventDefault()};
 }
 const externalProgressOpen=new Set();
