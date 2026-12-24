@@ -1906,7 +1906,7 @@ function internalGroupPrefix(r){return String(r.id??'').replace(/-[^-]+$/,'')}
 function weekStart(date){return add(date,-new Date(date+'T12:00:00').getDay())}
 function internalCalendarStart(){return internalCalendarAnchor||weekStart(today())}
 function moveInternalWeek(direction){internalCalendarAnchor=add(internalCalendarStart(),direction*7);internalWeekSelected=true;internalMotion={type:'week',dir:direction};render()}
-function resetInternalCalendar(){const dir=internalCalendarStart()>weekStart(today())?-1:1;internalCalendarAnchor='';internalWeekSelected=false;internalSelectedDate='';internalMotion={type:'week',dir};render()}
+function resetInternalCalendar(){internalCalendarAnchor='';internalWeekSelected=false;internalSelectedDate='';render()}
 function setInternalCalendarMonth(month){if(!/^\d{4}-\d{2}$/.test(month))return;internalCalendarAnchor=month===today().slice(0,7)?'':weekStart(month+'-01');internalWeekSelected=false;render()}
 function internalRowsForDrag(el){
  if(el.dataset.key)return db.rows.filter(r=>r.key===el.dataset.key);
