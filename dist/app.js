@@ -1852,30 +1852,35 @@ function renderInternalProgress(){
  const oldFrame=document.querySelector('.internal-calendar .calendar-focus-frame')?.uiRect();
  const start=internalCalendarStart(),count=INTERNAL_CALENDAR_WEEKS*7,end=add(start,count-1),now=today();
  const canMove=!window.Cloud||Cloud.canWrite('internal');
+ const selected=internalSelectedDate||now;
  const byDate=new Map();
  for(const r of internalCalendarRows()){
-  if(!r.date||r.date<start||r.date>end||inactiveEquipment(r))continue;
-  const prefix=internalGroupPrefix(r),k=r.date+'|'+internalProgressSite(r)+'|'+prefix;
+  if(!r.date||(r.date<start||r.date>end)&&r.date!==selected||inactiveEquipment(r))continue;
+  const k=internalGroupKey(r);
   if(!byDate.has(r.date))byDate.set(r.date,new Map());
   const day=byDate.get(r.date);if(!day.has(k))day.set(k,[]);day.get(k).push(r);
  }
+ const groupsOn=date=>[...(byDate.get(date)||new Map()).entries()].map(([k,list])=>{
+  list.sort((a,b)=>Number(complete(a))-Number(complete(b))||String(a.id).localeCompare(String(b.id),'zh-Hant',{numeric:true}));
+  const site=internalProgressSite(list[0]);
+  return {k,list,site,siteClass:site==='jingke-cleanroom'?'is-cleanroom':'is-main',label:internalGroupPrefix(list[0])+' '+(list[0].name||''),done:list.every(complete)};
+ }).sort((a,b)=>(a.site==='main'?0:1)-(b.site==='main'?0:1)||a.k.localeCompare(b.k,'zh-Hant',{numeric:true}));
  const arrow=d=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
  const days=Array.from({length:count},(_,i)=>add(start,i)).filter(date=>!isWeekend(date)).map((date,i)=>{
   const holiday=taiwanCalendarDay(date),n=new Date(date+'T12:00:00').getDate();
-  const groups=[...(byDate.get(date)||new Map()).entries()].sort(([a],[b])=>a.localeCompare(b,'zh-Hant',{numeric:true}));
-  return `<div data-date="${date}" class="day ${holiday.holiday?'weekend is-holiday':''} ${date===now?'today':''} ${date<now?'is-past':''}" title="${esc(date+(holiday.label?' · '+holiday.label:''))}"><div class="daynum"><span>${n===1||i===0?(new Date(date+'T12:00:00').getMonth()+1)+'/'+n:n}</span>${holiday.label?`<span class="holiday-label">${esc(shortHolidayLabel(holiday.label))}</span>`:''}</div>${groups.map(([k,list])=>{
-   list.sort((a,b)=>Number(complete(a))-Number(complete(b))||String(a.id).localeCompare(String(b.id),'zh-Hant',{numeric:true}));
-   const open=internalCalendarExpanded.has(k),done=list.every(complete),movable=canMove&&!done&&date>now,siteClass=internalProgressSite(list[0])==='jingke-cleanroom'?'is-cleanroom':'is-main';
-   const label=internalGroupPrefix(list[0])+' '+(list[0].name||'');
-   return `<div class="internal-calendar-group ${siteClass} ${open?'is-open':''}"><div class="event internal ${siteClass} ${done?'done':''} ${movable?'is-movable':''}" data-group="${esc(k)}" title="${esc(label)}"><span class="internal-calendar-label">${esc(label)}</span>${list.length>1?`<span class="internal-calendar-count">${list.length}</span>`:''}</div>${open?`<div class="internal-calendar-items">${list.map(r=>`<div class="internal-calendar-item ${complete(r)?'done':''} ${canMove&&!complete(r)&&date>now?'is-movable':''}" data-key="${esc(r.key)}" title="${esc(r.id+' '+(r.name||''))}"><b>${esc(r.id)}</b> ${esc(r.name||'')}</div>`).join('')}</div>`:''}</div>`;
+  return `<div data-date="${date}" class="day ${holiday.holiday?'weekend is-holiday':''} ${date===now?'today':''} ${date<now?'is-past':''} ${date===selected?'is-selected':''}"><div class="daynum"><span>${n===1||i===0?(new Date(date+'T12:00:00').getMonth()+1)+'/'+n:n}</span>${holiday.label?`<span class="holiday-label">${esc(shortHolidayLabel(holiday.label))}</span>`:''}</div>${groupsOn(date).map(g=>{
+   const movable=canMove&&!g.done&&date>now;
+   return `<div class="event internal ${g.siteClass} ${g.done?'done':''} ${movable?'is-movable':''}" data-group="${esc(g.k)}" data-date="${date}"><span class="internal-calendar-label">${esc(g.label)}</span>${g.list.length>1?`<span class="internal-calendar-count">${g.list.length}</span>`:''}</div>`;
   }).join('')}</div>`;
  }).join('');
- $('content').innerHTML=`<div class="calendar-workspace internal-calendar-workspace"><div class="toolbar calendar-toolbar"><button class="arrow-icon-button" aria-label="上一週" onclick="moveInternalWeek(-1)">${arrow('m15 6-6 6 6 6')}</button><input aria-label="月曆年月" type="month" value="${add(start,3).slice(0,7)}" onchange="setInternalCalendarMonth(this.value)"><button class="arrow-icon-button" aria-label="下一週" onclick="moveInternalWeek(1)">${arrow('m9 6 6 6-6 6')}</button><button onclick="resetInternalCalendar()">今日</button></div><div class="calendar internal-calendar" style="--calendar-weeks:${INTERNAL_CALENDAR_WEEKS}">${['一','二','三','四','五'].map(s=>`<div class="weekday">${s}</div>`).join('')}${days}</div></div>`;
+ const sd=new Date(selected+'T12:00:00'),selectedHoliday=taiwanCalendarDay(selected);
+ const panelGroups=groupsOn(selected);
+ const panel=`<section class="internal-day-panel" aria-label="${esc(selected)} 內校項目"><div class="internal-day-head"><h2>${selected.replaceAll('-','/')}（${'日一二三四五六'[sd.getDay()]}）</h2>${selectedHoliday.label?`<span class="holiday-label">${esc(selectedHoliday.label)}</span>`:''}<span class="internal-day-total">${panelGroups.reduce((n,g)=>n+g.list.length,0)} 台</span></div>${panelGroups.length?panelGroups.map(g=>`<section class="internal-day-group ${g.siteClass}"><h3><span>${esc(g.label)}</span><small>${g.site==='jingke-cleanroom'?'精科無塵室':'本廠'} · ${g.list.length} 台</small></h3>${g.list.map(r=>`<div class="internal-calendar-item ${g.siteClass} ${complete(r)?'done':''} ${canMove&&!complete(r)&&selected>now?'is-movable':''}" data-key="${esc(r.key)}" data-date="${selected}"><b>${esc(r.id)}</b><span>${esc(r.name||'')}</span><small>有效日期 ${esc(r.due||'—')}</small></div>`).join('')}</section>`).join(''):'<p class="internal-day-empty">這天沒有內校項目</p>'}</section>`;
+ $('content').innerHTML=`<div class="calendar-workspace internal-calendar-workspace"><div class="toolbar calendar-toolbar"><button class="arrow-icon-button" aria-label="上一週" onclick="moveInternalWeek(-1)">${arrow('m15 6-6 6 6 6')}</button><input aria-label="月曆年月" type="month" value="${add(start,3).slice(0,7)}" onchange="setInternalCalendarMonth(this.value)"><button class="arrow-icon-button" aria-label="下一週" onclick="moveInternalWeek(1)">${arrow('m9 6 6 6-6 6')}</button><button onclick="resetInternalCalendar()">今日</button></div><div class="calendar internal-calendar" style="--calendar-weeks:${INTERNAL_CALENDAR_WEEKS}">${['一','二','三','四','五'].map(s=>`<div class="weekday">${s}</div>`).join('')}${days}</div>${panel}</div>`;
  bindInternalCalendar();placeInternalFocusFrame(oldFrame);
 }
 const INTERNAL_CALENDAR_WEEKS=4,INTERNAL_LONG_PRESS_MS=400;
-let internalCalendarAnchor='',internalWeekSelected=false;
-const internalCalendarExpanded=new Set();
+let internalCalendarAnchor='',internalWeekSelected=false,internalSelectedDate='';
 function internalCalendarRows(){return db.rows.filter(matchesInternalProgressScope)}
 function isWeekend(date){const d=new Date(date+'T12:00:00').getDay();return d===0||d===6}
 function isOffDay(date){return isWeekend(date)||!!taiwanCalendarDay(date).holiday}
@@ -1896,11 +1901,12 @@ function placeInternalFocusFrame(oldFrame){
  }
  calendarFrameObserver=new ResizeObserver(place);calendarFrameObserver.observe(calendar);
 }
+function internalGroupKey(r){return r.date+'|'+internalProgressSite(r)+'|'+internalGroupPrefix(r)}
 function internalGroupPrefix(r){return String(r.id??'').replace(/-[^-]+$/,'')}
 function weekStart(date){return add(date,-new Date(date+'T12:00:00').getDay())}
 function internalCalendarStart(){return internalCalendarAnchor||weekStart(today())}
 function moveInternalWeek(direction){internalCalendarAnchor=add(internalCalendarStart(),direction*7);internalWeekSelected=true;render()}
-function resetInternalCalendar(){internalCalendarAnchor='';internalWeekSelected=false;render()}
+function resetInternalCalendar(){internalCalendarAnchor='';internalWeekSelected=false;internalSelectedDate='';render()}
 function setInternalCalendarMonth(month){if(!/^\d{4}-\d{2}$/.test(month))return;internalCalendarAnchor=month===today().slice(0,7)?'':weekStart(month+'-01');internalWeekSelected=false;render()}
 function internalRowsForDrag(el){
  if(el.dataset.key)return db.rows.filter(r=>r.key===el.dataset.key);
@@ -1918,8 +1924,8 @@ function moveInternalRows(list,target){
  save();toast('已移到 '+target.replaceAll('-','/'));
 }
 function bindInternalCalendar(){
- const grid=document.querySelector('.internal-calendar');if(!grid)return;
- let press=null;
+ const grid=document.querySelector('.internal-calendar'),area=document.querySelector('.internal-calendar-workspace');if(!grid)return;
+ let press=null,suppressClick=false;
  const clear=()=>{
   if(!press)return;clearTimeout(press.timer);press.ghost?.remove();press.el.classList.remove('is-lifted');
   grid.classList.remove('is-dragging');grid.querySelectorAll('.is-drop-allowed,.is-drop-target').forEach(d=>d.classList.remove('is-drop-allowed','is-drop-target'));
@@ -1927,38 +1933,38 @@ function bindInternalCalendar(){
  };
  const place=event=>{press.ghost.style.left=(event.clientX-press.dx)/uiZoom+'px';press.ghost.style.top=(event.clientY-press.dy)/uiZoom+'px'};
  const dayAt=event=>document.elementFromPoint(event.clientX,event.clientY)?.closest('.internal-calendar .day');
- grid.onpointerdown=event=>{
+ area.onpointerdown=event=>{
   if(event.button!==0)return;
-  const el=event.target.closest('.internal-calendar-item,.internal-calendar .event');if(!el)return;
+  const el=event.target.closest('.internal-calendar-item,.internal-calendar .event');if(!el)return;event.preventDefault();
   clear();
   press={el,x:event.clientX,y:event.clientY,lifted:false,id:event.pointerId};
   if(!el.classList.contains('is-movable'))return;
   press.timer=setTimeout(()=>{
    if(!press)return;press.lifted=true;el.classList.add('is-lifted');grid.classList.add('is-dragging');
-   try{grid.setPointerCapture(press.id)}catch{}
-   const from=(el.closest('.day')?.dataset.date)||'',now=today();
+   try{area.setPointerCapture(press.id)}catch{}
+   const from=el.dataset.date||'',now=today();
    grid.querySelectorAll('.day').forEach(d=>{if(d.dataset.date>=now&&d.dataset.date<from)d.classList.add('is-drop-allowed')});
    const box=el.getBoundingClientRect();press.dx=press.x-box.left;press.dy=press.y-box.top;
    press.ghost=el.cloneNode(true);press.ghost.classList.remove('is-lifted');press.ghost.classList.add('internal-calendar-ghost');
    press.ghost.style.width=box.width/uiZoom+'px';
-   grid.append(press.ghost);place({clientX:press.x,clientY:press.y});
+   el.parentElement.append(press.ghost);place({clientX:press.x,clientY:press.y});
   },INTERNAL_LONG_PRESS_MS);
  };
- grid.onpointermove=event=>{
+ area.onpointermove=event=>{
   if(!press)return;
   if(!press.lifted){if(Math.hypot(event.clientX-press.x,event.clientY-press.y)>8){clearTimeout(press.timer);press.moved=true}return}
   event.preventDefault();place(event);
   grid.querySelectorAll('.is-drop-target').forEach(d=>d.classList.remove('is-drop-target'));
   const day=dayAt(event);if(day?.classList.contains('is-drop-allowed'))day.classList.add('is-drop-target');
  };
- grid.onpointerup=event=>{
+ area.onpointerup=event=>{
   if(!press)return;const p=press;
-  if(p.lifted){const day=dayAt(event),rows=internalRowsForDrag(p.el);clear();if(day&&day.dataset.date!==rows[0]?.date)moveInternalRows(rows,day.dataset.date);return}
+  if(p.lifted){suppressClick=true;setTimeout(()=>suppressClick=false);const day=dayAt(event),rows=internalRowsForDrag(p.el);clear();if(day&&day.dataset.date!==rows[0]?.date)moveInternalRows(rows,day.dataset.date);return}
   clear();
-  if(!p.moved&&p.el.dataset.group){const k=p.el.dataset.group;internalCalendarExpanded.has(k)?internalCalendarExpanded.delete(k):internalCalendarExpanded.add(k);render()}
  };
- grid.onpointercancel=clear;
- grid.oncontextmenu=event=>{if(event.target.closest('.is-movable'))event.preventDefault()};
+ grid.onclick=event=>{const day=event.target.closest('.day');if(!day||suppressClick)return;internalSelectedDate=day.dataset.date;render()};
+ area.onpointercancel=clear;
+ area.oncontextmenu=event=>{if(event.target.closest('.is-movable'))event.preventDefault()};
 }
 const externalProgressOpen=new Set();
 const externalDateViews=new Map();
