@@ -292,10 +292,13 @@ body:has(.registry-workspace) #content{flex:1;min-height:0}
 .internal-day-head h2{margin:0;font-size:20px;color:var(--color-primary)}
 .internal-day-head .holiday-label{font-size:16px;font-weight:600;color:var(--color-danger)}
 .internal-day-total{margin-left:auto;color:var(--color-muted)}
-.internal-day-group{margin-bottom:16px}
-.internal-day-group h3{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:0 0 8px;padding:8px 12px;font-size:16px;background:var(--color-internal);color:var(--color-text)}
-.internal-day-group.is-cleanroom h3{background:var(--color-internal-strong);color:var(--color-surface)}
-.internal-day-group h3 small{font-size:12px;font-weight:400}
+.internal-day-group{margin-bottom:8px}
+.internal-day-group>summary{display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:16px;font-weight:600;cursor:pointer;list-style:none;background:var(--color-internal);color:var(--color-text);user-select:none}
+.internal-day-group>summary::-webkit-details-marker{display:none}
+.internal-day-group>summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg)}
+.internal-day-group[open]>summary{margin-bottom:8px}
+.internal-day-group[open]>summary::after{transform:rotate(45deg)}
+.internal-day-group.is-cleanroom>summary{background:var(--color-internal-strong);color:var(--color-surface)}
 .internal-day-panel .internal-calendar-item{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;padding:8px 12px;font-size:16px;white-space:normal}
 .internal-day-panel .internal-calendar-item small{grid-column:1/-1;font-size:14px;color:var(--color-muted)}
 .internal-day-panel .internal-calendar-item.done small{color:inherit}
