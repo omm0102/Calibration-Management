@@ -35,7 +35,11 @@ function paperFormat(v,format){
  if(v===''||v==null)return '';
  const f=String(format||''),m=/^0(?:\.(0+))?(%?)$/.exec(f);
  if(!m)return String(Math.round(v*1e6)/1e6);
- const digits=(m[1]||'').length;return m[2]?(v*100).toFixed(digits)+'%':v.toFixed(digits);
+ const digits=(m[1]||'').length;if(!m[2])return v.toFixed(digits);
+ // Percent: one decimal when the whole part is non-zero (13.7%); otherwise down to the first non-zero digit (0.0009%).
+ const pct=v*100,abs=Math.abs(pct);
+ if(abs>=1||abs===0)return pct.toFixed(1)+'%';
+ return pct.toFixed(Math.min(12,-Math.floor(Math.log10(abs)))).replace(/(\.\d*?[1-9])0+$/,'$1')+'%';
 }
 function paperCell(section,row,ci){const col=section.columns[ci];return col.formula?paperFormat(paperCalc(col.formula,row),col.format):String(row[ci]??'')}
 
