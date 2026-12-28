@@ -1155,3 +1155,31 @@ body.app-shell .vendor-info-table:not(.calibration-reminders-table) :is(th,td):n
 body.app-shell .vendor-info-table:not(.calibration-reminders-table) th:nth-child(3) .registry-column-sort{margin-inline:auto;justify-content:center}
 .vendor-info-table:not(.calibration-reminders-table) th:nth-child(3) .registry-column-head{justify-content:center}
 .vendor-send-days:hover{text-decoration:none}
+/* 內校紙本報告 */
+.internal-paper-workspace .toolbar-actions{display:flex;gap:8px;margin-inline-start:auto}
+.internal-paper-workspace .toolbar .search{min-width:320px}
+.paper-editor-no{font-size:16px;font-weight:600}
+.paper-list-table{width:100%;background:var(--color-surface)}
+.paper-list-row{cursor:pointer}
+.paper-list-row:hover td{background:var(--color-soft)}
+.paper-empty{text-align:center;padding:40px 16px;color:var(--color-muted)}
+.paper-card{margin-bottom:16px;padding:20px 24px}
+.paper-card h3{margin:0 0 16px;font-size:16px}
+.paper-basic{grid-template-columns:repeat(4,minmax(0,1fr))}
+.paper-env{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:8px}
+.paper-grid{width:100%;table-layout:fixed}
+.paper-grid input,.paper-grid select{width:100%;box-sizing:border-box}
+.paper-grid .paper-no{width:56px;text-align:center}
+.paper-grid .paper-tools{width:64px;text-align:center}
+.paper-grid .paper-calc{text-align:center;color:var(--color-muted);font-variant-numeric:tabular-nums}
+.paper-col-meta th{vertical-align:top}
+.paper-col-meta th>*{display:block;margin-bottom:4px}
+.paper-letter{font-weight:600}
+.paper-icon-button{min-width:32px;padding:4px 8px}
+.paper-add{margin-top:8px}
+.paper-hint{margin:8px 0 0;color:var(--color-muted);font-size:13px}
+.paper-section{margin-top:20px}
+.paper-section-head{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.paper-section-head h4{margin:0;font-size:15px;font-weight:600}
+.paper-section-title{flex:1}
+.paper-preview{background:var(--color-surface);border:1px solid var(--color-border);padding:40px;max-width:820px;margin:0 auto}
