@@ -2452,6 +2452,7 @@ function settingsSections(){
  return [
   ['columns','清冊欄位',!window.Cloud||Cloud.canWrite('registry')],
   ['sizes','平面圖尺寸',canEditCleanroom()],
+  ['paperTemplates','內校報告模板',paperCanEdit()],
   ['users','使用者管理',canManageUsers()],
   ['equipment','設備管理',true],
   ['import','資料匯入管理',true]
@@ -2460,7 +2461,7 @@ function settingsSections(){
 function renderSettings(){
  const sections=settingsSections();
  if(!sections.some(([key])=>key===settingsSection))settingsSection=sections[0][0];
- ({columns:renderColumnSettings,sizes:renderCleanroomSizeSettings,users:renderUserManagement,equipment:renderEquipmentManagement,import:renderImport})[settingsSection]();
+ ({columns:renderColumnSettings,sizes:renderCleanroomSizeSettings,paperTemplates:renderPaperTemplateSettings,users:renderUserManagement,equipment:renderEquipmentManagement,import:renderImport})[settingsSection]();
  const content=$('content'),nodes=[...content.childNodes];
  const current=sections.find(([key])=>key===settingsSection)[1];
  content.innerHTML=`<div class="settings-layout"><nav class="settings-nav" aria-label="設定項目">${sections.map(([key,label])=>`<button type="button" data-settings-section="${key}" ${key===settingsSection?'class="active" aria-current="page"':''}>${label}</button>`).join('')}</nav><div id="settingsPanel" class="settings-panel"><h2 class="settings-title">${current}</h2></div></div>`;

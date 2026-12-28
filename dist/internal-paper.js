@@ -58,10 +58,15 @@ function paperFillerDefault(){try{return localStorage.getItem('internalPaperFill
 // ---------- page ----------
 function renderInternalPaperReport(){
  const v=paperView;
- if(v.mode==='edit'||v.mode==='template')return renderPaperEditor();
- if(v.mode==='view')return renderPaperView();
- if(v.mode==='templates')return renderPaperTemplates();
+ if(v.mode==='templates'||v.mode==='template')paperView={mode:'list',id:''};
+ if(paperView.mode==='edit')return renderPaperEditor();
+ if(paperView.mode==='view')return renderPaperView();
  renderPaperList();
+}
+// 設定 → 內校報告模板
+function renderPaperTemplateSettings(){
+ if(paperView.mode!=='template')paperView={mode:'templates',id:''};
+ paperView.mode==='template'?renderPaperEditor():renderPaperTemplates();
 }
 function paperGo(mode,id=''){
  if(paperDirty&&!confirm('尚未儲存的內容會遺失，確定離開？'))return;
@@ -72,7 +77,7 @@ function renderPaperList(){
  const list=paperReports().filter(r=>!needle||[r.no,r.equipmentId,r.name,r.filler,r.templateName].some(x=>String(x||'').toLocaleLowerCase().includes(needle)))
   .sort((a,b)=>String(b.no).localeCompare(String(a.no)));
  const edit=paperCanEdit();
- $('content').innerHTML=`<div class="internal-paper-workspace"><div class="toolbar"><input class="search" aria-label="搜尋內校紙本報告" placeholder="搜尋報告編號、設備編號或名稱" value="${esc(paperSearch)}" oninput="paperSearch=this.value;renderPaperListRows()">${edit?`<span class="toolbar-actions"><button onclick="paperGo('templates')">模板管理</button><button class="primary" onclick="newPaperReport()">＋ 新增報告</button></span>`:''}</div>
+ $('content').innerHTML=`<div class="internal-paper-workspace"><div class="toolbar"><input class="search" aria-label="搜尋內校紙本報告" placeholder="搜尋報告編號、設備編號或名稱" value="${esc(paperSearch)}" oninput="paperSearch=this.value;renderPaperListRows()">${edit?`<span class="toolbar-actions"><button class="primary" onclick="newPaperReport()">＋ 新增報告</button></span>`:''}</div>
  <div class="tablewrap"><table class="paper-list-table"><thead><tr><th>報告編號</th><th>設備編號／機台號</th><th>名稱</th><th>校驗日期</th><th>模板</th><th>填表人</th></tr></thead><tbody id="paperListBody">${paperListRows(list)}</tbody></table></div></div>`;
 }
 function paperListRows(list){
@@ -154,12 +159,21 @@ function savePaperReport(){
  paperDirty=false;paperDraft=null;paperView={mode:'view',id:d.id};save();toast('已儲存 '+d.no);
 }
 
-// ---------- view / print ----------
+// ---------- view / print / PDF ----------
+// The sheet is drawn once into a fixed A4 image (HTML rendered through an SVG foreignObject), so the
+// preview, the print-out, the PNG and the PDF are the same picture and cannot reflow.
+const PAPER_PAGE_W=794,PAPER_PAGE_H=1123,PAPER_SCALE=2;
+let paperLogoData=null,paperImageCache={key:'',url:'',canvas:null};
+function paperLogo(){
+ return paperLogoData||(paperLogoData=fetch('fittech-logo.png').then(r=>r.blob()).then(b=>new Promise(res=>{const f=new FileReader();f.onload=()=>res(f.result);f.readAsDataURL(b)})).catch(()=>''));
+}
 function renderPaperView(){
  const r=paperReports().find(r=>r.id===paperView.id);if(!r)return paperGo('list');
- const edit=paperCanEdit();
- $('content').innerHTML=`<div class="internal-paper-workspace"><div class="toolbar"><button onclick="paperGo('list')">‹ 返回列表</button><span class="toolbar-actions">${edit?`<button class="danger" onclick="deletePaperReport('${esc(r.id)}')">刪除</button><button onclick="editPaperReport('${esc(r.id)}')">編輯</button>`:''}<button class="primary" onclick="printPaperReport('${esc(r.id)}')">列印</button></span></div>
- <style>${PAPER_SHEET_CSS}</style><div class="paper-preview">${paperSheet(r)}</div></div>`;
+ const edit=paperCanEdit(),id=esc(r.id);
+ $('content').innerHTML=`<div class="internal-paper-workspace"><div class="toolbar"><button onclick="paperGo('list')">‹ 返回列表</button><span class="toolbar-actions">${edit?`<button class="danger" onclick="deletePaperReport('${id}')">刪除</button><button onclick="editPaperReport('${id}')">編輯</button>`:''}<button onclick="downloadPaperImage('${id}')">下載圖片</button><button onclick="downloadPaperPdf('${id}')">下載 PDF</button><button class="primary" onclick="printPaperReport('${id}')">列印</button></span></div>
+ <div class="paper-preview" id="paperPreview"><p class="paper-rendering">報告產生中…</p></div></div>`;
+ paperImage(r).then(({url})=>{const box=$('paperPreview');if(box&&paperView.id===r.id)box.innerHTML=`<img class="paper-image" src="${url}" alt="${esc(r.no)} 內校記錄表">`})
+  .catch(()=>{const box=$('paperPreview');if(box)box.innerHTML='<p class="paper-rendering">報告圖片產生失敗，請改用 Chrome 或 Edge 開啟。</p>'});
 }
 function deletePaperReport(id){
  if(!paperCanEdit())return toast('此帳號僅供檢視');
@@ -167,52 +181,113 @@ function deletePaperReport(id){
  db.internalPaperReports=paperReports().filter(x=>x.id!==id);paperView={mode:'list',id:''};save();
 }
 function paperDateText(date){return String(date||'').replace(/-/g,'/')}
-function paperSheet(r){
- const td=(v,cls='',span=1)=>`<td class="${cls}" ${span>1?`colspan="${span}"`:''}>${esc(v??'')}</td>`;
- return `<div class="paper-sheet"><div class="paper-company">${PAPER_COMPANY}</div><div class="paper-title">內校記錄表</div>
- <div class="paper-numbers"><span>報告編號：${esc(r.no)}</span><small>${PAPER_FORM_NO}</small></div>
- <table class="paper-table paper-info"><colgroup><col style="width:13.5%"><col style="width:34%"><col style="width:17.5%"><col style="width:35%"></colgroup>
-  <tr>${td('機台號','paper-label')}${td(r.equipmentId)}${td('名　　稱','paper-label')}${td(r.name,'paper-small')}</tr>
-  <tr>${td('廠牌/型號','paper-label')}${td(r.brandModel)}${td('序　　號','paper-label')}${td(r.serial,'paper-small')}</tr>
-  <tr>${td('校驗日期','paper-label')}${td(paperDateText(r.date))}${td('校驗依據','paper-label')}${td(r.basis,'paper-small')}</tr></table>
- <table class="paper-table paper-standards"><colgroup><col style="width:13.5%"><col style="width:17%"><col style="width:17%"><col style="width:30%"><col style="width:22.5%"></colgroup>
-  <tr><td colspan="5" class="paper-head">校驗使用標準件</td></tr>
-  <tr>${td('No.','paper-label')}${td('編　　號','paper-label')}${td('名稱','paper-label')}${td('廠牌/型號','paper-label')}${td('有效日期','paper-label')}</tr>
-  ${(r.standards.length?r.standards:[{}]).map((s,i)=>`<tr>${td(s.id?i+1:'')}${td(s.id)}${td(s.name)}${td(s.brandModel)}${td(paperDateText(s.due))}</tr>`).join('')}</table>
- <table class="paper-table paper-record-head"><tr><td class="paper-head">校驗記錄</td></tr></table>
- <div class="paper-record">${r.sections.map((s,si)=>`<div class="paper-record-title">${esc(s.title)}</div>${si===0&&(r.temperature||r.humidity)?`<div class="paper-env-line"><span>溫度：${esc(r.temperature)}${r.temperature?'°C':''}</span><span>溼度：${esc(r.humidity)}${r.humidity?'%':''}</span></div>`:''}
-  <table class="paper-table paper-data"><tr>${s.columns.map(c=>td(c.label,'paper-label paper-small')).join('')}</tr>${s.rows.map(row=>`<tr>${s.columns.map((c,ci)=>td(paperCell(s,row,ci))).join('')}</tr>`).join('')}</table>`).join('')}
-  ${!r.sections.length&&(r.temperature||r.humidity)?`<div class="paper-env-line"><span>溫度：${esc(r.temperature)}°C</span><span>溼度：${esc(r.humidity)}%</span></div>`:''}</div>
- <table class="paper-table paper-sign"><colgroup><col style="width:13.5%"><col style="width:34%"><col style="width:17.5%"><col style="width:35%"></colgroup><tr>${td('核准','paper-label')}${td('')}${td('填表人','paper-label')}${td(r.filler)}</tr></table></div>`;
+function paperSheet(r,logo){
+ const td=(v,cls='',span=1)=>`<td class="${cls}"${span>1?` colspan="${span}"`:''}>${esc(v??'')}</td>`;
+ return `<div class="sheet"><div class="brand">${logo?`<img class="logo" src="${logo}" alt=""/>`:''}<div class="company">${PAPER_COMPANY}</div><div class="title">內校記錄表</div></div>
+ <div class="numbers"><span>報告編號：${esc(r.no)}</span><small>${PAPER_FORM_NO}</small></div>
+ <table class="info"><colgroup><col style="width:13.5%"/><col style="width:34%"/><col style="width:17.5%"/><col style="width:35%"/></colgroup><tbody>
+  <tr>${td('機台號','label')}${td(r.equipmentId)}${td('名　　稱','label')}${td(r.name,'small')}</tr>
+  <tr>${td('廠牌/型號','label')}${td(r.brandModel)}${td('序　　號','label')}${td(r.serial,'small')}</tr>
+  <tr>${td('校驗日期','label')}${td(paperDateText(r.date))}${td('校驗依據','label')}${td(r.basis,'small')}</tr>
+  <tr><td colspan="4" class="head">校驗使用標準件</td></tr></tbody></table>
+ <table class="standards"><colgroup><col style="width:13.5%"/><col style="width:17%"/><col style="width:17%"/><col style="width:30%"/><col style="width:22.5%"/></colgroup><tbody>
+  <tr>${td('No.','label')}${td('編　　號','label')}${td('名稱','label')}${td('廠牌/型號','label')}${td('有效日期','label')}</tr>
+  ${(r.standards.length?r.standards:[{}]).map((s,i)=>`<tr>${td(s.id?i+1:'')}${td(s.id)}${td(s.name,'small')}${td(s.brandModel,'small')}${td(paperDateText(s.due))}</tr>`).join('')}
+  <tr><td colspan="5" class="head">校驗記錄</td></tr></tbody></table>
+ <div class="record">${r.sections.map((s,si)=>`<div class="record-title">${esc(s.title)}</div>${si===0&&(r.temperature||r.humidity)?`<div class="env"><span>溫度：${esc(r.temperature)}${r.temperature?'°C':''}</span><span>溼度：${esc(r.humidity)}${r.humidity?'%':''}</span></div>`:''}
+  <table class="data"><tbody><tr>${s.columns.map(c=>td(c.label,'label tiny')).join('')}</tr>${s.rows.map(row=>`<tr>${s.columns.map((c,ci)=>td(paperCell(s,row,ci))).join('')}</tr>`).join('')}</tbody></table>`).join('')}
+  ${!r.sections.length&&(r.temperature||r.humidity)?`<div class="env"><span>溫度：${esc(r.temperature)}°C</span><span>溼度：${esc(r.humidity)}%</span></div>`:''}</div>
+ <table class="sign"><colgroup><col style="width:13.5%"/><col style="width:34%"/><col style="width:17.5%"/><col style="width:35%"/></colgroup><tbody><tr>${td('核准','label')}${td('')}${td('填表人','label')}${td(r.filler,'big')}</tr></tbody></table></div>`;
 }
-const PAPER_SHEET_CSS=`.paper-sheet{font-family:"微軟正黑體","Microsoft JhengHei",sans-serif;color:#000;font-size:12pt;line-height:1.3}
-.paper-company,.paper-title{font-family:"標楷體","DFKai-SB","BiauKai",serif;font-weight:700;text-align:center}
-.paper-company{font-size:14pt;margin-bottom:4pt}.paper-title{font-size:16pt;margin-bottom:6pt}
-.paper-numbers{display:flex;justify-content:space-between;align-items:flex-end;font-size:14pt;margin-bottom:4pt}.paper-numbers small{font-size:8pt}
-.paper-table{width:100%;border-collapse:collapse;table-layout:fixed}.paper-table td{border:1px solid #000;padding:3pt 4pt;text-align:center;vertical-align:middle;overflow-wrap:anywhere}
-.paper-table+.paper-table{border-top:0}.paper-table+.paper-table tr:first-child td{border-top:0}
-.paper-info td{height:34pt;font-size:14pt}.paper-info td.paper-small{font-size:12pt}
-.paper-standards td{height:20pt;font-size:12pt}.paper-standards .paper-label{font-size:14pt}
-.paper-head{text-align:left!important;font-size:14pt;height:22pt}
-.paper-record{border:1px solid #000;border-top:0;padding:6pt 8pt 12pt}
-.paper-record-title{font-size:12pt;margin:6pt 0 3pt}.paper-env-line{display:flex;gap:24pt;font-size:10pt;margin:0 0 3pt}
-.paper-data td{height:20pt;font-size:12pt}.paper-data td.paper-small{font-size:10pt}
-.paper-sign{border-top:0}.paper-sign td{height:40pt;border-top:0}.paper-sign td:last-child{font-size:14pt}`;
-function printPaperReport(id){
+const PAPER_SHEET_CSS=`*{box-sizing:border-box}
+.page{width:${PAPER_PAGE_W}px;padding:44px 30px 40px;background:#fff;color:#000;font-family:"微軟正黑體","Microsoft JhengHei","Noto Sans CJK TC","PingFang TC",sans-serif;font-size:16px;line-height:1.3}
+.brand{position:relative;text-align:center;min-height:62px;padding-top:2px}
+.logo{position:absolute;left:4px;top:0;height:62px}
+.company,.title{font-family:"標楷體","DFKai-SB","BiauKai","Noto Serif CJK TC",serif;font-weight:700}
+.company{font-size:19px;margin-bottom:4px}.title{font-size:22px}
+.numbers{display:flex;justify-content:space-between;align-items:flex-end;font-size:18px;margin:8px 0 4px}.numbers small{font-size:11px}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+td{border:1.5px solid #000;padding:4px 5px;text-align:center;vertical-align:middle;overflow-wrap:anywhere;word-break:break-word}
+table+table,.record+table{margin-top:-1.5px}
+.info td{height:44px;font-size:18px}.info td.small{font-size:16px}
+.standards td{height:30px;font-size:15px}.standards td.label{font-size:17px;height:36px}.standards td.small{font-size:14px}
+td.head{text-align:left;font-size:17px;height:34px;padding-left:12px}
+.record{border:1.5px solid #000;border-top:0;padding:4px 12px 16px}
+.record-title{font-size:16px;margin:10px 0 4px}.env{display:flex;gap:32px;font-size:13px;margin:0 0 4px}
+.data td{height:32px;font-size:15px}.data td.tiny{font-size:12px;height:36px}
+.sign td{height:58px;font-size:16px}.sign td.big{font-size:18px}`;
+// Lay the sheet out in a clean frame to measure it, then rasterise it.
+async function paperImage(r){
+ const key=JSON.stringify(r);
+ if(paperImageCache.key===key)return paperImageCache;
+ const logo=await paperLogo();
+ const frame=document.createElement('iframe');frame.style.cssText='position:fixed;left:-10000px;top:0;width:'+PAPER_PAGE_W+'px;height:'+PAPER_PAGE_H+'px;border:0';
+ document.body.append(frame);
+ try{
+  const doc=frame.contentDocument;doc.open();doc.write(`<!DOCTYPE html><html><head><style>body{margin:0}${PAPER_SHEET_CSS}</style></head><body><div class="page">${paperSheet(r,logo)}</div></body></html>`);doc.close();
+  await new Promise(res=>setTimeout(res,30));
+  if(doc.fonts?.ready)await doc.fonts.ready;
+  const page=doc.querySelector('.page'),height=Math.max(PAPER_PAGE_H,Math.ceil(page.scrollHeight));
+  const markup=new XMLSerializer().serializeToString(page);
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${PAPER_PAGE_W}" height="${height}"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml"><style>${PAPER_SHEET_CSS.replace(/</g,'&lt;')}</style>${markup}</div></foreignObject></svg>`;
+  const img=new Image();img.decoding='sync';
+  await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
+  const canvas=document.createElement('canvas');canvas.width=PAPER_PAGE_W*PAPER_SCALE;canvas.height=height*PAPER_SCALE;
+  const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.scale(PAPER_SCALE,PAPER_SCALE);ctx.drawImage(img,0,0);
+  const blob=await new Promise((res,rej)=>canvas.toBlob(b=>b?res(b):rej(new Error('toBlob')),'image/png'));
+  if(paperImageCache.url)URL.revokeObjectURL(paperImageCache.url);
+  paperImageCache={key,url:URL.createObjectURL(blob),canvas,blob};
+  return paperImageCache;
+ }finally{frame.remove()}
+}
+function paperFileName(r,ext){return (r.no+'_'+(r.equipmentId||'')).replace(/[\\/:*?"<>|]+/g,'-')+'.'+ext}
+function paperDownload(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+async function downloadPaperImage(id){const r=paperReports().find(r=>r.id===id);if(!r)return;try{paperDownload((await paperImage(r)).blob,paperFileName(r,'png'))}catch{toast('圖片產生失敗')}}
+// A4 PDF with one JPEG per page, written by hand so no library is needed.
+async function paperPdfBlob(canvas){
+ const pageW=595.28,pageH=841.89,slicePx=Math.round(canvas.width*pageH/pageW),pages=[];
+ for(let y=0;y<canvas.height;y+=slicePx){
+  const h=Math.min(slicePx,canvas.height-y),c=document.createElement('canvas');c.width=canvas.width;c.height=h;
+  const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,h);ctx.drawImage(canvas,0,y,c.width,h,0,0,c.width,h);
+  const jpeg=new Uint8Array(await (await new Promise(res=>c.toBlob(res,'image/jpeg',0.92))).arrayBuffer());
+  pages.push({jpeg,w:c.width,h,ptH:h*pageW/canvas.width});
+ }
+ const enc=new TextEncoder(),parts=[],offsets=[];let size=0;
+ const push=chunk=>{const bytes=typeof chunk==='string'?enc.encode(chunk):chunk;parts.push(bytes);size+=bytes.length};
+ const obj=(n,body)=>{offsets[n]=size;push(`${n} 0 obj\n`);body();push('\nendobj\n')};
+ push('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'.replace(/[^\x00-\x7f]/g,'-'));
+ const count=pages.length,kids=pages.map((p,i)=>`${3+i*3} 0 R`).join(' ');
+ obj(1,()=>push('<</Type/Catalog/Pages 2 0 R>>'));
+ obj(2,()=>push(`<</Type/Pages/Kids[${kids}]/Count ${count}>>`));
+ pages.forEach((p,i)=>{
+  const page=3+i*3,content=page+1,image=page+2,draw=`q ${pageW} 0 0 ${p.ptH.toFixed(2)} 0 ${(pageH-p.ptH).toFixed(2)} cm /Im0 Do Q`;
+  obj(page,()=>push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${pageW} ${pageH}]/Resources<</XObject<</Im0 ${image} 0 R>>>>/Contents ${content} 0 R>>`));
+  obj(content,()=>push(`<</Length ${draw.length}>>\nstream\n${draw}\nendstream`));
+  obj(image,()=>{push(`<</Type/XObject/Subtype/Image/Width ${p.w}/Height ${p.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${p.jpeg.length}>>\nstream\n`);push(p.jpeg);push('\nendstream')});
+ });
+ const total=3+count*3,xref=size;
+ push(`xref\n0 ${total}\n0000000000 65535 f \n`+Array.from({length:total-1},(_,i)=>String(offsets[i+1]).padStart(10,'0')+' 00000 n \n').join(''));
+ push(`trailer\n<</Size ${total}/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF`);
+ return new Blob(parts,{type:'application/pdf'});
+}
+async function downloadPaperPdf(id){const r=paperReports().find(r=>r.id===id);if(!r)return;try{paperDownload(await paperPdfBlob((await paperImage(r)).canvas),paperFileName(r,'pdf'))}catch{toast('PDF 產生失敗')}}
+async function printPaperReport(id){
  const r=paperReports().find(r=>r.id===id);if(!r)return;
+ let url;try{url=(await paperImage(r)).url}catch{return toast('報告圖片產生失敗')}
  document.getElementById('paperPrintFrame')?.remove();
  const frame=document.createElement('iframe');frame.id='paperPrintFrame';frame.setAttribute('aria-hidden','true');
  frame.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
  document.body.append(frame);
  const doc=frame.contentDocument;
- doc.open();doc.write(`<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><title>${esc(r.no)}</title><style>@page{size:A4;margin:19mm 6mm 19mm 6mm}body{margin:0}${PAPER_SHEET_CSS}</style></head><body>${paperSheet(r)}</body></html>`);doc.close();
- setTimeout(()=>{frame.contentWindow.focus();frame.contentWindow.print()},100);
+ doc.open();doc.write(`<!DOCTYPE html><html><head><title>${esc(r.no)}</title><style>@page{size:A4;margin:0}html,body{margin:0}img{display:block;width:210mm}</style></head><body><img src="${url}"></body></html>`);doc.close();
+ const img=doc.querySelector('img');const go=()=>{frame.contentWindow.focus();frame.contentWindow.print()};
+ if(img.complete)setTimeout(go,50);else img.onload=()=>setTimeout(go,50);
 }
 
 // ---------- templates ----------
 function renderPaperTemplates(){
  const tpls=paperTemplates(),used=id=>paperReports().filter(r=>r.templateId===id).length;
- $('content').innerHTML=`<div class="internal-paper-workspace"><div class="toolbar"><button onclick="paperGo('list')">‹ 返回列表</button><span class="toolbar-actions"><button class="primary" onclick="newPaperTemplate()">＋ 新增模板</button></span></div>
+ $('content').innerHTML=`<div class="internal-paper-workspace"><div class="toolbar"><span class="toolbar-actions"><button class="primary" onclick="newPaperTemplate()">＋ 新增模板</button></span></div>
  <div class="tablewrap"><table class="paper-list-table"><thead><tr><th>模板名稱</th><th>校驗依據</th><th>表格數</th><th>標準件數</th><th>已使用</th></tr></thead><tbody>${tpls.map(t=>`<tr class="paper-list-row" tabindex="0" onclick="editPaperTemplate('${esc(t.id)}')" onkeydown="if(event.key==='Enter')editPaperTemplate('${esc(t.id)}')"><td>${esc(t.name)}</td><td>${esc(t.basis)}</td><td>${t.sections.length}</td><td>${t.standards.length}</td><td>${used(t.id)} 份</td></tr>`).join('')||'<tr><td colspan="5" class="paper-empty">尚無模板</td></tr>'}</tbody></table></div></div>`;
 }
 function newPaperTemplate(){paperDraft={id:'',name:'',basis:'',standards:[],sections:[{title:'',columns:[{label:''},{label:''},{label:''}],rows:[['','','']]}]};paperDirty=false;paperView={mode:'template',id:''};render()}

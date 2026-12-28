@@ -1183,3 +1183,7 @@ body.app-shell .vendor-info-table:not(.calibration-reminders-table) th:nth-child
 .paper-section-head h4{margin:0;font-size:15px;font-weight:600}
 .paper-section-title{flex:1}
 .paper-preview{background:var(--color-surface);border:1px solid var(--color-border);padding:40px;max-width:820px;margin:0 auto}
+
+.paper-preview:has(.paper-image){padding:0;max-width:900px;border:1px solid var(--color-border);box-shadow:0 2px 12px rgba(0,0,0,.06)}
+.paper-image{display:block;width:100%;height:auto}
+.paper-rendering{text-align:center;color:var(--color-muted);padding:80px 0}
