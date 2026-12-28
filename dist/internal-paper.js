@@ -200,7 +200,7 @@ function paperSheet(r,logo){
  <table class="sign"><colgroup><col style="width:13.5%"/><col style="width:34%"/><col style="width:17.5%"/><col style="width:35%"/></colgroup><tbody><tr>${td('核准','label')}${td('')}${td('填表人','label')}${td(r.filler,'big')}</tr></tbody></table></div>`;
 }
 const PAPER_SHEET_CSS=`*{box-sizing:border-box}
-.page{width:${PAPER_PAGE_W}px;padding:44px 30px 40px;background:#fff;color:#000;font-family:"微軟正黑體","Microsoft JhengHei","Noto Sans CJK TC","PingFang TC",sans-serif;font-size:16px;line-height:1.3}
+.page{width:${PAPER_PAGE_W}px;min-height:${PAPER_PAGE_H}px;display:flex;flex-direction:column;padding:44px 30px 40px;background:#fff;color:#000;font-family:"微軟正黑體","Microsoft JhengHei","Noto Sans CJK TC","PingFang TC",sans-serif;font-size:16px;line-height:1.3}
 .brand{text-align:center}
 .company{display:flex;align-items:center;justify-content:center;gap:10px}
 .logo{height:40px}
@@ -213,7 +213,7 @@ table+table,.record+table{margin-top:-1.5px}
 .info td{height:44px;font-size:18px}.info td.small{font-size:16px}
 .standards td{height:30px;font-size:15px}.standards td.label{font-size:17px;height:36px}.standards td.small{font-size:14px}
 td.head{text-align:left;font-size:17px;height:34px;padding-left:12px}
-.record{border:1.5px solid #000;border-top:0;padding:4px 12px 16px}
+.sheet{flex:1;display:flex;flex-direction:column}.record{flex:1;border:1.5px solid #000;border-top:0;padding:4px 12px 16px}
 .record-title{font-size:16px;margin:10px 0 4px}.env{display:flex;gap:32px;font-size:13px;margin:0 0 4px}
 .data td{height:32px;font-size:15px}.data td.tiny{font-size:12px;height:36px}
 .sign td{height:58px;font-size:16px}.sign td.big{font-size:18px}`;
