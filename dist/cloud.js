@@ -5,7 +5,7 @@ window.Cloud=(()=>{
  const DAILY='calibration-cloud-daily-v1:';
  const SESSION='calibration-cloud-session-v1',CACHE='calibration-cloud-cache-v1:',PREFS='calibration-cloud-preferences-v1:';
  const localSettingKeys=['monthFilterMemory','registryFilters','registrySearches','internalProgressFilters','internalSortKey','internalSortDir','registryColumnsV3','registryTab','registryVendorCycleAdded'];
- const features={registry:'設備管理清冊',report:'設備管理月報',external:'外校進度',vendors:'外校廠商資訊',internal:'內校排程'};
+ const features={registry:'設備管理清冊',report:'設備管理月報',external:'外校進度',vendors:'外校廠商資訊',reminders:'設備校驗通知',internal:'內校排程',internalPaper:'內校紙本報告',cleanroom:'無塵室平面圖'};
  let permissions=[];
  const canWrite=(feature)=>role==='admin'||(role==='editor'&&(feature?permissions.includes(feature):permissions.length>0));
  let displayName='';

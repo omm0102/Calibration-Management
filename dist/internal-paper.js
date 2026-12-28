@@ -14,7 +14,7 @@ function paperSeedTemplates(){
  ]}];
 }
 function paperTemplates(){return db.settings.internalPaperTemplates||(db.settings.internalPaperTemplates=paperSeedTemplates())}
-function paperCanEdit(){return !window.Cloud||Cloud.canWrite('internal')}
+function paperCanEdit(){return !window.Cloud||Cloud.canWrite('internalPaper')}
 const paperClone=value=>JSON.parse(JSON.stringify(value));
 
 // Formulas use column letters (A = first column of the table) with + - * / and brackets, e.g. (D-C)/C.

@@ -567,7 +567,7 @@ const cleanroomAreaTypes=[['none','無'],['dust','落塵監控'],['grounding','�
 let selectedCleanroomAreaType='none',cleanroomTool='equipment';
 const legacyCleanroomStructureTypes=new Set(['column','elevator']);
 let selectedCleanroomPlan=0,selectedCleanroomItemType='machine',cleanroomDraft=null;
-function canEditCleanroom(){return !window.Cloud||Cloud.isAdmin()}
+function canEditCleanroom(){return !window.Cloud||Cloud.canWrite('cleanroom')}
 function validCleanroomSize(size){
  return !!size&&[size.width,size.height].every(value=>Number.isInteger(value)&&value>=1&&value<=50);
 }
@@ -2181,7 +2181,7 @@ function renderVendorInfo(){
 const reminderStatuses={missing:'設備已移除',inactive:'設備不適用',done:'校驗完成',scheduled:'尚未到提醒月份',active:'提醒中',overdue:'已逾期'};
 const calibrationReminders=()=>db.settings.calibrationReminders||[];
 const isExternalCalibration=row=>['外校','遊校'].includes(row.type);
-const canManageCalibrationReminders=()=>!window.Cloud||Cloud.isAdmin();
+const canManageCalibrationReminders=()=>!window.Cloud||Cloud.canWrite('reminders');
 function calibrationReminderStatus(reminder,row,day){
  if(!row)return 'missing';
  if(!isExternalCalibration(row)||inactiveEquipment(row))return 'inactive';
