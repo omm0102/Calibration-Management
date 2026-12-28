@@ -1,6 +1,6 @@
 // 內校紙本報告: records filled from templates, printed in the layout of the paper 內校記錄表.
 const PAPER_COMPANY='惠特科技股份有限公司',PAPER_FORM_NO='QM-26-01';
-const PAPER_FORMATS=[['','一般'],['0.000','小數三位'],['0.000%','百分比（小數三位）']];
+const PAPER_FORMATS=[['0','整數'],['0.0','小數點後一位'],['0.00','小數點後兩位'],['0.000','小數點後三位'],['0.0%','百分比']],PAPER_DEFAULT_FORMAT='0.0';
 let paperView={mode:'list',id:''},paperDraft=null,paperDirty=false,paperSearch='';
 
 function paperUid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
@@ -33,9 +33,9 @@ function paperCalc(formula,row){
 }
 function paperFormat(v,format){
  if(v===''||v==null)return '';
- if(format==='0.000%')return (v*100).toFixed(3)+'%';
- if(format==='0.000')return v.toFixed(3);
- return String(Math.round(v*1e6)/1e6);
+ const f=String(format||''),m=/^0(?:\.(0+))?(%?)$/.exec(f);
+ if(!m)return String(Math.round(v*1e6)/1e6);
+ const digits=(m[1]||'').length;return m[2]?(v*100).toFixed(digits)+'%':v.toFixed(digits);
 }
 function paperCell(section,row,ci){const col=section.columns[ci];return col.formula?paperFormat(paperCalc(col.formula,row),col.format):String(row[ci]??'')}
 
@@ -129,21 +129,21 @@ function paperSectionEditor(s,si,tpl){
 function paperEditColumn(si,ci){
  const s=paperDraft.sections[si],c=s.columns[ci],letter=i=>String.fromCharCode(65+i);
  modal('欄位設定',`<label class="field">欄位名稱<input id="paperColLabel" value="${esc(c.label)}"></label>
- <label class="paper-check"><input type="checkbox" id="paperColCalc" ${c.formula?'checked':''} onchange="document.getElementById('paperColCalcBox').hidden=!this.checked"> 這一欄自動計算</label>
+ <label class="paper-check"><input type="checkbox" id="paperColCalc" ${c.formula?'checked':''} onchange="document.getElementById('paperColCalcBox').hidden=!this.checked"> 自動計算</label>
  <div id="paperColCalcBox" ${c.formula?'':'hidden'}>
-  <label class="field">計算方式<input id="paperColFormula" placeholder="例如 (D-C)/C" value="${esc(c.formula||'')}"></label>
-  <div class="paper-col-picks"><span>點欄位加入：</span>${s.columns.map((col,i)=>i===ci?'':`<button type="button" onclick="paperInsertFormula('${letter(i)}')"><b>${letter(i)}</b> ${esc(col.label)||'未命名'}</button>`).join('')}${['+','-','*','/','(',')'].map(op=>`<button type="button" class="paper-op" onclick="paperInsertFormula('${op}')">${op==='*'?'×':op==='/'?'÷':op}</button>`).join('')}</div>
-  <label class="field">顯示格式<select id="paperColFormat">${PAPER_FORMATS.map(([k,l])=>`<option value="${k}" ${String(c.format||'')===k?'selected':''}>${l}</option>`).join('')}</select></label>
+  <label class="field">計算方式<input id="paperColFormula" placeholder="用欄位字母計算，例如 (D-C)/C" value="${esc(c.formula||'')}"></label>
+  <label class="field">數字格式<select id="paperColFormat">${PAPER_FORMATS.map(([k,l])=>`<option value="${k}" ${paperFormatChoice(c.format)===k?'selected':''}>${l}</option>`).join('')}</select></label>
  </div>
- ${s.columns.length>1?`<button type="button" class="danger paper-col-delete" onclick="closeModal();paperRemoveColumn(${si},${ci})">刪除這一欄</button>`:''}`,()=>{
+`,()=>{
   const calc=$('paperColCalc').checked,formula=$('paperColFormula').value.toUpperCase().replace(/\s+/g,'').replace(/×/g,'*').replace(/÷/g,'/');
   if(calc&&(!formula||paperCalc(formula,Array.from({length:10},(_,i)=>String(i*7+3)))===''))return toast('計算方式無法計算，請確認欄位字母與符號');
   c.label=$('paperColLabel').value.trim();
   if(calc){c.formula=formula;c.format=$('paperColFormat').value}else{delete c.formula;delete c.format}
   paperTouch();closeModal();renderPaperEditor();
  });
+ if(s.columns.length>1)$('modalSave').closest('.modal-actions').insertAdjacentHTML('afterbegin',`<button type="button" class="danger paper-col-delete" onclick="closeModal();paperRemoveColumn(${si},${ci})">刪除</button>`);
 }
-function paperInsertFormula(text){const input=$('paperColFormula'),at=input.selectionStart??input.value.length;input.value=input.value.slice(0,at)+text+input.value.slice(input.selectionEnd??at);input.focus();input.selectionStart=input.selectionEnd=at+text.length}
+function paperFormatChoice(format){const f=String(format||'');return PAPER_FORMATS.some(([k])=>k===f)?f:f.endsWith('%')?'0.0%':PAPER_DEFAULT_FORMAT}
 function paperTouch(){paperDirty=true}
 function paperSet(key,value){paperDraft[key]=value;paperTouch()}
 function paperStandard(i,key,value){paperDraft.standards[i][key]=value;paperTouch()}
