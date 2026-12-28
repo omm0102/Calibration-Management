@@ -252,10 +252,10 @@ body:has(.registry-workspace) #content{flex:1;min-height:0}
 
 #calibrationUsersTable .calibration-user-actions{width:1%}
 #calibrationUsersTable .registry-actions{display:grid;grid-template-columns:repeat(2,40px);justify-content:end}
-.calibration-permissions{display:grid;gap:8px}
-.calibration-permissions fieldset{display:flex;gap:16px;min-width:0;margin:0;padding:8px 12px;border:1px solid var(--color-border)}
-.calibration-permissions legend{padding:0 4px}
-.calibration-permissions label{display:flex;align-items:center;gap:8px;margin:0}
+
+
+
+
 
 .calibration-login-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 
@@ -323,3 +323,19 @@ body:has(.internal-calendar-workspace) .internal-calendar-workspace .internal-ca
 body:has(.internal-calendar-workspace) .internal-calendar-workspace .is-pressing{background-image:linear-gradient(var(--press-fill),var(--press-fill))!important;background-repeat:no-repeat!important;background-size:0% 100%;filter:none}
 body:has(.internal-calendar-workspace) .internal-calendar-workspace .internal-calendar-ghost{transition:none!important;filter:none}
 body:has(.internal-calendar-workspace) .internal-calendar-workspace .internal-day-group>summary::after{transition:transform var(--motion-enter) var(--motion-ease)!important}
+
+.calibration-permissions{border:1px solid var(--color-border);margin-top:4px}
+.calibration-permissions .permission-head{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--color-border);background:var(--color-soft);font-weight:600}
+.calibration-permissions .permission-bulk{display:flex;gap:8px}
+.calibration-permissions .permission-bulk button{padding:4px 10px;font-size:13px;font-weight:400}
+.calibration-permissions .permission-group+.permission-group{border-top:1px solid var(--color-border)}
+.calibration-permissions h4{margin:0;padding:10px 16px 2px;font-size:12px;font-weight:400;color:var(--color-muted);letter-spacing:.5px}
+.calibration-permissions .permission-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:6px 16px}
+.calibration-permissions .permission-group .permission-row:last-child{padding-bottom:12px}
+.calibration-permissions .permission-switch{display:inline-flex;border:1px solid var(--color-border);background:var(--color-surface)}
+.calibration-permissions .permission-switch label{margin:0;cursor:pointer}
+.calibration-permissions .permission-switch input{position:absolute;opacity:0;pointer-events:none}
+.calibration-permissions .permission-switch label>span{display:block;min-width:56px;padding:5px 12px;text-align:center;font-size:14px;color:var(--color-muted)}
+.calibration-permissions .permission-switch label+label>span{border-left:1px solid var(--color-border)}
+.calibration-permissions .permission-switch input:checked+span{background:var(--color-primary);color:var(--color-surface)}
+.calibration-permissions .permission-switch input:focus-visible+span{outline:2px solid var(--color-primary);outline-offset:2px}
