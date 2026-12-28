@@ -1613,7 +1613,7 @@ function extraColumnLabel(key){return String.fromCodePoint(...key.slice(6).split
 const REGISTRY_PREFERRED_COLUMNS=[
  ['id','設備編號'],['name','設備名稱'],['asset','資產編號'],
  ...['廠牌','型號','序號'].map(h=>[extraColumnKey(h),h]),
- ['type','校驗方式'],[extraColumnKey('允收標準'),'允收標準'],['vendor','實驗室及廠商'],['vendorCycleDays','廠商校驗時間'],['unit','保管單位'],['owner','保管人'],['due','有效日期'],
+ ['type','校驗方式'],[extraColumnKey('允收標準'),'允收標準'],['vendor','實驗室及廠商'],['vendorCycleDays','預計外送天數'],['unit','保管單位'],['owner','保管人'],['due','有效日期'],
  [extraColumnKey('校驗週期'),'校驗週期'],['instrumentStatus','儀器狀態'],
  ...['使用量測範圍','使用最小公差','儀器精度'].map(h=>[extraColumnKey(h),h])
 ];
@@ -1629,7 +1629,9 @@ function registryColumns(){
 }
 function registryDefaultKeys(type=tab){return type==='內校'?['id','name','asset','unit','owner','due',extraColumnKey('校驗週期'),'instrumentStatus']:REGISTRY_PREFERRED_COLUMNS.slice(0,15).map(c=>c[0])}
 function columnVisible(key,type=tab){return (db.settings.registryColumnsV3?.[type]||registryDefaultKeys(type)).includes(key)}
-function equipmentValue(r,key){if(key==='vendorCycleDays'){const vendor=(db.externalVendors||[]).find(v=>v.id===r.vendorInfoId)||(db.externalVendors||[]).find(v=>v.name.trim().toLocaleLowerCase()===String(r.vendor||'').trim().toLocaleLowerCase());const days=vendor?vendorCycleStats(vendor).days:null;return days==null?'':days+' 天'}return key.startsWith('extra:')?r.extra?.[extraColumnLabel(key)]??'':key==='instrumentStatus'?instrumentStatus(r):r[key]}
+function equipmentVendor(r){return (db.externalVendors||[]).find(v=>v.id===r.vendorInfoId)||(db.externalVendors||[]).find(v=>v.name.trim().toLocaleLowerCase()===String(r.vendor||'').trim().toLocaleLowerCase())}
+function equipmentVendorCycleText(r){const vendor=equipmentVendor(r),days=vendor?vendorCycleStats(vendor).days:null;return days==null?'':days+' 天'}
+function equipmentValue(r,key){if(key==='vendorCycleDays'){const vendor=equipmentVendor(r),days=vendor?vendorSendStats(vendor).days:null;return days==null?'':days+' 天'}return key.startsWith('extra:')?r.extra?.[extraColumnLabel(key)]??'':key==='instrumentStatus'?instrumentStatus(r):r[key]}
 function inactiveEquipment(r){return ['停用','報廢'].includes(instrumentStatus(r))}
 function equipmentMonthSelect(scope){return `<select class="registry-month" aria-label="${esc(scope)}年月" onchange="month=this.value;render()">${months().map(m=>`<option ${m===month?'selected':''}>${m}</option>`).join('')}</select>`}
 function registrySearch(scope,action=''){return `<div class="registry-lookup">${equipmentMonthSelect(scope)}<div class="registry-search"><input class="search" name="search" aria-label="搜尋${esc(scope)}" placeholder="搜尋" value="${esc(query)}"></div>${action}</div>`}
@@ -2198,7 +2200,7 @@ function calibrationReminderRows(){
  const canEdit=canManageCalibrationReminders(),needle=reminderSearch.trim().toLocaleLowerCase();
  const entries=calibrationReminderEntries().sort((a,b)=>a.reminder.month.localeCompare(b.reminder.month));
  const tableRows=entries.map(({reminder,row,status})=>{
-  const fields=[row?.id??reminder.equipmentId,row?.name??reminder.equipmentName,row?.vendor,row?equipmentValue(row,'vendorCycleDays'):'',row?.due,formatNoticeMonth(reminder.month),reminderStatuses[status],reminder.notes];
+  const fields=[row?.id??reminder.equipmentId,row?.name??reminder.equipmentName,row?.vendor,row?equipmentVendorCycleText(row):'',row?.due,formatNoticeMonth(reminder.month),reminderStatuses[status],reminder.notes];
   if(!fields.some(value=>String(value??'').toLocaleLowerCase().includes(needle)))return '';
   return `<tr>${fields.map(value=>`<td>${esc(value)||'—'}</td>`).join('')}${canEdit?`<td><div class="registry-actions">
    <button class="registry-edit" aria-label="編輯通知 ${esc(fields[0])}" title="編輯" data-reminder-id="${esc(reminder.id)}" onclick="editCalibrationReminder(this.dataset.reminderId)">${registryActionIcons.edit}</button>
