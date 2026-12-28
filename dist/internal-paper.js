@@ -6,7 +6,7 @@ let paperView={mode:'list',id:''},paperDraft=null,paperDirty=false,paperSearch='
 function paperUid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function paperReports(){return db.internalPaperReports||(db.internalPaperReports=[])}
 function paperSeedTemplates(){
- return [{id:'tpl-spectrum',name:'光譜儀',basis:'QM-OP-27',standards:['L-11-005','E-21-001','E-21-002','E-21-003'],sections:[
+ return [{id:'tpl-spectrum',name:'光譜儀',basis:'QM-OP-27',sections:[
   {title:'1.雷射二極體監控:',columns:[{label:'類別／項次'},{label:'波長(nm)'},{label:'第一次量測值(nm)'},{label:'本次測試值(nm)'},{label:'波長偏移率(%)',formula:'(D-C)/C',format:'0.000%'},{label:'dBm'}],
    rows:[['E-21-001','1310','1309.2','','',''],['E-21-002','1550','1549.44','','',''],['E-21-003','1270','1268.12','','','']]},
   {title:'2.光譜儀',columns:[{label:'波長(nm)'},{label:'第一次量測值(nm)'},{label:'本次測試值(nm)'},{label:'誤差值(nm)',formula:'C-B',format:'0.000'},{label:'dBm'},{label:'判定'}],
@@ -93,7 +93,7 @@ function newPaperReport(){
  modal('新增內校紙本報告',`<label class="field">報告模板<select id="paperTemplatePick">${tpls.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}<option value="">空白（不使用模板）</option></select></label>`,()=>{
   const t=tpls.find(t=>t.id===$('paperTemplatePick').value);closeModal();
   paperDraft={id:'',no:'',templateId:t?.id||'',templateName:t?.name||'',equipmentId:'',name:'',brandModel:'',serial:'',date:today(),basis:t?.basis||'',
-   standards:(t?.standards||[]).map(paperStandardFromRegistry),temperature:'',humidity:'',filler:paperFillerDefault(),
+   standards:[],temperature:'',humidity:'',filler:paperFillerDefault(),
    sections:paperClone(t?.sections||[{title:'',columns:[{label:'項目'},{label:'標準值'},{label:'量測值'},{label:'判定'}],rows:[['','','','']]}])};
   paperDirty=false;paperView={mode:'edit',id:''};render();
  },'開始填寫');
@@ -105,24 +105,45 @@ function renderPaperEditor(){
  const tpl=paperView.mode==='template',d=paperDraft;if(!d)return paperGo(tpl?'templates':'list');
  const field=(key,label,type='text',extra='')=>`<label class="field">${label}<input type="${type}" value="${esc(d[key]??'')}" oninput="paperSet('${key}',this.value)" ${extra}></label>`;
  const ids=[...new Set(db.rows.map(r=>r.id).filter(Boolean))].sort();
- $('content').innerHTML=`<div class="internal-paper-workspace paper-editor"><div class="toolbar"><button onclick="paperGo('${tpl?'templates':d.id?'view':'list'}','${tpl?'':esc(d.id)}')">‹ 返回</button><strong class="paper-editor-no">${tpl?'編輯模板':esc(d.no||'報告編號：儲存後自動產生')}</strong><span class="toolbar-actions">${tpl&&d.id?'<button class="danger" onclick="deletePaperTemplate()">刪除模板</button>':''}<button class="primary" onclick="${tpl?'savePaperTemplate()':'savePaperReport()'}">儲存</button></span></div>
+ $('content').innerHTML=`<div class="internal-paper-workspace paper-editor"><div class="toolbar"><button onclick="paperGo('${tpl?'templates':d.id?'view':'list'}','${tpl?'':esc(d.id)}')">‹ 返回</button><strong class="paper-editor-no">${tpl?'':esc(d.no||'報告編號：儲存後自動產生')}</strong><span class="toolbar-actions">${tpl&&d.id?'<button class="danger" onclick="deletePaperTemplate()">刪除模板</button>':''}<button class="primary" onclick="${tpl?'savePaperTemplate()':'savePaperReport()'}">儲存</button></span></div>
  <section class="panel paper-card"><h3>${tpl?'模板資料':'基本資料'}</h3><div class="formgrid paper-basic">${tpl?field('name','模板名稱')+field('basis','預設校驗依據'):
   field('equipmentId','設備編號／機台號')+field('name','名稱')+field('brandModel','廠牌／型號')+field('serial','序號')+field('date','校驗日期','date')+field('basis','校驗依據')+field('filler','填表人')}</div></section>
- <section class="panel paper-card"><h3>校驗使用標準件</h3><datalist id="paperIds">${ids.map(id=>`<option value="${esc(id)}">`).join('')}</datalist>
+ ${tpl?'':` <section class="panel paper-card"><h3>校驗使用標準件</h3><datalist id="paperIds">${ids.map(id=>`<option value="${esc(id)}">`).join('')}</datalist>
   <div class="tablewrap"><table class="paper-grid"><thead><tr><th class="paper-no">No.</th><th>編號</th>${tpl?'':'<th>名稱</th><th>廠牌／型號</th><th>有效日期</th>'}<th class="paper-tools"></th></tr></thead><tbody>${(tpl?d.standards.map(id=>({id})):d.standards).map((s,i)=>`<tr><td class="paper-no">${i+1}</td><td><input list="paperIds" aria-label="標準件 ${i+1} 編號" value="${esc(s.id)}" onchange="paperStandardId(${i},this.value)"></td>${tpl?'':`<td><input aria-label="標準件 ${i+1} 名稱" value="${esc(s.name)}" oninput="paperStandard(${i},'name',this.value)"></td><td><input aria-label="標準件 ${i+1} 廠牌型號" value="${esc(s.brandModel)}" oninput="paperStandard(${i},'brandModel',this.value)"></td><td><input type="date" aria-label="標準件 ${i+1} 有效日期" value="${esc(s.due)}" oninput="paperStandard(${i},'due',this.value)"></td>`}<td class="paper-tools"><button class="paper-icon-button" aria-label="刪除標準件 ${i+1}" onclick="paperRemoveStandard(${i})">✕</button></td></tr>`).join('')}</tbody></table></div>
-  <button class="paper-add" onclick="paperAddStandard()">＋ 新增標準件</button>${tpl?'<p class="paper-hint">名稱、廠牌／型號、有效日期會在填寫報告時從設備清冊帶入。</p>':''}</section>
+  <button class="paper-add" onclick="paperAddStandard()">＋ 新增標準件</button>${tpl?'<p class="paper-hint">名稱、廠牌／型號、有效日期會在填寫報告時從設備清冊帶入。</p>':''}</section>`}
  <section class="panel paper-card"><h3>校驗紀錄</h3>${tpl?'':`<div class="formgrid paper-env">${field('temperature','溫度（°C）')}${field('humidity','濕度（%）')}</div>`}
   ${d.sections.map((s,si)=>paperSectionEditor(s,si,tpl)).join('')}
   ${tpl?'<button class="paper-add" onclick="paperAddSection()">＋ 新增表格</button>':''}</section></div>`;
 }
 function paperSectionEditor(s,si,tpl){
- const letters=s.columns.map((c,ci)=>String.fromCharCode(65+ci));
- return `<div class="paper-section" data-section="${si}"><div class="paper-section-head">${tpl?`<input class="paper-section-title" aria-label="表格標題" placeholder="表格標題，例如 1.雷射二極體監控:" value="${esc(s.title)}" oninput="paperSection(${si},'title',this.value)"><button class="danger" onclick="paperRemoveSection(${si})">刪除表格</button>`:`<h4>${esc(s.title)||'　'}</h4>`}</div>
- <div class="tablewrap"><table class="paper-grid"><thead>${tpl?`<tr class="paper-col-meta">${s.columns.map((c,ci)=>`<th><span class="paper-letter">${letters[ci]}</span><select aria-label="${letters[ci]} 欄格式" onchange="paperColumn(${si},${ci},'format',this.value)">${PAPER_FORMATS.map(([k,l])=>`<option value="${k}" ${String(c.format||'')===k?'selected':''}>${l}</option>`).join('')}</select><input aria-label="${letters[ci]} 欄公式" placeholder="公式，如 (D-C)/C" value="${esc(c.formula||'')}" onchange="paperColumn(${si},${ci},'formula',this.value.toUpperCase());renderPaperEditor()"><button class="paper-icon-button" aria-label="刪除 ${letters[ci]} 欄" onclick="paperRemoveColumn(${si},${ci})">✕</button></th>`).join('')}<th class="paper-tools"><button class="paper-icon-button" aria-label="新增欄位" onclick="paperAddColumn(${si})">＋</button></th></tr>`:''}
-  <tr>${s.columns.map((c,ci)=>tpl?`<th><input aria-label="${letters[ci]} 欄名稱" placeholder="欄位名稱" value="${esc(c.label)}" oninput="paperColumn(${si},${ci},'label',this.value)"></th>`:`<th>${esc(c.label)}</th>`).join('')}<th class="paper-tools"></th></tr></thead>
-  <tbody>${s.rows.map((row,ri)=>`<tr>${s.columns.map((c,ci)=>c.formula?`<td class="paper-calc" data-calc="${si}-${ri}-${ci}">${esc(paperCell(s,row,ci))||'—'}</td>`:`<td><input aria-label="${esc(s.title)} 第 ${ri+1} 列 ${esc(c.label)}" value="${esc(row[ci]??'')}" oninput="paperRowCell(${si},${ri},${ci},this.value)"></td>`).join('')}<td class="paper-tools"><button class="paper-icon-button" aria-label="刪除第 ${ri+1} 列" onclick="paperRemoveRow(${si},${ri})">✕</button></td></tr>`).join('')}</tbody></table></div>
-  <button class="paper-add" onclick="paperAddRow(${si})">＋ 新增一列</button></div>`;
+ const head=tpl?`<input class="paper-section-title" aria-label="表格標題" placeholder="表格標題，例如 1.雷射二極體監控:" value="${esc(s.title)}" oninput="paperSection(${si},'title',this.value)"><button class="danger" onclick="paperRemoveSection(${si})">刪除表格</button>`:`<h4>${esc(s.title)||'　'}</h4>`;
+ const th=(c,ci)=>tpl?`<th><button type="button" class="paper-col-button" aria-label="設定欄位 ${esc(c.label||'未命名')}" onclick="paperEditColumn(${si},${ci})"><span>${esc(c.label)||'未命名欄位'}</span>${c.formula?'<small>自動計算</small>':''}</button></th>`:`<th>${esc(c.label)}</th>`;
+ const cell=(row,ri,c,ci)=>c.formula?`<td class="paper-calc" data-calc="${si}-${ri}-${ci}">${tpl?'自動計算':esc(paperCell(s,row,ci))||'—'}</td>`
+  :`<td><input aria-label="${esc(s.title)} 第 ${ri+1} 列 ${esc(c.label)}" ${tpl?'placeholder="預設值"':''} value="${esc(row[ci]??'')}" oninput="paperRowCell(${si},${ri},${ci},this.value)"></td>`;
+ return `<div class="paper-section" data-section="${si}"><div class="paper-section-head">${head}</div>
+ <div class="tablewrap"><table class="paper-grid"><thead><tr>${s.columns.map(th).join('')}<th class="paper-tools"></th></tr></thead>
+  <tbody>${s.rows.map((row,ri)=>`<tr>${s.columns.map((c,ci)=>cell(row,ri,c,ci)).join('')}<td class="paper-tools"><button class="paper-icon-button" aria-label="刪除第 ${ri+1} 列" onclick="paperRemoveRow(${si},${ri})">✕</button></td></tr>`).join('')}</tbody></table></div>
+  <div class="paper-section-actions"><button class="paper-add" onclick="paperAddRow(${si})">＋ 新增一列</button>${tpl?`<button class="paper-add" onclick="paperAddColumn(${si})">＋ 新增欄位</button>`:''}</div></div>`;
 }
+// One column's settings in a small dialog: name, and optionally an automatic calculation.
+function paperEditColumn(si,ci){
+ const s=paperDraft.sections[si],c=s.columns[ci],letter=i=>String.fromCharCode(65+i);
+ modal('欄位設定',`<label class="field">欄位名稱<input id="paperColLabel" value="${esc(c.label)}"></label>
+ <label class="paper-check"><input type="checkbox" id="paperColCalc" ${c.formula?'checked':''} onchange="document.getElementById('paperColCalcBox').hidden=!this.checked"> 這一欄自動計算</label>
+ <div id="paperColCalcBox" ${c.formula?'':'hidden'}>
+  <label class="field">計算方式<input id="paperColFormula" placeholder="例如 (D-C)/C" value="${esc(c.formula||'')}"></label>
+  <div class="paper-col-picks"><span>點欄位加入：</span>${s.columns.map((col,i)=>i===ci?'':`<button type="button" onclick="paperInsertFormula('${letter(i)}')"><b>${letter(i)}</b> ${esc(col.label)||'未命名'}</button>`).join('')}${['+','-','*','/','(',')'].map(op=>`<button type="button" class="paper-op" onclick="paperInsertFormula('${op}')">${op==='*'?'×':op==='/'?'÷':op}</button>`).join('')}</div>
+  <label class="field">顯示格式<select id="paperColFormat">${PAPER_FORMATS.map(([k,l])=>`<option value="${k}" ${String(c.format||'')===k?'selected':''}>${l}</option>`).join('')}</select></label>
+ </div>
+ ${s.columns.length>1?`<button type="button" class="danger paper-col-delete" onclick="closeModal();paperRemoveColumn(${si},${ci})">刪除這一欄</button>`:''}`,()=>{
+  const calc=$('paperColCalc').checked,formula=$('paperColFormula').value.toUpperCase().replace(/\s+/g,'').replace(/×/g,'*').replace(/÷/g,'/');
+  if(calc&&(!formula||paperCalc(formula,Array.from({length:10},(_,i)=>String(i*7+3)))===''))return toast('計算方式無法計算，請確認欄位字母與符號');
+  c.label=$('paperColLabel').value.trim();
+  if(calc){c.formula=formula;c.format=$('paperColFormat').value}else{delete c.formula;delete c.format}
+  paperTouch();closeModal();renderPaperEditor();
+ });
+}
+function paperInsertFormula(text){const input=$('paperColFormula'),at=input.selectionStart??input.value.length;input.value=input.value.slice(0,at)+text+input.value.slice(input.selectionEnd??at);input.focus();input.selectionStart=input.selectionEnd=at+text.length}
 function paperTouch(){paperDirty=true}
 function paperSet(key,value){paperDraft[key]=value;paperTouch()}
 function paperStandard(i,key,value){paperDraft.standards[i][key]=value;paperTouch()}
@@ -289,9 +310,9 @@ async function printPaperReport(id){
 function renderPaperTemplates(){
  const tpls=paperTemplates(),used=id=>paperReports().filter(r=>r.templateId===id).length;
  $('content').innerHTML=`<div class="internal-paper-workspace"><div class="toolbar"><span class="toolbar-actions"><button class="primary" onclick="newPaperTemplate()">＋ 新增模板</button></span></div>
- <div class="tablewrap"><table class="paper-list-table"><thead><tr><th>模板名稱</th><th>校驗依據</th><th>表格數</th><th>標準件數</th><th>已使用</th></tr></thead><tbody>${tpls.map(t=>`<tr class="paper-list-row" tabindex="0" onclick="editPaperTemplate('${esc(t.id)}')" onkeydown="if(event.key==='Enter')editPaperTemplate('${esc(t.id)}')"><td>${esc(t.name)}</td><td>${esc(t.basis)}</td><td>${t.sections.length}</td><td>${t.standards.length}</td><td>${used(t.id)} 份</td></tr>`).join('')||'<tr><td colspan="5" class="paper-empty">尚無模板</td></tr>'}</tbody></table></div></div>`;
+ <div class="tablewrap"><table class="paper-list-table"><thead><tr><th>模板名稱</th><th>校驗依據</th><th>表格數</th><th>已使用</th></tr></thead><tbody>${tpls.map(t=>`<tr class="paper-list-row" tabindex="0" onclick="editPaperTemplate('${esc(t.id)}')" onkeydown="if(event.key==='Enter')editPaperTemplate('${esc(t.id)}')"><td>${esc(t.name)}</td><td>${esc(t.basis)}</td><td>${t.sections.length}</td><td>${used(t.id)} 份</td></tr>`).join('')||'<tr><td colspan="4" class="paper-empty">尚無模板</td></tr>'}</tbody></table></div></div>`;
 }
-function newPaperTemplate(){paperDraft={id:'',name:'',basis:'',standards:[],sections:[{title:'',columns:[{label:''},{label:''},{label:''}],rows:[['','','']]}]};paperDirty=false;paperView={mode:'template',id:''};render()}
+function newPaperTemplate(){paperDraft={id:'',name:'',basis:'',sections:[{title:'',columns:[{label:''},{label:''},{label:''}],rows:[['','','']]}]};paperDirty=false;paperView={mode:'template',id:''};render()}
 function editPaperTemplate(id){const t=paperTemplates().find(t=>t.id===id);if(!t)return;paperDraft=paperClone(t);paperDirty=false;paperView={mode:'template',id};render()}
 function savePaperTemplate(){
  if(!paperCanEdit())return toast('此帳號僅供檢視');
@@ -300,7 +321,7 @@ function savePaperTemplate(){
  const tpls=paperTemplates();if(tpls.some(t=>t.id!==d.id&&t.name===d.name))return toast('已有同名模板');
  const badFormula=d.sections.flatMap(s=>s.columns).find(c=>c.formula&&paperCalc(c.formula,Array.from({length:10},(_,i)=>String(i*7+3)))==='');
  if(badFormula)return toast('公式無法計算：'+badFormula.formula);
- d.standards=d.standards.map(s=>String(s).trim()).filter(Boolean);
+ delete d.standards;
  if(!d.id){d.id='tpl-'+paperUid();tpls.push(d)}else{const i=tpls.findIndex(t=>t.id===d.id);tpls[i]=d}
  paperDirty=false;paperDraft=null;paperView={mode:'templates',id:''};save();toast('模板已儲存');
 }

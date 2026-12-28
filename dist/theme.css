@@ -1172,9 +1172,6 @@ body.app-shell .vendor-info-table:not(.calibration-reminders-table) th:nth-child
 .paper-grid .paper-no{width:56px;text-align:center}
 .paper-grid .paper-tools{width:64px;text-align:center}
 .paper-grid .paper-calc{text-align:center;color:var(--color-muted);font-variant-numeric:tabular-nums}
-.paper-col-meta th{vertical-align:top}
-.paper-col-meta th>*{display:block;margin-bottom:4px}
-.paper-letter{font-weight:600}
 .paper-icon-button{min-width:32px;padding:4px 8px}
 .paper-add{margin-top:8px}
 .paper-hint{margin:8px 0 0;color:var(--color-muted);font-size:13px}
@@ -1187,3 +1184,13 @@ body.app-shell .vendor-info-table:not(.calibration-reminders-table) th:nth-child
 .paper-preview:has(.paper-image){padding:0;max-width:900px;border:1px solid var(--color-border);box-shadow:0 2px 12px rgba(0,0,0,.06)}
 .paper-image{display:block;width:100%;height:auto}
 .paper-rendering{text-align:center;color:var(--color-muted);padding:80px 0}
+
+.paper-col-button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:6px 8px;border:1px dashed var(--color-border);background:var(--color-surface);text-align:left;font-weight:600;cursor:pointer}
+.paper-col-button small{font-weight:400;font-size:12px;color:var(--color-internal-strong)}
+.paper-col-button:hover{border-style:solid}
+.paper-section-actions{display:flex;gap:8px}
+.paper-check{display:flex;align-items:center;gap:8px;margin:12px 0}
+.paper-col-picks{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-4px 0 12px;font-size:13px}
+.paper-col-picks button{padding:3px 8px;font-size:13px}
+.paper-col-picks .paper-op{min-width:30px}
+.paper-col-delete{margin-top:8px}
