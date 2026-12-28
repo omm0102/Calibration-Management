@@ -41,7 +41,21 @@ function paperFormat(v,format){
  if(abs>=1||abs===0)return pct.toFixed(1)+'%';
  return pct.toFixed(Math.min(12,-Math.floor(Math.log10(abs)))).replace(/(\.\d*?[1-9])0+$/,'$1')+'%';
 }
-function paperCell(section,row,ci){const col=section.columns[ci];return col.formula?paperFormat(paperCalc(col.formula,row),col.format):String(row[ci]??'')}
+const PAPER_JUDGE_OPS=['>','<','=','<=','>='];
+// The value a cell stands for: a calculated column in the unit it is shown in (percent ×100), otherwise the typed number.
+function paperValue(section,row,ci){
+ const col=section.columns[ci];if(!col)return NaN;
+ if(col.formula){const v=paperCalc(col.formula,row);return v===''?NaN:String(col.format||'').endsWith('%')?v*100:v}
+ return parseFloat(row[ci]);
+}
+function paperJudge(section,row,judge){
+ const ci=String(judge.col||'').charCodeAt(0)-65,v=paperValue(section,row,ci),t=parseFloat(judge.value);
+ if(!Number.isFinite(v)||!Number.isFinite(t))return '';
+ const e=1e-9,ok={'>':v>t+e,'<':v<t-e,'=':Math.abs(v-t)<=e,'<=':v<=t+e,'>=':v>=t-e}[judge.op];
+ return ok===undefined?'':ok?'PASS':'FAIL';
+}
+function paperAuto(col){return !!(col.formula||col.judge)}
+function paperCell(section,row,ci){const col=section.columns[ci];return col.judge?paperJudge(section,row,col.judge):col.formula?paperFormat(paperCalc(col.formula,row),col.format):String(row[ci]??'')}
 
 function paperRegistryRow(id){
  const key=String(id||'').trim().toLocaleLowerCase();if(!key)return null;
@@ -122,7 +136,7 @@ function renderPaperEditor(){
 function paperSectionEditor(s,si,tpl){
  const head=tpl?`<input class="paper-section-title" aria-label="表格標題" placeholder="表格標題，例如 1.雷射二極體監控:" value="${esc(s.title)}" oninput="paperSection(${si},'title',this.value)"><button class="danger" onclick="paperRemoveSection(${si})">刪除表格</button>`:`<h4>${esc(s.title)||'　'}</h4>`;
  const th=(c,ci)=>tpl?`<th><button type="button" class="paper-col-button" aria-label="設定欄位 ${esc(c.label||'未命名')}" onclick="paperEditColumn(${si},${ci})"><span><b class="paper-col-letter">${String.fromCharCode(65+ci)}</b>${esc(c.label)||'未命名欄位'}</span></button></th>`:`<th>${esc(c.label)}</th>`;
- const cell=(row,ri,c,ci)=>c.formula?`<td><input class="paper-calc-box" readonly tabindex="-1" aria-label="${esc(c.label)} 自動計算" data-calc="${si}-${ri}-${ci}" value="${tpl?'自動計算':esc(paperCell(s,row,ci))||'自動計算'}"></td>`
+ const cell=(row,ri,c,ci)=>paperAuto(c)?`<td><input class="paper-calc-box" readonly tabindex="-1" aria-label="${esc(c.label)} ${c.judge?'判定':'自動計算'}" data-calc="${si}-${ri}-${ci}" data-empty="${c.judge?'判定':'自動計算'}" value="${tpl?(c.judge?'判定':'自動計算'):esc(paperCell(s,row,ci))||(c.judge?'判定':'自動計算')}"></td>`
   :`<td><input aria-label="${esc(s.title)} 第 ${ri+1} 列 ${esc(c.label)}" ${tpl?'placeholder="預設值"':''} value="${esc(row[ci]??'')}" oninput="paperRowCell(${si},${ri},${ci},this.value)"></td>`;
  return `<div class="paper-section" data-section="${si}"><div class="paper-section-head">${head}</div>
  <div class="tablewrap"><table class="paper-grid"><thead><tr>${s.columns.map(th).join('')}<th class="paper-tools"></th></tr></thead>
@@ -132,20 +146,34 @@ function paperSectionEditor(s,si,tpl){
 // One column's settings in a small dialog: name, and optionally an automatic calculation.
 function paperEditColumn(si,ci){
  const s=paperDraft.sections[si],c=s.columns[ci],letter=i=>String.fromCharCode(65+i);
+ const type=c.judge?'judge':c.formula?'calc':'normal',j=c.judge||{};
+ const others=s.columns.map((col,i)=>i===ci?'':`<option value="${letter(i)}" ${j.col===letter(i)?'selected':''}>${letter(i)} ${esc(col.label)||'未命名'}</option>`).join('');
  modal('欄位設定',`<label class="field">欄位名稱<input id="paperColLabel" value="${esc(c.label)}"></label>
- <label class="paper-check"><input type="checkbox" id="paperColCalc" ${c.formula?'checked':''} onchange="document.getElementById('paperColCalcBox').hidden=!this.checked"> 自動計算</label>
- <div id="paperColCalcBox" ${c.formula?'':'hidden'}>
+ <div class="paper-type-switch" role="radiogroup" aria-label="欄位類型">${[['normal','一般'],['calc','自動計算'],['judge','判定']].map(([k,l])=>`<button type="button" role="radio" data-type="${k}" aria-checked="${type===k}" onclick="paperColumnType('${k}')">${l}</button>`).join('')}</div>
+ <div class="paper-type-box" data-box="calc" ${type==='calc'?'':'hidden'}>
   <label class="field">計算方式<input id="paperColFormula" placeholder="用欄位字母計算，例如 (D-C)/C" value="${esc(c.formula||'')}"></label>
   <label class="field">數字格式<select id="paperColFormat">${PAPER_FORMATS.map(([k,l])=>`<option value="${k}" ${paperFormatChoice(c.format)===k?'selected':''}>${l}</option>`).join('')}</select></label>
  </div>
-`,()=>{
-  const calc=$('paperColCalc').checked,formula=$('paperColFormula').value.toUpperCase().replace(/\s+/g,'').replace(/×/g,'*').replace(/÷/g,'/');
-  if(calc&&(!formula||paperCalc(formula,Array.from({length:10},(_,i)=>String(i*7+3)))===''))return toast('計算方式無法計算，請確認欄位字母與符號');
+ <div class="paper-type-box" data-box="judge" ${type==='judge'?'':'hidden'}>
+  <div class="paper-judge-row"><label class="field">判定欄位<select id="paperJudgeCol">${others}</select></label><label class="field">條件<select id="paperJudgeOp">${PAPER_JUDGE_OPS.map(op=>`<option ${j.op===op?'selected':''}>${op}</option>`).join('')}</select></label><label class="field">數值<input id="paperJudgeValue" inputmode="decimal" value="${esc(j.value??'')}"></label></div>
+  <p class="paper-hint">符合條件顯示 PASS，不符合顯示 FAIL。</p>
+ </div>`,()=>{
+  const chosen=document.querySelector('.paper-type-switch [aria-checked="true"]').dataset.type;
+  const formula=$('paperColFormula').value.toUpperCase().replace(/\s+/g,'').replace(/×/g,'*').replace(/÷/g,'/');
+  if(chosen==='calc'&&(!formula||paperCalc(formula,Array.from({length:10},(_,i)=>String(i*7+3)))===''))return toast('計算方式無法計算，請確認欄位字母與符號');
+  const judge={col:$('paperJudgeCol').value,op:$('paperJudgeOp').value,value:$('paperJudgeValue').value.trim()};
+  if(chosen==='judge'&&(!judge.col||!Number.isFinite(parseFloat(judge.value))))return toast('請選擇判定欄位並填寫數值');
   c.label=$('paperColLabel').value.trim();
-  if(calc){c.formula=formula;c.format=$('paperColFormat').value}else{delete c.formula;delete c.format}
+  delete c.formula;delete c.format;delete c.judge;
+  if(chosen==='calc'){c.formula=formula;c.format=$('paperColFormat').value}
+  if(chosen==='judge')c.judge=judge;
   paperTouch();closeModal();renderPaperEditor();
  });
  if(s.columns.length>1)$('modalSave').closest('.modal-actions').insertAdjacentHTML('afterbegin',`<button type="button" class="danger paper-col-delete" onclick="closeModal();paperRemoveColumn(${si},${ci})">刪除</button>`);
+}
+function paperColumnType(type){
+ document.querySelectorAll('.paper-type-switch [data-type]').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.type===type)));
+ document.querySelectorAll('.paper-type-box').forEach(box=>box.hidden=box.dataset.box!==type);
 }
 function paperFormatChoice(format){const f=String(format||'');return PAPER_FORMATS.some(([k])=>k===f)?f:f.endsWith('%')?'0.0%':PAPER_DEFAULT_FORMAT}
 function paperTouch(){paperDirty=true}
@@ -162,7 +190,7 @@ function paperSection(si,key,value){paperDraft.sections[si][key]=value;paperTouc
 function paperColumn(si,ci,key,value){paperDraft.sections[si].columns[ci][key]=value;paperTouch()}
 function paperRowCell(si,ri,ci,value){
  const s=paperDraft.sections[si];s.rows[ri][ci]=value;paperTouch();
- s.columns.forEach((c,cj)=>{if(c.formula){const el=document.querySelector(`[data-calc="${si}-${ri}-${cj}"]`);if(el)el.value=paperCell(s,s.rows[ri],cj)||'自動計算'}});
+ s.columns.forEach((c,cj)=>{if(paperAuto(c)){const el=document.querySelector(`[data-calc="${si}-${ri}-${cj}"]`);if(el)el.value=paperCell(s,s.rows[ri],cj)||el.dataset.empty}});
 }
 function paperAddRow(si){const s=paperDraft.sections[si];s.rows.push(s.columns.map(()=>''));paperTouch();renderPaperEditor()}
 function paperRemoveRow(si,ri){paperDraft.sections[si].rows.splice(ri,1);paperTouch();renderPaperEditor()}
