@@ -1785,6 +1785,7 @@ function vendorCalibrationHistory(v){
   return{key:r.key,id:r.id,name:r.name,days,month:end.slice(0,7),start,dateType,receipt:externalReceiptDate(r),date:end};
  }).filter(Boolean).sort((a,b)=>b.date.localeCompare(a.date)||String(a.id).localeCompare(String(b.id),'zh-Hant',{numeric:true}));
 }
+function vendorSendStats(v){const days=vendorEquipmentRows(v).filter(r=>r.type==='外校'&&r.returnDate).map(r=>{const start=[r.shippedDate,r.receiptDate,r.date].filter(Boolean).sort()[0];return start?Math.round((new Date(r.returnDate)-new Date(start))/864e5):null}).filter(d=>d!==null&&d>=0);return{count:days.length,days:days.length?Math.round(days.reduce((s,d)=>s+d,0)/days.length*10)/10:null}}
 function vendorCycleStats(v){const entries=vendorCalibrationHistory(v).filter(e=>e.days!==null);return{count:entries.length,days:entries.length?Math.round(entries.reduce((sum,e)=>sum+e.days,0)/entries.length*10)/10:v.cycleDays??null}}
 
 function externalModeLabel(mode){return mode==='收件'?'取件':mode}
@@ -2127,15 +2128,16 @@ function schedule(key,i){let r=db.rows.find(x=>x.key===key);modal('設定日期'
  }if(!d&&!confirm('清除日期及後續進度？'))return;if(r.date!==d){r.date=d;r.p[i]=!!d;r.p[stages(r).length-1]=false;r.completed='';if(!d)for(let j=i;j<stages(r).length;j++)r.p[j]=false}closeModal();save()})}
 function vendors(){return [...new Set(rows().filter(r=>r.type!=='內校').map(r=>r.vendor||'未指定廠商'))]}
 let vendorSearch='',vendorSortKey='frequency',vendorSortDir=-1;
-const vendorInfoFields=[['name','廠商名稱'],['cycleDays','校驗週期'],['contact','聯絡人'],['contactMethod','聯絡方式'],['email','E-mail'],['notes','備註']];
+const vendorInfoFields=[['name','廠商名稱'],['cycleDays','校驗週期'],['sendDays','預計送出天數'],['contact','聯絡人'],['contactMethod','聯絡方式'],['email','E-mail'],['notes','備註']];
 function vendorContacts(v){
  if(Array.isArray(v.contacts)&&v.contacts.length)return v.contacts.map((c,i)=>({name:String(c.name||''),method:String(c.method||''),email:String(c.email===undefined&&i===0?v.email||'':c.email||'')})).filter(c=>c.name||c.method||c.email);
  return v.contact||v.contactMethod||v.email?[{name:v.contact||'',method:v.contactMethod||'',email:v.email||''}]:[];
 }
-function vendorInfoValue(v,key){if(['contact','contactMethod','email'].includes(key))return vendorContacts(v).map(c=>key==='contact'?c.name:key==='email'?c.email:c.method).join('\n');return key==='cycleDays'?vendorCycleStats(v).days??'':v[key]??''}
+function vendorInfoValue(v,key){if(['contact','contactMethod','email'].includes(key))return vendorContacts(v).map(c=>key==='contact'?c.name:key==='email'?c.email:c.method).join('\n');return key==='cycleDays'?vendorCycleStats(v).days??'':key==='sendDays'?vendorSendStats(v).days??'':v[key]??''}
 function vendorInfoCell(v,key){
  if(key==='name')return `<strong class="vendor-name-main">${esc(v.name)}</strong>${v.vendorNote?`<span class="vendor-name-note">${esc(v.vendorNote)}</span>`:''}`;
  if(key==='cycleDays'){const stats=vendorCycleStats(v);return `<button class="vendor-cycle-history" aria-label="查看 ${esc(v.name)} 校驗週期紀錄" title="${stats.count?'依 '+stats.count+' 台設備平均計算':'查看校驗週期紀錄'}" onclick="showVendorCycleHistory('${esc(v.id)}')"><span>${stats.days==null?'—':esc(stats.days)}</span><span>${stats.days==null?'':'天'}</span></button>`}
+ if(key==='sendDays'){const stats=vendorSendStats(v);return `<span class="vendor-cycle-history vendor-send-days" title="${stats.count?'依 '+stats.count+' 台設備的寄出／取件日期到設備收回日期平均計算':'尚無設備收回日期'}"><span>${stats.days==null?'—':esc(stats.days)}</span><span>${stats.days==null?'':'天'}</span></span>`}
  if(['contact','contactMethod','email'].includes(key)){const contacts=vendorContacts(v);return contacts.length?contacts.map((c,i)=>`<div class="vendor-contact-line">${contacts.length>1?`<small>${i+1}.</small> `:''}${esc(key==='contact'?c.name:key==='email'?c.email:c.method)||'—'}</div>`).join(''):'—'}
  return esc(v[key])||'—';
 }
@@ -2157,6 +2159,7 @@ function vendorInfoList(search=vendorSearch){
  const needle=search.trim().toLocaleLowerCase();
  return (db.externalVendors||[]).filter(v=>!needle||[...vendorInfoFields,['vendorNote','廠商備註']].some(([key])=>String(vendorInfoValue(v,key)).toLocaleLowerCase().includes(needle))).sort((a,b)=>{
   if(vendorSortKey==='frequency')return (vendorCalibrationItemCount(a)-vendorCalibrationItemCount(b))*vendorSortDir||String(a.name).localeCompare(String(b.name),'zh-Hant',{numeric:true});
+  if(vendorSortKey==='sendDays'){const left=vendorSendStats(a).days??Infinity,right=vendorSendStats(b).days??Infinity;return (left-right||String(a.name).localeCompare(String(b.name),'zh-Hant'))*vendorSortDir}
   if(vendorSortKey==='cycleDays'){const left=vendorCycleStats(a).days==null?Infinity:Number(vendorCycleStats(a).days),right=vendorCycleStats(b).days==null?Infinity:Number(vendorCycleStats(b).days);return (left-right||String(a.name).localeCompare(String(b.name),'zh-Hant'))*vendorSortDir}
   return String(vendorInfoValue(a,vendorSortKey)).localeCompare(String(vendorInfoValue(b,vendorSortKey)),'zh-Hant',{numeric:true})*vendorSortDir;
  });

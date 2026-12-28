@@ -1148,3 +1148,10 @@ body.app-shell .progress-date-controls button:has(.tour-date-range),body.app-she
 .external-equipment-table .progress-return-cell{text-align:center}
 .external-equipment-table .progress-all-row td{background:var(--color-soft);border-bottom:2px solid var(--color-border)}
 .external-equipment-table .progress-all-label{font-weight:600;letter-spacing:1px}
+
+.vendor-info-table:not(.calibration-reminders-table){min-width:1200px}
+.vendor-info-table:not(.calibration-reminders-table) th:nth-child(1){width:19%}.vendor-info-table:not(.calibration-reminders-table) th:nth-child(2){width:10%}.vendor-info-table:not(.calibration-reminders-table) th:nth-child(3){width:10%}.vendor-info-table:not(.calibration-reminders-table) th:nth-child(4){width:11%}.vendor-info-table:not(.calibration-reminders-table) th:nth-child(5){width:16%}.vendor-info-table:not(.calibration-reminders-table) th:nth-child(6){width:16%}.vendor-info-table:not(.calibration-reminders-table) th:nth-child(7){width:18%}.vendor-info-table:not(.calibration-reminders-table) th:nth-child(8){width:110px}
+body.app-shell .vendor-info-table:not(.calibration-reminders-table) :is(th,td):nth-child(3){text-align:center}
+body.app-shell .vendor-info-table:not(.calibration-reminders-table) th:nth-child(3) .registry-column-sort{margin-inline:auto;justify-content:center}
+.vendor-info-table:not(.calibration-reminders-table) th:nth-child(3) .registry-column-head{justify-content:center}
+.vendor-send-days:hover{text-decoration:none}
