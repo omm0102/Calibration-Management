@@ -1194,3 +1194,5 @@ body.app-shell .vendor-info-table:not(.calibration-reminders-table) th:nth-child
 
 .paper-grid .paper-calc-box{pointer-events:none;user-select:none;cursor:default;caret-color:transparent;text-align:center;color:var(--color-muted)}
 .paper-grid .paper-icon-button{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0}
+
+.paper-col-letter{display:inline-block;min-width:1.4em;margin-right:6px;padding:0 4px;border:1px solid var(--color-border);background:var(--color-soft);font-weight:600;text-align:center;color:var(--color-muted)}
