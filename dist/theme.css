@@ -1194,3 +1194,6 @@ body.app-shell .vendor-info-table:not(.calibration-reminders-table) th:nth-child
 .paper-col-picks button{padding:3px 8px;font-size:13px}
 .paper-col-picks .paper-op{min-width:30px}
 .paper-col-delete{margin-top:8px}
+
+.paper-grid .paper-calc-box{pointer-events:none;user-select:none;cursor:default;caret-color:transparent;text-align:center;color:var(--color-muted)}
+.paper-grid .paper-icon-button{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0}

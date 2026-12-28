@@ -109,7 +109,7 @@ function renderPaperEditor(){
  <section class="panel paper-card"><h3>${tpl?'模板資料':'基本資料'}</h3><div class="formgrid paper-basic">${tpl?field('name','模板名稱')+field('basis','預設校驗依據'):
   field('equipmentId','設備編號／機台號')+field('name','名稱')+field('brandModel','廠牌／型號')+field('serial','序號')+field('date','校驗日期','date')+field('basis','校驗依據')+field('filler','填表人')}</div></section>
  ${tpl?'':` <section class="panel paper-card"><h3>校驗使用標準件</h3><datalist id="paperIds">${ids.map(id=>`<option value="${esc(id)}">`).join('')}</datalist>
-  <div class="tablewrap"><table class="paper-grid"><thead><tr><th class="paper-no">No.</th><th>編號</th>${tpl?'':'<th>名稱</th><th>廠牌／型號</th><th>有效日期</th>'}<th class="paper-tools"></th></tr></thead><tbody>${(tpl?d.standards.map(id=>({id})):d.standards).map((s,i)=>`<tr><td class="paper-no">${i+1}</td><td><input list="paperIds" aria-label="標準件 ${i+1} 編號" value="${esc(s.id)}" onchange="paperStandardId(${i},this.value)"></td>${tpl?'':`<td><input aria-label="標準件 ${i+1} 名稱" value="${esc(s.name)}" oninput="paperStandard(${i},'name',this.value)"></td><td><input aria-label="標準件 ${i+1} 廠牌型號" value="${esc(s.brandModel)}" oninput="paperStandard(${i},'brandModel',this.value)"></td><td><input type="date" aria-label="標準件 ${i+1} 有效日期" value="${esc(s.due)}" oninput="paperStandard(${i},'due',this.value)"></td>`}<td class="paper-tools"><button class="paper-icon-button" aria-label="刪除標準件 ${i+1}" onclick="paperRemoveStandard(${i})">✕</button></td></tr>`).join('')}</tbody></table></div>
+  <div class="tablewrap"><table class="paper-grid"><thead><tr><th class="paper-no">No.</th><th>編號</th>${tpl?'':'<th>名稱</th><th>廠牌／型號</th><th>有效日期</th>'}<th class="paper-tools"></th></tr></thead><tbody>${(tpl?d.standards.map(id=>({id})):d.standards).map((s,i)=>`<tr><td class="paper-no">${i+1}</td><td><input list="paperIds" aria-label="標準件 ${i+1} 編號" value="${esc(s.id)}" onchange="paperStandardId(${i},this.value)"></td>${tpl?'':`<td><input aria-label="標準件 ${i+1} 名稱" value="${esc(s.name)}" oninput="paperStandard(${i},'name',this.value)"></td><td><input aria-label="標準件 ${i+1} 廠牌型號" value="${esc(s.brandModel)}" oninput="paperStandard(${i},'brandModel',this.value)"></td><td><input type="date" aria-label="標準件 ${i+1} 有效日期" value="${esc(s.due)}" oninput="paperStandard(${i},'due',this.value)"></td>`}<td class="paper-tools"><button class="paper-icon-button" aria-label="刪除標準件 ${i+1}" onclick="paperRemoveStandard(${i})"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button></td></tr>`).join('')}</tbody></table></div>
   <button class="paper-add" onclick="paperAddStandard()">＋ 新增標準件</button>${tpl?'<p class="paper-hint">名稱、廠牌／型號、有效日期會在填寫報告時從設備清冊帶入。</p>':''}</section>`}
  <section class="panel paper-card"><h3>校驗紀錄</h3>${tpl?'':`<div class="formgrid paper-env">${field('temperature','溫度（°C）')}${field('humidity','濕度（%）')}</div>`}
   ${d.sections.map((s,si)=>paperSectionEditor(s,si,tpl)).join('')}
@@ -117,13 +117,13 @@ function renderPaperEditor(){
 }
 function paperSectionEditor(s,si,tpl){
  const head=tpl?`<input class="paper-section-title" aria-label="表格標題" placeholder="表格標題，例如 1.雷射二極體監控:" value="${esc(s.title)}" oninput="paperSection(${si},'title',this.value)"><button class="danger" onclick="paperRemoveSection(${si})">刪除表格</button>`:`<h4>${esc(s.title)||'　'}</h4>`;
- const th=(c,ci)=>tpl?`<th><button type="button" class="paper-col-button" aria-label="設定欄位 ${esc(c.label||'未命名')}" onclick="paperEditColumn(${si},${ci})"><span>${esc(c.label)||'未命名欄位'}</span>${c.formula?'<small>自動計算</small>':''}</button></th>`:`<th>${esc(c.label)}</th>`;
- const cell=(row,ri,c,ci)=>c.formula?`<td class="paper-calc" data-calc="${si}-${ri}-${ci}">${tpl?'自動計算':esc(paperCell(s,row,ci))||'—'}</td>`
+ const th=(c,ci)=>tpl?`<th><button type="button" class="paper-col-button" aria-label="設定欄位 ${esc(c.label||'未命名')}" onclick="paperEditColumn(${si},${ci})"><span>${esc(c.label)||'未命名欄位'}</span></button></th>`:`<th>${esc(c.label)}</th>`;
+ const cell=(row,ri,c,ci)=>c.formula?`<td><input class="paper-calc-box" readonly tabindex="-1" aria-label="${esc(c.label)} 自動計算" data-calc="${si}-${ri}-${ci}" value="${tpl?'自動計算':esc(paperCell(s,row,ci))||'自動計算'}"></td>`
   :`<td><input aria-label="${esc(s.title)} 第 ${ri+1} 列 ${esc(c.label)}" ${tpl?'placeholder="預設值"':''} value="${esc(row[ci]??'')}" oninput="paperRowCell(${si},${ri},${ci},this.value)"></td>`;
  return `<div class="paper-section" data-section="${si}"><div class="paper-section-head">${head}</div>
  <div class="tablewrap"><table class="paper-grid"><thead><tr>${s.columns.map(th).join('')}<th class="paper-tools"></th></tr></thead>
-  <tbody>${s.rows.map((row,ri)=>`<tr>${s.columns.map((c,ci)=>cell(row,ri,c,ci)).join('')}<td class="paper-tools"><button class="paper-icon-button" aria-label="刪除第 ${ri+1} 列" onclick="paperRemoveRow(${si},${ri})">✕</button></td></tr>`).join('')}</tbody></table></div>
-  <div class="paper-section-actions"><button class="paper-add" onclick="paperAddRow(${si})">＋ 新增一列</button>${tpl?`<button class="paper-add" onclick="paperAddColumn(${si})">＋ 新增欄位</button>`:''}</div></div>`;
+  <tbody>${s.rows.map((row,ri)=>`<tr>${s.columns.map((c,ci)=>cell(row,ri,c,ci)).join('')}<td class="paper-tools"><button class="paper-icon-button" aria-label="刪除第 ${ri+1} 列" onclick="paperRemoveRow(${si},${ri})"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button></td></tr>`).join('')}</tbody></table></div>
+  <div class="paper-section-actions"><button class="paper-add" onclick="paperAddRow(${si})">＋ 新增一列</button>${tpl?`<button class="paper-add" onclick="paperAddColumn(${si})">＋ 新增一欄</button>`:''}</div></div>`;
 }
 // One column's settings in a small dialog: name, and optionally an automatic calculation.
 function paperEditColumn(si,ci){
@@ -158,7 +158,7 @@ function paperSection(si,key,value){paperDraft.sections[si][key]=value;paperTouc
 function paperColumn(si,ci,key,value){paperDraft.sections[si].columns[ci][key]=value;paperTouch()}
 function paperRowCell(si,ri,ci,value){
  const s=paperDraft.sections[si];s.rows[ri][ci]=value;paperTouch();
- s.columns.forEach((c,cj)=>{if(c.formula){const el=document.querySelector(`[data-calc="${si}-${ri}-${cj}"]`);if(el)el.textContent=paperCell(s,s.rows[ri],cj)||'—'}});
+ s.columns.forEach((c,cj)=>{if(c.formula){const el=document.querySelector(`[data-calc="${si}-${ri}-${cj}"]`);if(el)el.value=paperCell(s,s.rows[ri],cj)||'自動計算'}});
 }
 function paperAddRow(si){const s=paperDraft.sections[si];s.rows.push(s.columns.map(()=>''));paperTouch();renderPaperEditor()}
 function paperRemoveRow(si,ri){paperDraft.sections[si].rows.splice(ri,1);paperTouch();renderPaperEditor()}
