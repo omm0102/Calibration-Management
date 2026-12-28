@@ -1787,6 +1787,15 @@ function vendorCalibrationHistory(v){
 }
 function vendorCycleStats(v){const entries=vendorCalibrationHistory(v).filter(e=>e.days!==null);return{count:entries.length,days:entries.length?Math.round(entries.reduce((sum,e)=>sum+e.days,0)/entries.length*10)/10:v.cycleDays??null}}
 
+function setExternalReturnDate(key){
+ if(window.Cloud&&!Cloud.canWrite('external'))return toast('此帳號僅供檢視');
+ const r=db.rows.find(r=>r.key===key&&r.type==='外校');if(!r)return;
+ const earliest=[r.shippedDate,r.receiptDate,r.date].filter(Boolean).sort().at(-1)||'';
+ modal('設備收回時間',`<p>${esc(r.id)} · ${esc(r.name)}</p><label class="field">設備收回時間<input id="externalReturnDate" type="date" min="${esc(earliest)}" value="${esc(r.returnDate||today())}"></label>`,()=>{
+  const date=$('externalReturnDate').value;if(date&&earliest&&date<earliest)return toast('設備收回時間不可早於寄出／收件時間');
+  r.returnDate=date;closeModal();save();
+ });
+}
 function setExternalCalibrationDate(key){const r=db.rows.find(r=>r.key===key&&['外校','遊校'].includes(r.type));if(r)externalCalibrationDateDialog([r])}
 function externalCalibrationDateDialog(list){
  if(window.Cloud&&!Cloud.canWrite('external'))return toast('此帳號僅供檢視');
@@ -2027,10 +2036,10 @@ function scheduleExternalDate(key,mode){
 }
 
 function externalProgressTable(list){
- const displayMode=externalDateView(list);
- return `<div class="tablewrap progress-table" onscroll="syncVendorHorizontal(this)"><table class="external-equipment-table" data-equipment-keys="${esc(JSON.stringify(list.map(r=>r.key)))}"><colgroup><col class="progress-col-equipment-id"><col class="progress-col-equipment-name"><col class="progress-col-asset"><col class="progress-col-due">${stages(list[0]).map((s,i)=>`${list[0].type==='遊校'&&i===2?'<col class="progress-col-step"><col class="progress-col-step">':''}<col class="${i===stages(list[0]).length-2?'progress-col-date':'progress-col-step'}">`).join('')}</colgroup><thead><tr><th>設備編號</th><th>設備名稱</th><th>資產編號</th><th class="progress-due-cell">有效日期</th>${stages(list[0]).map((s,i)=>`${list[0].type==='遊校'&&i===2?'<th aria-label="不適用外送單"></th><th aria-label="不適用設備確認"></th>':''}<th class="${i===stages(list[0]).length-2?'':'progress-checkbox-cell'}">${i===stages(list[0]).length-2?(list[0].type==='外校'?`<select class="external-date-heading" aria-label="${esc(list[0].vendor)}寄出收件時間" onchange="changeExternalDateView(this)">${['寄出','收件'].map(mode=>`<option value="${mode}" ${displayMode===mode?'selected':''}>${mode}時間</option>`).join('')}</select>`:`<span class="tour-date-heading">${s}</span>`):s}</th>`).join('')}</tr></thead><tbody>${list.map(r=>`<tr class="${complete(r)?'finished':''}"><td>${esc(r.id)}</td><td class="progress-equipment-name">${esc(r.name)}</td><td class="muted">${esc(r.asset)}</td><td class="progress-due-cell">${esc(r.due)||'—'}</td>${stages(r).map((s,i)=>{
+ const displayMode=externalDateView(list),hasReturn=list.some(r=>r.type==='外校');
+ return `<div class="tablewrap progress-table" onscroll="syncVendorHorizontal(this)"><table class="external-equipment-table" data-equipment-keys="${esc(JSON.stringify(list.map(r=>r.key)))}"><colgroup><col class="progress-col-equipment-id"><col class="progress-col-equipment-name"><col class="progress-col-asset"><col class="progress-col-due">${stages(list[0]).map((s,i)=>`${list[0].type==='遊校'&&i===2?'<col class="progress-col-step"><col class="progress-col-step">':''}<col class="${i===stages(list[0]).length-2?'progress-col-date':'progress-col-step'}">${hasReturn&&i===stages(list[0]).length-2?'<col class="progress-col-return">':''}`).join('')}</colgroup><thead><tr><th>設備編號</th><th>設備名稱</th><th>資產編號</th><th class="progress-due-cell">有效日期</th>${stages(list[0]).map((s,i)=>`${list[0].type==='遊校'&&i===2?'<th aria-label="不適用外送單"></th><th aria-label="不適用設備確認"></th>':''}<th class="${i===stages(list[0]).length-2?'':'progress-checkbox-cell'}">${i===stages(list[0]).length-2?(list[0].type==='外校'?`<select class="external-date-heading" aria-label="${esc(list[0].vendor)}寄出收件時間" onchange="changeExternalDateView(this)">${['寄出','收件'].map(mode=>`<option value="${mode}" ${displayMode===mode?'selected':''}>${mode}時間</option>`).join('')}</select>`:`<span class="tour-date-heading">${s}</span>`):s}</th>${hasReturn&&i===stages(list[0]).length-2?'<th class="progress-return-cell">設備收回時間</th>':''}`).join('')}</tr></thead><tbody>${list.map(r=>`<tr class="${complete(r)?'finished':''}"><td>${esc(r.id)}</td><td class="progress-equipment-name">${esc(r.name)}</td><td class="muted">${esc(r.asset)}</td><td class="progress-due-cell">${esc(r.due)||'—'}</td>${stages(r).map((s,i)=>{
   const dateStage=i===stages(r).length-2;if(i===stages(r).length-1)return `<td class="progress-calibration-cell"><button aria-label="${esc(r.id)}校驗日期" onclick="setExternalCalibrationDate('${r.key}')">${esc(r.calibrationDate)||'設定日期'}</button></td>`;
-  return `${r.type==='遊校'&&i===2?'<td></td><td></td>':''}<td class="${dateStage?'':'progress-checkbox-cell'}">${dateStage?`<div class="progress-date-controls ${r.type==='遊校'?'tour-date-controls':''}"><button aria-label="${esc(r.id)}${r.type==='外校'?displayMode:'遊校'}日期" onclick="${r.type==='外校'?`scheduleExternalDate('${r.key}','${displayMode}')`:`schedule('${r.key}',${i})`}">${(r.type==='外校'?externalDateForMode(r,displayMode):r.type==='遊校'&&tourDateEnd(r)!==r.date?`<span class="tour-date-range">${esc(r.date)}~${esc(tourDateEnd(r))}</span>`:r.date)||'設定日期'}</button></div>`:`<label class="step"><input aria-label="${esc(r.id)} ${esc(s)}" type="checkbox" ${r.p[i]?'checked':''} onchange="window.step('${r.key}',${i},this.checked)"></label>`}</td>`;
+  return `${r.type==='遊校'&&i===2?'<td></td><td></td>':''}<td class="${dateStage?'':'progress-checkbox-cell'}">${dateStage?`<div class="progress-date-controls ${r.type==='遊校'?'tour-date-controls':''}"><button aria-label="${esc(r.id)}${r.type==='外校'?displayMode:'遊校'}日期" onclick="${r.type==='外校'?`scheduleExternalDate('${r.key}','${displayMode}')`:`schedule('${r.key}',${i})`}">${(r.type==='外校'?externalDateForMode(r,displayMode):r.type==='遊校'&&tourDateEnd(r)!==r.date?`<span class="tour-date-range">${esc(r.date)}~${esc(tourDateEnd(r))}</span>`:r.date)||'設定日期'}</button></div>`:`<label class="step"><input aria-label="${esc(r.id)} ${esc(s)}" type="checkbox" ${r.p[i]?'checked':''} onchange="window.step('${r.key}',${i},this.checked)"></label>`}</td>${hasReturn&&dateStage?`<td class="progress-return-cell">${r.type==='外校'?`<div class="progress-date-controls"><button aria-label="${esc(r.id)}設備收回時間" onclick="setExternalReturnDate('${r.key}')">${esc(r.returnDate)||'設定日期'}</button></div>`:''}</td>`:''}`;
  }).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 function syncVendorHorizontal(source){
@@ -2053,19 +2062,19 @@ function toggleVendorProgress(event,summary){
 function vendorProgressStages(equipment){
  const external=equipment.some(r=>r.type==='外校'),tour=equipment.some(r=>r.type==='遊校');
  const definitions=external?
-  [['報價單',0],['請購單',1],['外送單',2],['設備確認',3],[tour?'寄出／收件／遊校日期':'寄出／收件時間','date'],['校驗日期','calibration']]:
+  [['報價單',0],['請購單',1],['外送單',2],['設備確認',3],[tour?'寄出／收件／遊校日期':'寄出／收件時間','date'],['設備收回時間','return'],['校驗日期','calibration']]:
   [['報價單',0],['請購單',1],['遊校日期','date'],['校驗日期','calibration']];
  return definitions.map(([label,key])=>{
-  const applicable=equipment.filter(r=>!(r.type==='遊校'&&(key===2||key===3)));
-  const count=applicable.filter(r=>key==='date'?!!r.date:key==='calibration'?!!r.calibrationDate:!!r.p[key]).length;
+  const applicable=equipment.filter(r=>!(r.type==='遊校'&&(key===2||key===3||key==='return')));
+  const count=applicable.filter(r=>key==='date'?!!r.date:key==='calibration'?!!r.calibrationDate:key==='return'?!!r.returnDate:!!r.p[key]).length;
   return {label,done:applicable.length>0&&count===applicable.length,count,total:applicable.length};
  });
 }
-// Steps are a checklist without order: one square chip per step on a fixed six-column grid, so every
+// Steps are a checklist without order: one square chip per step on a fixed seven-column grid, so every
 // vendor lines up (tour-only vendors leave the two shipping columns empty), with the done count at the end.
 function vendorProgressBar(equipment){
  const nodes=vendorProgressStages(equipment),completed=nodes.filter(node=>node.done).length;
- const slots=nodes.length===4?[nodes[0],nodes[1],null,null,nodes[2],nodes[3]]:nodes;
+ const slots=nodes.length===4?[nodes[0],nodes[1],null,null,nodes[2],null,nodes[3]]:nodes;
  return `<div class="vendor-stage-progress ${completed===nodes.length?'is-complete':''}" role="group" aria-label="廠商進度：已完成 ${completed}／${nodes.length} 項">${slots.map(node=>node?(node.done||!node.count?`<span class="vendor-stage-chip ${node.done?'is-done':''}" aria-label="${node.label}${node.done?' 已完成':' 未完成'}"><span>${node.label}</span></span>`
   :`<span class="vendor-stage-chip is-partial" style="--partial:${Math.round(100*node.count/node.total)}%" aria-label="${node.label} 已完成 ${node.count}／${node.total}"><span>${node.label}</span><span class="vendor-stage-fraction">${node.count}/${node.total}</span></span>`):'<span class="vendor-stage-chip is-empty" aria-hidden="true"></span>').join('')}<span class="vendor-stage-count">${completed}/${nodes.length}</span></div>`;
 }

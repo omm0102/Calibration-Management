@@ -627,7 +627,7 @@ body.app-shell .internal-equipment-table td:nth-child(5){white-space:normal;over
 /* A vendor stage reflects all applicable devices independently. */
 .external-progress-workspace .vendor-progress-title{flex-wrap:wrap;gap:16px}
 .external-progress-workspace .vendor-progress-title>.vendor-name{flex:0 0 155px}
-.vendor-stage-progress{display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) 48px;gap:8px;flex:1;min-width:640px;align-items:stretch;font-size:14px;font-weight:400}
+.vendor-stage-progress{display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) 48px;gap:8px;flex:1;min-width:640px;align-items:stretch;font-size:14px;font-weight:400}
 .vendor-stage-chip{display:flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:6px 8px;border:1px solid var(--color-border);background:var(--color-surface);color:var(--color-subtle);text-align:center;line-height:1.3}
 .vendor-stage-chip.is-done{border-color:var(--color-warning-border);background:var(--color-warning-soft);color:var(--color-warning-text);font-weight:600}
 .vendor-stage-chip.is-empty{border:0;background:none}
@@ -1141,3 +1141,8 @@ body.app-shell .progress-date-controls button:has(.tour-date-range),body.app-she
 
 /* Registry: collapsed copies of the widest rows hold the column widths while the remaining rows load in. */
 .registry-workspace tr.registry-sizer{visibility:collapse}
+
+.external-equipment-table .progress-col-equipment-name{width:13%}
+.external-equipment-table .progress-col-date{width:15%}
+.external-equipment-table .progress-col-return{width:12%}
+.external-equipment-table .progress-return-cell{text-align:center}
