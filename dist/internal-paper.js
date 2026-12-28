@@ -170,7 +170,7 @@ function paperLogo(){
 function renderPaperView(){
  const r=paperReports().find(r=>r.id===paperView.id);if(!r)return paperGo('list');
  const edit=paperCanEdit(),id=esc(r.id);
- $('content').innerHTML=`<div class="internal-paper-workspace"><div class="toolbar"><button onclick="paperGo('list')">‹ 返回列表</button><span class="toolbar-actions">${edit?`<button class="danger" onclick="deletePaperReport('${id}')">刪除</button><button onclick="editPaperReport('${id}')">編輯</button>`:''}<button onclick="downloadPaperImage('${id}')">下載圖片</button><button onclick="downloadPaperPdf('${id}')">下載 PDF</button><button class="primary" onclick="printPaperReport('${id}')">列印</button></span></div>
+ $('content').innerHTML=`<div class="internal-paper-workspace"><div class="toolbar"><button onclick="paperGo('list')">‹ 返回列表</button><span class="toolbar-actions">${edit?`<button class="danger" onclick="deletePaperReport('${id}')">刪除</button><button onclick="editPaperReport('${id}')">編輯</button>`:''}<button class="primary" onclick="printPaperReport('${id}')">列印</button></span></div>
  <div class="paper-preview" id="paperPreview"><p class="paper-rendering">報告產生中…</p></div></div>`;
  paperImage(r).then(({url})=>{const box=$('paperPreview');if(box&&paperView.id===r.id)box.innerHTML=`<img class="paper-image" src="${url}" alt="${esc(r.no)} 內校記錄表">`})
   .catch(()=>{const box=$('paperPreview');if(box)box.innerHTML='<p class="paper-rendering">報告圖片產生失敗，請改用 Chrome 或 Edge 開啟。</p>'});
@@ -183,7 +183,7 @@ function deletePaperReport(id){
 function paperDateText(date){return String(date||'').replace(/-/g,'/')}
 function paperSheet(r,logo){
  const td=(v,cls='',span=1)=>`<td class="${cls}"${span>1?` colspan="${span}"`:''}>${esc(v??'')}</td>`;
- return `<div class="sheet"><div class="brand">${logo?`<img class="logo" src="${logo}" alt=""/>`:''}<div class="company">${PAPER_COMPANY}</div><div class="title">內校記錄表</div></div>
+ return `<div class="sheet"><div class="brand"><div class="company">${logo?`<img class="logo" src="${logo}" alt=""/>`:''}<span>${PAPER_COMPANY}</span></div><div class="title">內校記錄表</div></div>
  <div class="numbers"><span>報告編號：${esc(r.no)}</span><small>${PAPER_FORM_NO}</small></div>
  <table class="info"><colgroup><col style="width:13.5%"/><col style="width:34%"/><col style="width:17.5%"/><col style="width:35%"/></colgroup><tbody>
   <tr>${td('機台號','label')}${td(r.equipmentId)}${td('名　　稱','label')}${td(r.name,'small')}</tr>
@@ -201,8 +201,9 @@ function paperSheet(r,logo){
 }
 const PAPER_SHEET_CSS=`*{box-sizing:border-box}
 .page{width:${PAPER_PAGE_W}px;padding:44px 30px 40px;background:#fff;color:#000;font-family:"微軟正黑體","Microsoft JhengHei","Noto Sans CJK TC","PingFang TC",sans-serif;font-size:16px;line-height:1.3}
-.brand{position:relative;text-align:center;min-height:62px;padding-top:2px}
-.logo{position:absolute;left:4px;top:0;height:62px}
+.brand{text-align:center}
+.company{display:flex;align-items:center;justify-content:center;gap:10px}
+.logo{height:40px}
 .company,.title{font-family:"標楷體","DFKai-SB","BiauKai","Noto Serif CJK TC",serif;font-weight:700}
 .company{font-size:19px;margin-bottom:4px}.title{font-size:22px}
 .numbers{display:flex;justify-content:space-between;align-items:flex-end;font-size:18px;margin:8px 0 4px}.numbers small{font-size:11px}
