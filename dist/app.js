@@ -1785,7 +1785,7 @@ function vendorCalibrationHistory(v){
   return{key:r.key,id:r.id,name:r.name,days,month:end.slice(0,7),start,dateType,receipt:externalReceiptDate(r),date:end};
  }).filter(Boolean).sort((a,b)=>b.date.localeCompare(a.date)||String(a.id).localeCompare(String(b.id),'zh-Hant',{numeric:true}));
 }
-function vendorSendStats(v){const days=vendorEquipmentRows(v).filter(r=>r.type==='外校'&&r.returnDate).map(r=>{const start=[r.shippedDate,r.receiptDate,r.date].filter(Boolean).sort()[0];return start?Math.round((new Date(r.returnDate)-new Date(start))/864e5):null}).filter(d=>d!==null&&d>=0);return{count:days.length,days:days.length?Math.round(days.reduce((s,d)=>s+d,0)/days.length*10)/10:null}}
+function vendorSendStats(v){const days=vendorEquipmentRows(v).filter(r=>r.type==='外校'&&r.returnDate).map(r=>{const start=[r.shippedDate,r.receiptDate,r.date].filter(Boolean).sort()[0];return start?Math.round((new Date(r.returnDate)-new Date(start))/864e5):null}).filter(d=>d!==null&&d>=0);return{count:days.length,days:days.length?Math.round(days.reduce((s,d)=>s+d,0)/days.length):null}}
 function vendorCycleStats(v){const entries=vendorCalibrationHistory(v).filter(e=>e.days!==null);return{count:entries.length,days:entries.length?Math.round(entries.reduce((sum,e)=>sum+e.days,0)/entries.length*10)/10:v.cycleDays??null}}
 
 function externalModeLabel(mode){return mode==='收件'?'取件':mode}
