@@ -1788,14 +1788,33 @@ function vendorCalibrationHistory(v){
 function vendorCycleStats(v){const entries=vendorCalibrationHistory(v).filter(e=>e.days!==null);return{count:entries.length,days:entries.length?Math.round(entries.reduce((sum,e)=>sum+e.days,0)/entries.length*10)/10:v.cycleDays??null}}
 
 function externalModeLabel(mode){return mode==='收件'?'取件':mode}
-function setExternalReturnDate(key){
+function setExternalReturnDate(key){setExternalReturnDates([key])}
+function setExternalReturnDates(keys){
  if(window.Cloud&&!Cloud.canWrite('external'))return toast('此帳號僅供檢視');
- const r=db.rows.find(r=>r.key===key&&r.type==='外校');if(!r)return;
- const earliest=[r.shippedDate,r.receiptDate,r.date].filter(Boolean).sort().at(-1)||'';
- modal('設備收回日期',`<p>${esc(r.id)} · ${esc(r.name)}</p><label class="field">設備收回日期<input id="externalReturnDate" type="date" min="${esc(earliest)}" value="${esc(r.returnDate||today())}"></label>`,()=>{
-  const date=$('externalReturnDate').value;if(date&&earliest&&date<earliest)return toast('設備收回日期不可早於寄出／取件日期');
-  r.returnDate=date;closeModal();save();
+ const list=db.rows.filter(r=>keys.includes(r.key)&&r.type==='外校');if(!list.length)return;
+ const earliestOf=r=>[r.shippedDate,r.receiptDate,r.date].filter(Boolean).sort().at(-1)||'',earliest=list.map(earliestOf).sort().at(-1)||'';
+ const same=list.every(r=>(r.returnDate||'')===(list[0].returnDate||''));
+ modal('設備收回日期',`<p>${list.length===1?esc(list[0].id)+' · '+esc(list[0].name):esc(list[0].vendor||'')+' · 全部 '+list.length+' 台設備'}</p><label class="field">設備收回日期<input id="externalReturnDate" type="date" min="${esc(earliest)}" value="${esc(same&&list[0].returnDate||today())}"></label>`,()=>{
+  const date=$('externalReturnDate').value,early=list.filter(r=>date&&earliestOf(r)&&date<earliestOf(r));
+  if(early.length)return toast('設備收回日期不可早於寄出／取件日期（'+early.map(r=>r.id).join('、')+'）');
+  for(const r of list)r.returnDate=date;closeModal();save();
  });
+}
+function stepAll(keys,i,checked){
+ if(window.Cloud&&!Cloud.canWrite('external'))return toast('此帳號僅供檢視');
+ for(const r of db.rows)if(keys.includes(r.key)&&r.type==='外校'&&i<stages(r).length-2)r.p[i]=checked;
+ save();
+}
+function externalAllRow(list,displayMode){
+ const items=list.filter(r=>r.type==='外校');if(items.length<2||list[0].type!=='外校')return '';
+ const keys=esc(JSON.stringify(items.map(r=>r.key))),n=stages(items[0]).length;
+ const common=values=>values.every(v=>v===values[0])&&values[0]||'';
+ return `<tr class="progress-all-row"><td class="progress-all-label">ALL</td><td></td><td></td><td class="progress-due-cell"></td>${stages(items[0]).map((s,i)=>{
+  if(i===n-1)return `<td class="progress-calibration-cell"><button aria-label="全部設備校驗日期" onclick='externalCalibrationDateDialog(db.rows.filter(r=>${keys}.includes(r.key)))'>${esc(common(items.map(r=>r.calibrationDate||'')))||'全部設定'}</button></td>`;
+  if(i===n-2)return `<td><div class="progress-date-controls"><button aria-label="全部設備${externalModeLabel(displayMode)}日期" onclick='scheduleExternalDates(${keys},"${displayMode}")'>${esc(common(items.map(r=>externalDateForMode(r,displayMode))))||'全部設定'}</button></div></td><td class="progress-return-cell"><div class="progress-date-controls"><button aria-label="全部設備收回日期" onclick='setExternalReturnDates(${keys})'>${esc(common(items.map(r=>r.returnDate||'')))||'全部設定'}</button></div></td>`;
+  const done=items.filter(r=>r.p[i]).length;
+  return `<td class="progress-checkbox-cell"><label class="step"><input aria-label="全部設備 ${esc(s)}" type="checkbox" ${done===items.length?'checked':''} ${done&&done<items.length?'data-indeterminate':''} onchange='stepAll(${keys},${i},this.checked)'></label></td>`;
+ }).join('')}</tr>`;
 }
 function setExternalCalibrationDate(key){const r=db.rows.find(r=>r.key===key&&['外校','遊校'].includes(r.type));if(r)externalCalibrationDateDialog([r])}
 function externalCalibrationDateDialog(list){
@@ -2019,13 +2038,16 @@ const externalDateViews=new Map();
 function externalDateView(list){return externalDateViews.get(String(list[0].vendor||'').trim())||(list.every(r=>(r.mode||'收件')===(list[0].mode||'收件'))?list[0].mode||'收件':'收件')}
 function externalDateForMode(r,mode){return (r.mode||'收件')===mode?r.date||'':mode==='收件'?r.receiptDate||'':r.shippedDate||''}
 function changeExternalDateView(control){if(!['收件','寄出'].includes(control.value))return;const keys=new Set(JSON.parse(control.closest('table').dataset.equipmentKeys)),row=db.rows.find(r=>keys.has(r.key));if(!row)return;externalDateViews.set(String(row.vendor||'').trim(),control.value);render()}
-function scheduleExternalDate(key,mode){
+function scheduleExternalDate(key,mode){scheduleExternalDates([key],mode)}
+function scheduleExternalDates(keys,mode){
  if(window.Cloud&&!Cloud.canWrite('external'))return toast('此帳號僅供檢視');
- const r=db.rows.find(r=>r.key===key&&r.type==='外校');if(!r||!['收件','寄出'].includes(mode))return;
- const current=externalDateForMode(r,mode);
- modal('設定'+externalModeLabel(mode)+'日期',`<p>${esc(r.id)} · ${esc(r.name)}</p><label class="field">${externalModeLabel(mode)}日期<input type="date" id="externalModeDate" value="${esc(current||today())}"></label>`,()=>{
-  const date=$('externalModeDate').value;if(date&&r.calibrationDate&&date>r.calibrationDate)return toast(externalModeLabel(mode)+'日期不可晚於校驗日期');
-  if(current!==date){
+ const list=db.rows.filter(r=>keys.includes(r.key)&&r.type==='外校');if(!list.length||!['收件','寄出'].includes(mode))return;
+ const values=list.map(r=>externalDateForMode(r,mode)),same=values.every(v=>v===values[0]);
+ modal('設定'+externalModeLabel(mode)+'日期',`<p>${list.length===1?esc(list[0].id)+' · '+esc(list[0].name):esc(list[0].vendor||'')+' · 全部 '+list.length+' 台設備'}</p><label class="field">${externalModeLabel(mode)}日期<input type="date" id="externalModeDate" value="${esc(same&&values[0]||today())}"></label>`,()=>{
+  const date=$('externalModeDate').value,late=list.filter(r=>date&&r.calibrationDate&&date>r.calibrationDate);
+  if(late.length)return toast(externalModeLabel(mode)+'日期不可晚於校驗日期（'+late.map(r=>r.id).join('、')+'）');
+  for(const r of list){
+   const current=externalDateForMode(r,mode);if(current===date)continue;
    if((r.mode||'收件')==='收件')r.receiptDate=r.date||'';else r.shippedDate=r.date||'';
    r[mode==='收件'?'receiptDate':'shippedDate']=date;
    const other=mode==='收件'?'寄出':'收件',otherDate=externalDateForMode(r,other);
@@ -2038,7 +2060,7 @@ function scheduleExternalDate(key,mode){
 
 function externalProgressTable(list){
  const displayMode=externalDateView(list),hasReturn=list.some(r=>r.type==='外校');
- return `<div class="tablewrap progress-table" onscroll="syncVendorHorizontal(this)"><table class="external-equipment-table" data-equipment-keys="${esc(JSON.stringify(list.map(r=>r.key)))}"><colgroup><col class="progress-col-equipment-id"><col class="progress-col-equipment-name"><col class="progress-col-asset"><col class="progress-col-due">${stages(list[0]).map((s,i)=>`${list[0].type==='遊校'&&i===2?'<col class="progress-col-step"><col class="progress-col-step">':''}<col class="${i===stages(list[0]).length-2?'progress-col-date':'progress-col-step'}">${hasReturn&&i===stages(list[0]).length-2?'<col class="progress-col-return">':''}`).join('')}</colgroup><thead><tr><th>設備編號</th><th>設備名稱</th><th>資產編號</th><th class="progress-due-cell">有效日期</th>${stages(list[0]).map((s,i)=>`${list[0].type==='遊校'&&i===2?'<th aria-label="不適用外送單"></th><th aria-label="不適用設備確認"></th>':''}<th class="${i===stages(list[0]).length-2?'':'progress-checkbox-cell'}">${i===stages(list[0]).length-2?(list[0].type==='外校'?`<select class="external-date-heading" aria-label="${esc(list[0].vendor)}寄出取件日期" onchange="changeExternalDateView(this)">${['寄出','收件'].map(mode=>`<option value="${mode}" ${displayMode===mode?'selected':''}>${externalModeLabel(mode)}日期</option>`).join('')}</select>`:`<span class="tour-date-heading">${s}</span>`):s}</th>${hasReturn&&i===stages(list[0]).length-2?'<th class="progress-return-cell">設備收回日期</th>':''}`).join('')}</tr></thead><tbody>${list.map(r=>`<tr class="${complete(r)?'finished':''}"><td>${esc(r.id)}</td><td class="progress-equipment-name">${esc(r.name)}</td><td class="muted">${esc(r.asset)}</td><td class="progress-due-cell">${esc(r.due)||'—'}</td>${stages(r).map((s,i)=>{
+ return `<div class="tablewrap progress-table" onscroll="syncVendorHorizontal(this)"><table class="external-equipment-table" data-equipment-keys="${esc(JSON.stringify(list.map(r=>r.key)))}"><colgroup><col class="progress-col-equipment-id"><col class="progress-col-equipment-name"><col class="progress-col-asset"><col class="progress-col-due">${stages(list[0]).map((s,i)=>`${list[0].type==='遊校'&&i===2?'<col class="progress-col-step"><col class="progress-col-step">':''}<col class="${i===stages(list[0]).length-2?'progress-col-date':'progress-col-step'}">${hasReturn&&i===stages(list[0]).length-2?'<col class="progress-col-return">':''}`).join('')}</colgroup><thead><tr><th>設備編號</th><th>設備名稱</th><th>資產編號</th><th class="progress-due-cell">有效日期</th>${stages(list[0]).map((s,i)=>`${list[0].type==='遊校'&&i===2?'<th aria-label="不適用外送單"></th><th aria-label="不適用設備確認"></th>':''}<th class="${i===stages(list[0]).length-2?'':'progress-checkbox-cell'}">${i===stages(list[0]).length-2?(list[0].type==='外校'?`<select class="external-date-heading" aria-label="${esc(list[0].vendor)}寄出取件日期" onchange="changeExternalDateView(this)">${['寄出','收件'].map(mode=>`<option value="${mode}" ${displayMode===mode?'selected':''}>${externalModeLabel(mode)}日期</option>`).join('')}</select>`:`<span class="tour-date-heading">${s}</span>`):s}</th>${hasReturn&&i===stages(list[0]).length-2?'<th class="progress-return-cell">設備收回日期</th>':''}`).join('')}</tr></thead><tbody>${externalAllRow(list,displayMode)}${list.map(r=>`<tr class="${complete(r)?'finished':''}"><td>${esc(r.id)}</td><td class="progress-equipment-name">${esc(r.name)}</td><td class="muted">${esc(r.asset)}</td><td class="progress-due-cell">${esc(r.due)||'—'}</td>${stages(r).map((s,i)=>{
   const dateStage=i===stages(r).length-2;if(i===stages(r).length-1)return `<td class="progress-calibration-cell"><button aria-label="${esc(r.id)}校驗日期" onclick="setExternalCalibrationDate('${r.key}')">${esc(r.calibrationDate)||'設定日期'}</button></td>`;
   return `${r.type==='遊校'&&i===2?'<td></td><td></td>':''}<td class="${dateStage?'':'progress-checkbox-cell'}">${dateStage?`<div class="progress-date-controls ${r.type==='遊校'?'tour-date-controls':''}"><button aria-label="${esc(r.id)}${r.type==='外校'?externalModeLabel(displayMode):'遊校'}日期" onclick="${r.type==='外校'?`scheduleExternalDate('${r.key}','${displayMode}')`:`schedule('${r.key}',${i})`}">${(r.type==='外校'?externalDateForMode(r,displayMode):r.type==='遊校'&&tourDateEnd(r)!==r.date?`<span class="tour-date-range">${esc(r.date)}~${esc(tourDateEnd(r))}</span>`:r.date)||'設定日期'}</button></div>`:`<label class="step"><input aria-label="${esc(r.id)} ${esc(s)}" type="checkbox" ${r.p[i]?'checked':''} onchange="window.step('${r.key}',${i},this.checked)"></label>`}</td>${hasReturn&&dateStage?`<td class="progress-return-cell">${r.type==='外校'?`<div class="progress-date-controls"><button aria-label="${esc(r.id)}設備收回日期" onclick="setExternalReturnDate('${r.key}')">${esc(r.returnDate)||'設定日期'}</button></div>`:''}</td>`:''}`;
  }).join('')}</tr>`).join('')}</tbody></table></div>`;
@@ -2087,6 +2109,7 @@ function renderExternalProgress(){
   const items=equipment.filter(r=>r.type===type);if(!items.length)return '';
   return `<section class="group progress-type-${type==='外校'?'external':'tour'}">${externalProgressTable(items)}</section>`;
  }).join('')}</div></details>`).join('')||'<div class="empty">沒有符合條件的設備</div>'}</div>`;
+ document.querySelectorAll('.progress-all-row input[data-indeterminate]').forEach(input=>input.indeterminate=true);
 }
 function changeMode(key,mode){let r=db.rows.find(x=>x.key===key);if(r.date&&!confirm('切換寄出／收件將清除原日期與完成紀錄，確定？'))return render();r.mode=mode;r.date='';r.calibrationDate='';r.p[stages(r).length-2]=r.p[stages(r).length-1]=false;r.completed='';save()}
 function step(key,i,checked){let r=db.rows.find(x=>x.key===key);if(!r)return;

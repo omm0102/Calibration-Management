@@ -1146,3 +1146,5 @@ body.app-shell .progress-date-controls button:has(.tour-date-range),body.app-she
 .external-equipment-table .progress-col-date{width:15%}
 .external-equipment-table .progress-col-return{width:12%}
 .external-equipment-table .progress-return-cell{text-align:center}
+.external-equipment-table .progress-all-row td{background:var(--color-soft);border-bottom:2px solid var(--color-border)}
+.external-equipment-table .progress-all-label{font-weight:600;letter-spacing:1px}
