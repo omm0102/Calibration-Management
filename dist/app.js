@@ -193,7 +193,7 @@ function sidebarIcon(id){
   calendar:'<rect x="3" y="5" width="26" height="25" rx="4"/><path d="M3 12h26M10 2v7M22 2v7"/><text x="16" y="25" text-anchor="middle" fill="currentColor" stroke="none" font-size="14" font-weight="800">31</text>',
   registry:'<rect x="6" y="6" width="20" height="24" rx="2"/><path d="M11 6V4h3a2 2 0 0 1 4 0h3v4H11zM11 14h10M11 20h10M11 26h10"/>',
   report:'<path d="M3 28h27M6 28v-7h4v7m4 0V16h4v12m4 0V10h4v18M4 17l8-8 7 4L28 3M22 3h6v6"/>',
-  external:'<path d="M6 2h15l6 6v22H6zM21 2v7h6M10 13l2 2 3-4m3 3h5M10 20l2 2 3-4m3 3h5M10 27l2 2 3-4m3 3h5"/>',
+  external:'<path d="M10 6H7a2 2 0 0 0-2 2v20a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3"/><path d="M10 9V6h3V3h6v3h3v3z"/><path d="M9.5 15l1.8 1.8 3.2-3.6M18 15h5M9.5 20.5l1.8 1.8 3.2-3.6M18 20.5h5M9.5 26l1.8 1.8 3.2-3.6M18 26h5"/>',
   internal:'<path d="M16 28H7a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3h16a3 3 0 0 1 3 3v5M4 12h22M9 3v5M21 3v5"/><circle cx="23" cy="23" r="6.5"/><path d="M23 19.5V23l2.5 2"/>',
   vendors:'<path d="M3 30h26M7 30V9h18v21M11 9V3h10v6M11 14h2m6 0h2m-10 5h2m6 0h2M13 30v-6h6v6"/>',
   reminders:'<path d="M16 4v3M6 24h20l-3-4v-6a7 7 0 0 0-14 0v6zm7 4a3 3 0 0 0 6 0M5 14a11 11 0 0 1 4-8m18 8a11 11 0 0 0-4-8"/>',
