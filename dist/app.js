@@ -1498,8 +1498,9 @@ function eventsForDay(events,date){
   result.push({...representative,rows,firstEquipmentName:members[0].rows[0]?.name,
    done:allDone?representative.done||date:''});
  }
- const order={external:0,manual:1,internal:2};
- return result.sort((a,b)=>(order[a.type]??1)-(order[b.type]??1));
+ // 外校 → 遊校 → 其他事項 → 內校
+ const rank=e=>e.type==='external'?(String(e.name).startsWith('遊校_')?1:0):e.type==='internal'?3:2;
+ return result.sort((a,b)=>rank(a)-rank(b));
 }
 function moveCalendarWeek(direction){calendarMonth='';offset+=direction;selectedWeek=true;render()}
 function resetCalendarToday(){offset=0;calendarMonth='';selectedWeek=false;render()}
