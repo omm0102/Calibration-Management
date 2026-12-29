@@ -115,8 +115,6 @@ function paperGridSection(s,si,tpl){
  const head=tpl?`<input class="paper-section-title" aria-label="表格標題" placeholder="表格標題，例如 1.雷射二極體監控:" value="${esc(s.title)}" oninput="paperSection(${si},'title',this.value)"><button class="danger" onclick="paperRemoveSection(${si})">刪除表格</button>`:`<h4>${esc(s.title)||'　'}</h4>`;
  const g=s.grid;
  if(!g)return `<div class="paper-section" data-section="${si}"><div class="paper-section-head">${head}</div>${tpl?`<button class="paper-add paper-build" onclick="paperOpenGrid(${si})">建立表格</button>`:''}</div>`;
- const lines=paperGridAccept(g,tpl);
- const accept=paperGridJudges(g).length?`<div class="paper-accept"><div class="paper-accept-head"><b>允收標準</b><button type="button" onclick="paperEditAccept(${si})">修改</button></div>${lines.length?`<ul>${lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`:'<p class="paper-hint">尚未設定判定條件</p>'}</div>`:'';
  const td=(r,c)=>{
   const cell=g.cells[r][c],al=`text-align:${paperCellAlign(cell)}`,span=paperGridSpan(g,r,c),cls=`pg-cell pg-${cell.t}`;
   if(cell.t==='label')return `<td class="${cls}"${span} style="${al}">${esc(cell.v||'')}</td>`;
@@ -129,7 +127,7 @@ function paperGridSection(s,si,tpl){
   return `<td class="${cls}"${span}><input class="paper-calc-box" style="${al}" readonly tabindex="-1" aria-label="${esc(s.title)} ${paperLetter(c)}${r+1} ${cell.t==='judge'?'判定':'自動計算'}" data-auto="${si}-${r}-${c}" placeholder="${cell.t==='judge'?'判定':'自動計算'}" value="${esc(paperGridText(g,r,c))}"></td>`;
  };
  const rows=Array.from({length:g.rows},(_,r)=>`<tr>${Array.from({length:g.cols},(_,c)=>paperCovered(g,r,c)?'':td(r,c)).join('')}</tr>`).join('');
- return `<div class="paper-section" data-section="${si}"><div class="paper-section-head">${head}</div>${accept}
+ return `<div class="paper-section" data-section="${si}"><div class="paper-section-head">${head}</div>
  <div class="tablewrap"><table class="paper-grid paper-grid-cells"><tbody>${rows}</tbody></table></div>
  ${tpl?`<div class="paper-section-actions"><button class="paper-add" onclick="paperOpenGrid(${si})">編輯表格</button></div>`:''}</div>`;
 }
@@ -145,6 +143,12 @@ function paperGridSheet(g){
 }
 
 // ---------- 允收標準 (template and report) ----------
+// Its own card above 校驗紀錄: one block per table that has judged cells, each with its own 修改.
+function paperAcceptCard(d,tpl){
+ const list=d.sections.map((s,si)=>({s,si})).filter(({s})=>s.grid&&paperGridJudges(s.grid).length);if(!list.length)return '';
+ return `<section class="panel paper-card"><h3>允收標準</h3>${list.map(({s,si})=>{const lines=paperGridAccept(s.grid,tpl);
+  return `<div class="paper-accept"><div class="paper-accept-head"><b>${esc(s.title)||`表格 ${si+1}`}</b><button type="button" aria-label="修改 ${esc(s.title)||`表格 ${si+1}`} 的允收標準" onclick="paperEditAccept(${si})">修改</button></div>${lines.length?`<ul>${lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`:'<p class="paper-hint">尚未設定判定條件</p>'}</div>`}).join('')}</section>`;
+}
 function paperGridRefOptions(g,list=[]){
  const opts=Array.from({length:g.cols},(_,c)=>[paperLetter(c),`${paperLetter(c)} ${paperGridColName(g,c)||'未命名'}`]);
  list.forEach(j=>{if(j.col&&!opts.some(([v])=>v===j.col))opts.push([j.col,j.col])});
