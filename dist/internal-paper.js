@@ -67,9 +67,15 @@ function paperJudgeOne(section,row,judge){
 function paperAuto(col){return !!(col.formula||col.judge)}
 // A judge column's conditions for one row: the ones for every row (on the column) plus that row's own (kept in its cell).
 function paperRowJudge(col,row,ci){return [...(Array.isArray(col.judge)?col.judge:col.judge?[col.judge]:[]),...(Array.isArray(row[ci])?row[ci]:[])]}
-function paperJudgeText(list){
- const n=v=>String(v).trim();
- return list.map(j=>j.op==='range'?(n(j.min)!==''&&n(j.max)!==''?`${j.col} ${j.min}～${j.max}`:n(j.min)!==''?`${j.col} >= ${j.min}`:`${j.col} <= ${j.max}`):`${j.col} ${j.op} ${j.value}`).join('、');
+// Written-out conditions, e.g. "D 誤差值(nm) ±0.5、E dBm >= -10"; a range whose ends are equal and opposite is shortened to ±.
+function paperJudgeText(section,list){
+ const n=v=>String(v??'').trim();
+ return list.map(j=>{
+  const ci=String(j.col||'').charCodeAt(0)-65,name=`${j.col} ${section.columns[ci]?.label||''}`.trim(),min=n(j.min),max=n(j.max);
+  if(j.op!=='range')return `${name} ${j.op} ${n(j.value)}`;
+  if(min!==''&&max!==''){const lo=parseFloat(min),hi=parseFloat(max);return Number.isFinite(lo)&&hi>0&&Math.abs(lo+hi)<1e-12?`${name} ±${max}`:`${name} ${min}～${max}`}
+  return min!==''?`${name} >= ${min}`:`${name} <= ${max}`;
+ }).join('、');
 }
 function paperCell(section,row,ci){const col=section.columns[ci];return col.judge?paperJudge(section,row,paperRowJudge(col,row,ci)):col.formula?paperFormat(paperCalc(col.formula,row),col.format):String(row[ci]??'')}
 
@@ -152,7 +158,8 @@ function renderPaperEditor(){
 function paperSectionEditor(s,si,tpl){
  const head=tpl?`<input class="paper-section-title" aria-label="表格標題" placeholder="表格標題，例如 1.雷射二極體監控:" value="${esc(s.title)}" oninput="paperSection(${si},'title',this.value)"><button class="danger" onclick="paperRemoveSection(${si})">刪除表格</button>`:`<h4>${esc(s.title)||'　'}</h4>`;
  const th=(c,ci)=>tpl?`<th><button type="button" class="paper-col-button" aria-label="設定欄位 ${esc(c.label||'未命名')}" onclick="paperEditColumn(${si},${ci})"><span><b class="paper-col-letter">${String.fromCharCode(65+ci)}</b>${esc(c.label)||'未命名欄位'}</span></button></th>`:`<th>${esc(c.label)}</th>`;
- const cell=(row,ri,c,ci)=>paperAuto(c)?`<td><input class="paper-calc-box" readonly tabindex="-1" aria-label="${esc(c.label)} ${c.judge?'判定':'自動計算'}" data-calc="${si}-${ri}-${ci}" data-empty="${c.judge?'判定':'自動計算'}" value="${tpl?(c.judge?'判定':'自動計算'):esc(paperCell(s,row,ci))||(c.judge?'判定':'自動計算')}"></td>`
+ const cell=(row,ri,c,ci)=>tpl&&c.judge?`<td><div class="paper-calc-box paper-judge-text" aria-label="${esc(c.label)} 判定">${paperJudgeText(s,paperRowJudge(c,row,ci)).split('、').filter(Boolean).map(t=>`<div>${esc(t)}</div>`).join('')||'判定'}</div></td>`
+  :paperAuto(c)?`<td><input class="paper-calc-box" readonly tabindex="-1" aria-label="${esc(c.label)} ${c.judge?'判定':'自動計算'}" data-calc="${si}-${ri}-${ci}" data-empty="${c.judge?'判定':'自動計算'}" ${tpl&&c.judge?`title="${esc(paperJudgeText(s,paperRowJudge(c,row,ci)))}"`:''} value="${tpl?(c.judge?esc(paperJudgeText(s,paperRowJudge(c,row,ci)))||'判定':'自動計算'):esc(paperCell(s,row,ci))||(c.judge?'判定':'自動計算')}"></td>`
   :`<td><input aria-label="${esc(s.title)} 第 ${ri+1} 列 ${esc(c.label)}" ${tpl?'placeholder="預設值"':''} value="${esc(row[ci]??'')}" oninput="paperRowCell(${si},${ri},${ci},this.value)"></td>`;
  return `<div class="paper-section" data-section="${si}"><div class="paper-section-head">${head}</div>
  <div class="tablewrap"><table class="paper-grid"><thead><tr>${s.columns.map(th).join('')}<th class="paper-tools"></th></tr></thead>
