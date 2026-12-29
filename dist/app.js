@@ -417,10 +417,11 @@ document.addEventListener('pointerdown',event=>{
  function begin(){
   dragging=true;row.classList.remove('is-holding');
   const gap=parseFloat(getComputedStyle(list).rowGap)||0;
-  steps=rows.map(item=>item.getBoundingClientRect().height+gap);
+  steps=rows.map(item=>item.uiRect().height+gap);
   // Travel limits, measured once before anything moves: from the top of the first row to the bottom of the last.
-  const own=row.getBoundingClientRect();
-  minShift=rows[0].getBoundingClientRect().top-own.top;maxShift=rows.at(-1).getBoundingClientRect().bottom-own.bottom;
+  // All in layout pixels (uiRect), since the page is zoomed and --drag-y is applied in layout pixels.
+  const own=row.uiRect();
+  minShift=rows[0].uiRect().top-own.top;maxShift=rows.at(-1).uiRect().bottom-own.bottom;
   try{row.setPointerCapture(pointerId)}catch{}
   list.classList.add('is-reordering');row.classList.add('is-dragging');
   navigator.vibrate?.(10);
@@ -429,12 +430,15 @@ document.addEventListener('pointerdown',event=>{
   if(e.pointerId!==pointerId)return;
   if(!dragging){if(Math.hypot(e.clientX-startX,e.clientY-startY)>6)cancel();return}
   e.preventDefault();
-  const y=Math.max(minShift,Math.min(maxShift,e.clientY-startY));
+  const raw=(e.clientY-startY)/uiZoom;
+  // Past the first or last row the row gives way softly instead of stopping dead.
+  const over=raw<minShift?raw-minShift:raw>maxShift?raw-maxShift:0,y=Math.max(minShift,Math.min(maxShift,raw))+Math.sign(over)*Math.min(24,Math.sqrt(Math.abs(over))*3);
   row.style.setProperty('--drag-y',y+'px');
   // Work out the landing index from how far the row has travelled past its neighbours' midpoints.
   let target=from,travelled=0;
-  if(y>0){for(let i=from+1;i<rows.length&&y>travelled+steps[i]/2;i++){travelled+=steps[i];target=i}}
-  else{for(let i=from-1;i>=0&&-y>travelled+steps[i]/2;i--){travelled+=steps[i];target=i}}
+  const reach=Math.max(minShift,Math.min(maxShift,y));
+  if(reach>0){for(let i=from+1;i<rows.length&&reach>travelled+steps[i]/2;i++){travelled+=steps[i];target=i}}
+  else{for(let i=from-1;i>=0&&-reach>travelled+steps[i]/2;i--){travelled+=steps[i];target=i}}
   to=target;
   rows.forEach((item,i)=>{if(item===row)return;
    const offset=to>from&&i>from&&i<=to?-steps[from]:to<from&&i<from&&i>=to?steps[from]:0;
@@ -451,12 +455,12 @@ document.addEventListener('pointerdown',event=>{
   const [moved]=ids.splice(from,1);ids.splice(to,0,moved);
   const slots=ids.map(id=>db.manual.findIndex(item=>item.id===id)).filter(i=>i>=0).sort((a,b)=>a-b);
   const items=ids.map(id=>db.manual.find(item=>item.id===id)).filter(Boolean);
-  const before=row.getBoundingClientRect().top;
+  const before=row.uiRect().top;
   list.classList.add('is-reordered');
   rows.forEach(item=>{item.style.removeProperty('--shift-y');item.style.removeProperty('--drag-y')});
   row.classList.remove('is-dragging');list.classList.remove('is-reordering');
   if(to!==from)list.insertBefore(row,to>from?rows[to].nextSibling:rows[to]);
-  const offset=before-row.getBoundingClientRect().top;
+  const offset=before-row.uiRect().top;
   row.style.setProperty('--shift-y',offset+'px');
   list.offsetHeight;list.classList.remove('is-reordered');
   requestAnimationFrame(()=>row.style.setProperty('--shift-y','0px'));
