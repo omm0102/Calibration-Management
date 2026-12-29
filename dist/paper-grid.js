@@ -131,9 +131,9 @@ const paperGridSpan=(g,r,c)=>{const m=paperMergeAt(g,r,c);return m&&(m.rs>1||m.c
 
 // ---------- the table on the page (template preview and report form) ----------
 function paperGridSection(s,si,tpl){
- const head=tpl?`<input class="paper-section-title" aria-label="表格標題" placeholder="表格標題" value="${esc(s.title)}" oninput="paperSection(${si},'title',this.value)"><button class="danger" onclick="paperRemoveSection(${si})">刪除表格</button>${s.grid?`<button onclick="paperOpenGrid(${si})">編輯表格</button>`:''}`:`<h4>${esc(s.title)||'　'}</h4>`;
+ const head=tpl?`<input class="paper-section-title" aria-label="表格標題" placeholder="表格標題" value="${esc(s.title)}" oninput="paperSection(${si},'title',this.value)"><button class="danger" onclick="paperRemoveSection(${si})">刪除表格</button><button onclick="paperOpenGrid(${si})">${s.grid?'編輯表格':'建立表格'}</button>`:`<h4>${esc(s.title)||'　'}</h4>`;
  const g=s.grid;
- if(!g)return `<div class="paper-section" data-section="${si}"><div class="paper-section-head">${head}</div>${tpl?`<button class="paper-add paper-build" onclick="paperOpenGrid(${si})">建立表格</button>`:''}</div>`;
+ if(!g)return `<div class="paper-section" data-section="${si}"><div class="paper-section-head">${head}</div></div>`;
  const td=(r,c)=>{
   const cell=g.cells[r][c],al=`text-align:${paperCellAlign(cell)}`,span=paperGridSpan(g,r,c),cls=`pg-cell pg-${cell.t}`;
   if(cell.t==='label')return `<td class="${cls}"${span} style="${al}">${esc(cell.v||'')}</td>`;
