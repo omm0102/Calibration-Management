@@ -50,6 +50,11 @@ function paperValue(section,row,ci){
 }
 function paperJudge(section,row,judge){
  const ci=String(judge.col||'').charCodeAt(0)-65,v=paperValue(section,row,ci),t=parseFloat(judge.value);
+ if(judge.op==='range'){
+  const min=parseFloat(judge.min),max=parseFloat(judge.max),e=1e-9;
+  if(!Number.isFinite(v)||(!Number.isFinite(min)&&!Number.isFinite(max)))return '';
+  return (!Number.isFinite(min)||v>=min-e)&&(!Number.isFinite(max)||v<=max+e)?'PASS':'FAIL';
+ }
  if(!Number.isFinite(v)||!Number.isFinite(t))return '';
  const e=1e-9,ok={'>':v>t+e,'<':v<t-e,'=':Math.abs(v-t)<=e,'<=':v<=t+e,'>=':v>=t-e}[judge.op];
  return ok===undefined?'':ok?'PASS':'FAIL';
@@ -155,22 +160,32 @@ function paperEditColumn(si,ci){
   <label class="field">數字格式<select id="paperColFormat">${PAPER_FORMATS.map(([k,l])=>`<option value="${k}" ${paperFormatChoice(c.format)===k?'selected':''}>${l}</option>`).join('')}</select></label>
  </div>
  <div class="paper-type-box" data-box="judge" ${type==='judge'?'':'hidden'}>
-  <div class="paper-judge-row"><label class="field">判定欄位<select id="paperJudgeCol">${others}</select></label><label class="field">條件<select id="paperJudgeOp">${PAPER_JUDGE_OPS.map(op=>`<option ${j.op===op?'selected':''}>${op}</option>`).join('')}</select></label><label class="field">數值<input id="paperJudgeValue" inputmode="decimal" value="${esc(j.value??'')}"></label></div>
+  <div class="paper-judge-row"><label class="field">判定欄位<select id="paperJudgeCol">${others}</select></label><label class="field">條件<select id="paperJudgeOp" onchange="paperJudgeMode()"><option value="range" ${j.op==='range'?'selected':''}>範圍</option>${PAPER_JUDGE_OPS.map(op=>`<option ${j.op===op?'selected':''}>${op}</option>`).join('')}</select></label><label class="field" data-judge="single">數值<input id="paperJudgeValue" inputmode="decimal" value="${esc(j.value??'')}"></label></div>
+  <div class="paper-judge-range" data-judge="range"><label class="field">最小值<input id="paperJudgeMin" inputmode="decimal" placeholder="不限" value="${esc(j.min??'')}"></label><span>～</span><label class="field">最大值<input id="paperJudgeMax" inputmode="decimal" placeholder="不限" value="${esc(j.max??'')}"></label></div>
   <p class="paper-hint">符合條件顯示 PASS，不符合顯示 FAIL。</p>
  </div>`,()=>{
   const chosen=document.querySelector('.paper-type-switch [aria-checked="true"]').dataset.type;
   const formula=$('paperColFormula').value.toUpperCase().replace(/\s+/g,'').replace(/×/g,'*').replace(/÷/g,'/');
   if(chosen==='calc'&&(!formula||paperCalc(formula,Array.from({length:10},(_,i)=>String(i*7+3)))===''))return toast('計算方式無法計算，請確認欄位字母與符號');
-  const judge={col:$('paperJudgeCol').value,op:$('paperJudgeOp').value,value:$('paperJudgeValue').value.trim()};
-  if(chosen==='judge'&&(!judge.col||!Number.isFinite(parseFloat(judge.value))))return toast('請選擇判定欄位並填寫數值');
+  const op=$('paperJudgeOp').value,judge=op==='range'?{col:$('paperJudgeCol').value,op,min:$('paperJudgeMin').value.trim(),max:$('paperJudgeMax').value.trim()}:{col:$('paperJudgeCol').value,op,value:$('paperJudgeValue').value.trim()};
+  if(chosen==='judge'){
+   if(!judge.col)return toast('請選擇判定欄位');
+   if(op==='range'){const min=parseFloat(judge.min),max=parseFloat(judge.max);
+    if(!Number.isFinite(min)&&!Number.isFinite(max))return toast('請填寫最小值或最大值');
+    if((judge.min&&!Number.isFinite(min))||(judge.max&&!Number.isFinite(max)))return toast('最小值、最大值請填數字');
+    if(Number.isFinite(min)&&Number.isFinite(max)&&min>max)return toast('最小值不可大於最大值');
+   }else if(!Number.isFinite(parseFloat(judge.value)))return toast('請填寫數值');
+  }
   c.label=$('paperColLabel').value.trim();
   delete c.formula;delete c.format;delete c.judge;
   if(chosen==='calc'){c.formula=formula;c.format=$('paperColFormat').value}
   if(chosen==='judge')c.judge=judge;
   paperTouch();closeModal();renderPaperEditor();
  });
+ paperJudgeMode();
  if(s.columns.length>1)$('modalSave').closest('.modal-actions').insertAdjacentHTML('afterbegin',`<button type="button" class="danger paper-col-delete" onclick="closeModal();paperRemoveColumn(${si},${ci})">刪除</button>`);
 }
+function paperJudgeMode(){const range=$('paperJudgeOp').value==='range';document.querySelectorAll('[data-judge]').forEach(el=>el.hidden=(el.dataset.judge==='range')!==range)}
 function paperColumnType(type){
  document.querySelectorAll('.paper-type-switch [data-type]').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.type===type)));
  document.querySelectorAll('.paper-type-box').forEach(box=>box.hidden=box.dataset.box!==type);
