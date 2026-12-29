@@ -4,7 +4,7 @@ const PAPER_FORMATS=[['0','整數'],['0.0','小數點後一位'],['0.00','小數
 let paperView={mode:'list',id:''},paperDraft=null,paperDirty=false,paperSearch='';
 
 function paperUid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
-function paperReports(){return db.internalPaperReports||(db.internalPaperReports=[])}
+function paperReports(){const list=db.internalPaperReports||(db.internalPaperReports=[]);list.forEach(r=>(r.sections||[]).forEach(paperEnsureGrid));return list}
 function paperSeedTemplates(){
  return [{id:'tpl-spectrum',name:'光譜儀',basis:'QM-OP-27',sections:[
   {title:'1.雷射二極體監控:',columns:[{label:'類別／項次'},{label:'波長(nm)'},{label:'第一次量測值(nm)'},{label:'本次測試值(nm)'},{label:'波長偏移率(%)',formula:'(D-C)/C',format:'0.000%'},{label:'dBm'}],
@@ -13,26 +13,15 @@ function paperSeedTemplates(){
    rows:[['1310','1309.48','','','','PASS'],['1550','1549.68','','','','PASS'],['1270','1268.36','','','','PASS']]}
  ]}];
 }
-function paperTemplates(){return db.settings.internalPaperTemplates||(db.settings.internalPaperTemplates=paperSeedTemplates())}
+function paperTemplates(){const list=db.settings.internalPaperTemplates||(db.settings.internalPaperTemplates=paperSeedTemplates());list.forEach(t=>(t.sections||[]).forEach(paperEnsureGrid));return list}
 function paperCanEdit(){return !window.Cloud||Cloud.canWrite('internalPaper')}
 const paperClone=value=>JSON.parse(JSON.stringify(value));
 
-// Formulas use column letters (A = first column of the table) with + - * / and brackets, e.g. (D-C)/C.
-function paperCalc(formula,row){
- const src=String(formula||'').replace(/\s+/g,'');if(!src||!/^[A-Z0-9.+\-*/()]+$/.test(src))return '';
- let i=0,bad=false;
- const peek=()=>src[i],num=()=>{
-  if(peek()==='('){i++;const v=expr();if(src[i++]!==')')bad=true;return v}
-  if(peek()==='-'){i++;return -num()}
-  if(/[A-Z]/.test(peek()||'')){const v=parseFloat(row[src.charCodeAt(i++)-65]);if(!Number.isFinite(v))bad=true;return v}
-  const m=/^\d*\.?\d+/.exec(src.slice(i));if(!m){bad=true;i=src.length;return 0}i+=m[0].length;return Number(m[0]);
- };
- const term=()=>{let v=num();while(peek()==='*'||peek()==='/'){const op=src[i++],r=num();v=op==='*'?v*r:v/r}return v};
- const expr=()=>{let v=term();while(peek()==='+'||peek()==='-'){const op=src[i++],r=term();v=op==='+'?v+r:v-r}return v};
- const v=expr();return bad||i<src.length||!Number.isFinite(v)?'':v;
-}
 function paperFormat(v,format){
  if(v===''||v==null)return '';
+ return paperFormatRaw(v,format).replace(/^-(?=0(?:\.0*)?%?$)/,'');
+}
+function paperFormatRaw(v,format){
  const f=String(format||''),m=/^0(?:\.(0+))?(%?)$/.exec(f);
  if(!m)return String(Math.round(v*1e6)/1e6);
  const digits=(m[1]||'').length;if(!m[2])return v.toFixed(digits);
@@ -42,59 +31,10 @@ function paperFormat(v,format){
  return pct.toFixed(Math.min(12,-Math.floor(Math.log10(abs)))).replace(/(\.\d*?[1-9])0+$/,'$1')+'%';
 }
 const PAPER_JUDGE_OPS=['>','<','=','<=','>='];
-// The value a cell stands for: a calculated column in the unit it is shown in (percent ×100), otherwise the typed number.
-function paperValue(section,row,ci){
- const col=section.columns[ci];if(!col)return NaN;
- if(col.formula){const v=paperCalc(col.formula,row);return v===''?NaN:String(col.format||'').endsWith('%')?v*100:v}
- return parseFloat(row[ci]);
-}
-// Several conditions may be set; the cell passes only when every condition passes.
-function paperJudge(section,row,judge){
- const results=(Array.isArray(judge)?judge:[judge]).map(one=>paperJudgeOne(section,row,one));
- return !results.length||results.includes('')?'':results.every(r=>r==='PASS')?'PASS':'FAIL';
-}
-function paperJudgeOne(section,row,judge){
- const ci=String(judge.col||'').charCodeAt(0)-65,v=paperValue(section,row,ci),t=parseFloat(judge.value);
- if(judge.op==='range'){
-  const min=parseFloat(judge.min),max=parseFloat(judge.max),e=1e-9;
-  if(!Number.isFinite(v)||(!Number.isFinite(min)&&!Number.isFinite(max)))return '';
-  return (!Number.isFinite(min)||v>=min-e)&&(!Number.isFinite(max)||v<=max+e)?'PASS':'FAIL';
- }
- if(!Number.isFinite(v)||!Number.isFinite(t))return '';
- const e=1e-9,ok={'>':v>t+e,'<':v<t-e,'=':Math.abs(v-t)<=e,'<=':v<=t+e,'>=':v>=t-e}[judge.op];
- return ok===undefined?'':ok?'PASS':'FAIL';
-}
-function paperAuto(col){return !!(col.formula||col.judge)}
-// A judge column's conditions for one row: the ones for every row (on the column) plus that row's own (kept in its cell).
+// An old judge column's conditions for one row: the column's plus the row's own (kept in its cell).
 function paperRowJudge(col,row,ci){return [...(Array.isArray(col.judge)?col.judge:col.judge?[col.judge]:[]),...(Array.isArray(row[ci])?row[ci]:[])]}
-// Written-out conditions, e.g. "D 誤差值(nm) ±0.5、E dBm >= -10"; a range whose ends are equal and opposite is shortened to ±.
-// letters=false leaves out the column letter (for the printed sheet).
-function paperCondText(section,j,letters=true){
- const n=v=>String(v??'').trim(),ci=String(j.col||'').charCodeAt(0)-65,label=paperColName(section,ci);
- const name=(letters?`${j.col} ${label}`:label||j.col).trim(),min=n(j.min),max=n(j.max);
- if(j.op!=='range')return `${name} ${j.op} ${n(j.value)}`;
- if(min!==''&&max!==''){const lo=parseFloat(min),hi=parseFloat(max);return Number.isFinite(lo)&&hi>0&&Math.abs(lo+hi)<1e-12?`${name} ±${max}`:`${name} ${min}～${max}`}
- return min!==''?`${name} >= ${min}`:`${name} <= ${max}`;
-}
-// A column's name with its merged heading in front, e.g. 平均(s)+ or 平衡電壓(V) for an unnamed sub-column.
-function paperColName(section,ci){
- const label=String(section.columns[ci]?.label||'').trim(),g=paperGroups(section).find(g=>g.from<=ci&&ci<=g.to);
- return g?String(g.label||'').trim()+label:label;
-}
-function paperJudgeText(section,list){return list.map(j=>paperCondText(section,j)).join('、')}
-// How a row is named in the acceptance list: its first typed value (e.g. 1550), else "第 n 列".
-function paperRowName(section,ri){
- const first=section.columns.findIndex(c=>!paperAuto(c)),v=first>=0?section.rows[ri]?.[first]:'';
- return v&&!Array.isArray(v)?String(v):`第 ${ri+1} 列`;
-}
-// Acceptance standard lines of one judge column: conditions for every row, then each row's own.
-function paperAcceptLines(section,ci,letters=false){
- const col=section.columns[ci],line=(j,row)=>`${row?row+'｜':''}${String(j.note||'').trim()?String(j.note).trim()+'：':''}${paperCondText(section,j,letters)}`;
- return [...new Set([...(Array.isArray(col.judge)?col.judge:col.judge?[col.judge]:[]).map(j=>line(j,'')),
-  ...section.rows.flatMap((row,ri)=>Array.isArray(row[ci])?row[ci].map(j=>line(j,paperRowName(section,ri))):[])])];
-}
-// Merged headings: groups [{from,to,label}] over neighbouring columns give the table a second header row.
-// edit=true keeps every column's own heading visible (the template editor needs them to open column settings).
+// Tables saved before the grid editor: columns over rows, with merged headings groups [{from,to,label}] over neighbouring
+// columns. Only paperSectionToGrid (paper-grid.js) still reads them.
 function paperGroups(section){
  const n=section.columns.length,taken=new Set();
  return (section.groups||[]).filter(g=>Number.isInteger(g.from)&&Number.isInteger(g.to)&&g.from>=0&&g.to<n&&g.from<=g.to)
@@ -114,9 +54,6 @@ function paperHeader(section,edit=false){
  }
  return [top,bottom];
 }
-const paperSpan=c=>`${c.colspan>1?` colspan="${c.colspan}"`:''}${c.rowspan>1?` rowspan="${c.rowspan}"`:''}`;
-function paperCell(section,row,ci){const col=section.columns[ci];return col.judge?paperJudge(section,row,paperRowJudge(col,row,ci)):col.formula?paperFormat(paperCalc(col.formula,row),col.format):String(row[ci]??'')}
-
 function paperRegistryRow(id){
  const key=String(id||'').trim().toLocaleLowerCase();if(!key)return null;
  return db.rows.filter(r=>String(r.id).trim().toLocaleLowerCase()===key).sort((a,b)=>String(b.month).localeCompare(String(a.month)))[0]||null;
@@ -172,7 +109,7 @@ function newPaperReport(){
   const t=tpls.find(t=>t.id===$('paperTemplatePick').value);closeModal();
   paperDraft={id:'',no:'',templateId:t?.id||'',templateName:t?.name||'',equipmentId:'',name:'',brandModel:'',serial:'',date:today(),basis:t?.basis||'',
    standards:[],temperature:'',humidity:'',filler:paperFillerDefault(),
-   sections:paperClone(t?.sections||[{title:'',columns:[{label:'項目'},{label:'標準值'},{label:'量測值'},{label:'判定'}],rows:[['','','','']]}])};
+   sections:paperClone(t?.sections||[{title:'',grid:paperBlankReportGrid()}])};
   paperDirty=false;paperView={mode:'edit',id:''};render();
  },'開始填寫');
 }
@@ -190,79 +127,16 @@ function renderPaperEditor(){
   :`<td><input aria-label="標準件 ${i+1} 名稱" value="${esc(s.name)}" oninput="paperStandard(${i},'name',this.value)"></td><td><input aria-label="標準件 ${i+1} 廠牌型號" value="${esc(s.brandModel)}" oninput="paperStandard(${i},'brandModel',this.value)"></td><td><input type="date" aria-label="標準件 ${i+1} 有效日期" value="${esc(s.due)}" oninput="paperStandard(${i},'due',this.value)"></td>`}<td class="paper-tools"><button class="paper-icon-button" aria-label="刪除標準件 ${i+1}" onclick="paperRemoveStandard(${i})"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button></td></tr>`).join('')}</tbody></table></div>
   <button class="paper-add" onclick="paperAddStandard()">＋ 新增標準件</button>${tpl?'<p class="paper-hint">名稱、廠牌／型號、有效日期會在填寫報告時從設備清冊帶入。</p>':''}</section>`}
  <section class="panel paper-card"><h3>校驗紀錄</h3>${tpl?'':`<div class="formgrid paper-env">${field('temperature','溫度（°C）')}${field('humidity','濕度（%）')}</div>`}
-  ${d.sections.map((s,si)=>paperSectionEditor(s,si,tpl)).join('')}
+  ${d.sections.map((s,si)=>paperGridSection(s,si,tpl)).join('')}
   ${tpl?'<button class="paper-add" onclick="paperAddSection()">＋ 新增表格</button>':''}</section></div>`;
 }
-function paperSectionEditor(s,si,tpl){
- const head=tpl?`<input class="paper-section-title" aria-label="表格標題" placeholder="表格標題，例如 1.雷射二極體監控:" value="${esc(s.title)}" oninput="paperSection(${si},'title',this.value)"><button class="danger" onclick="paperRemoveSection(${si})">刪除表格</button>`:`<h4>${esc(s.title)||'　'}</h4>`;
- const th=h=>h.gi!==undefined?(tpl?`<th${paperSpan(h)} class="paper-group-th"><button type="button" class="paper-col-button paper-group-button" aria-label="設定合併標題 ${esc(h.label)}" onclick="paperEditGroups(${si})"><span>${esc(h.label)||'合併標題'}</span></button></th>`:`<th${paperSpan(h)} class="paper-group-th">${esc(h.label)}</th>`)
-  :(c=>tpl?`<th${paperSpan(h)}><button type="button" class="paper-col-button" aria-label="設定欄位 ${esc(c.label||'未命名')}" onclick="paperEditColumn(${si},${h.ci})"><span><b class="paper-col-letter">${String.fromCharCode(65+h.ci)}</b>${esc(c.label)||'未命名欄位'}</span></button></th>`:`<th${paperSpan(h)}>${esc(c.label)}</th>`)(s.columns[h.ci]);
- const header=paperHeader(s,tpl),judges=s.columns.map((c,ci)=>c.judge?ci:-1).filter(ci=>ci>=0);
- const accept=judges.map(ci=>{const lines=paperAcceptLines(s,ci,tpl);return `<div class="paper-accept"><div class="paper-accept-head"><b>允收標準</b>${judges.length>1?`<span>${esc(s.columns[ci].label)}</span>`:''}<button type="button" onclick="paperEditJudge(${si},${ci})">修改</button></div>${lines.length?`<ul>${lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`:'<p class="paper-hint">尚未設定判定條件</p>'}</div>`}).join('');
- const cell=(row,ri,c,ci)=>tpl&&c.judge?`<td><div class="paper-calc-box paper-judge-text" aria-label="${esc(c.label)} 判定">${paperJudgeText(s,paperRowJudge(c,row,ci)).split('、').filter(Boolean).map(t=>`<div>${esc(t)}</div>`).join('')||'判定'}</div></td>`
-  :paperAuto(c)?`<td><input class="paper-calc-box" readonly tabindex="-1" aria-label="${esc(c.label)} ${c.judge?'判定':'自動計算'}" data-calc="${si}-${ri}-${ci}" placeholder="${c.judge?'判定':'自動計算'}" value="${tpl?'':esc(paperCell(s,row,ci))}"></td>`
-  :`<td><input aria-label="${esc(s.title)} 第 ${ri+1} 列 ${esc(c.label)}" ${tpl?'placeholder="預設值"':''} value="${esc(row[ci]??'')}" oninput="paperRowCell(${si},${ri},${ci},this.value)"></td>`;
- return `<div class="paper-section" data-section="${si}"><div class="paper-section-head">${head}</div>
- ${accept}<div class="tablewrap"><table class="paper-grid"><thead>${header.map((cells,hi)=>`<tr>${cells.map(th).join('')}${hi===0?`<th class="paper-tools"${header.length>1?' rowspan="2"':''}></th>`:''}</tr>`).join('')}</thead>
-  <tbody>${s.rows.map((row,ri)=>`<tr>${s.columns.map((c,ci)=>cell(row,ri,c,ci)).join('')}<td class="paper-tools"><button class="paper-icon-button" aria-label="刪除第 ${ri+1} 列" onclick="paperRemoveRow(${si},${ri})"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button></td></tr>`).join('')}</tbody></table></div>
-  ${tpl?`<div class="paper-section-actions"><button class="paper-add" onclick="paperAddRow(${si})">＋ 新增一列</button><button class="paper-add" onclick="paperAddColumn(${si})">＋ 新增一欄</button><button class="paper-add" onclick="paperEditGroups(${si})">合併標題</button></div>`:''}</div>`;
-}
-// One column's settings in a small dialog: name, and optionally an automatic calculation.
-function paperEditColumn(si,ci){
- const s=paperDraft.sections[si],c=s.columns[ci],letter=i=>String.fromCharCode(65+i);
- const type=c.judge?'judge':c.formula?'calc':'normal';
- paperJudgeSetup(s,ci);
- modal('欄位設定',`<label class="field">欄位名稱<input id="paperColLabel" value="${esc(c.label)}"></label>
- <div class="paper-type-switch" role="radiogroup" aria-label="欄位類型">${[['normal','一般'],['calc','自動計算'],['judge','判定']].map(([k,l])=>`<button type="button" role="radio" data-type="${k}" aria-checked="${type===k}" onclick="paperColumnType('${k}')">${l}</button>`).join('')}</div>
- <div class="paper-type-box" data-box="calc" ${type==='calc'?'':'hidden'}>
-  <label class="field">計算方式<input id="paperColFormula" placeholder="用欄位字母計算，例如 (D-C)/C" value="${esc(c.formula||'')}"></label>
-  <label class="field">數字格式<select id="paperColFormat">${PAPER_FORMATS.map(([k,l])=>`<option value="${k}" ${paperFormatChoice(c.format)===k?'selected':''}>${l}</option>`).join('')}</select></label>
- </div>
- <div class="paper-type-box" data-box="judge" ${type==='judge'?'':'hidden'}><div id="paperJudgeList"></div><button type="button" class="paper-add" onclick="paperJudgeAdd()">＋ 新增條件</button></div>`,()=>{
-  const chosen=document.querySelector('.paper-type-switch [aria-checked="true"]').dataset.type;
-  const formula=$('paperColFormula').value.toUpperCase().replace(/\s+/g,'').replace(/×/g,'*').replace(/÷/g,'/');
-  if(chosen==='calc'&&(!formula||paperCalc(formula,Array.from({length:10},(_,i)=>String(i*7+3)))===''))return toast('計算方式無法計算，請確認欄位字母與符號');
-  const list=paperJudgeRead();
-  if(chosen==='judge'){const error=paperJudgeError(list);if(error)return toast(error)}
-  if(chosen!=='judge')s.rows.forEach(row=>{if(Array.isArray(row[ci]))row[ci]=''});
-  c.label=$('paperColLabel').value.trim();
-  delete c.formula;delete c.format;delete c.judge;
-  if(chosen==='calc'){c.formula=formula;c.format=$('paperColFormat').value}
-  if(chosen==='judge')paperJudgeApply(s,ci,list);
-  paperTouch();closeModal();renderPaperEditor();
- });
- paperJudgeRender();
- if(s.columns.length>1)$('modalSave').closest('.modal-actions').insertAdjacentHTML('afterbegin',`<button type="button" class="danger paper-col-delete" onclick="closeModal();paperRemoveColumn(${si},${ci})">刪除</button>`);
-}
 let paperJudgeEdit={options:[],rows:[],list:[]};
-function paperJudgeApply(s,ci,list){
- const strip=({row,...j})=>{if(!String(j.note||'').trim())delete j.note;return j};
- s.columns[ci].judge=list.filter(j=>j.row==='all').map(strip);
- s.rows.forEach((row,ri)=>{const own=list.filter(j=>j.row===String(ri)).map(strip);row[ci]=own.length?own:''});
-}
-// 允收標準: the judge conditions of one column, editable in the template and in each report.
-function paperEditJudge(si,ci){
- const s=paperDraft.sections[si],c=s.columns[ci];
- paperJudgeSetup(s,ci);
- modal('允收標準'+(s.columns.filter(x=>x.judge).length>1?`（${c.label}）`:''),`<div id="paperJudgeList"></div><button type="button" class="paper-add" onclick="paperJudgeAdd()">＋ 新增條件</button>`,()=>{
-  const list=paperJudgeRead(),error=paperJudgeError(list);if(error)return toast(error);
-  if(!list.length)return toast('請新增至少一個判定條件');
-  paperJudgeApply(s,ci,list);paperTouch();closeModal();renderPaperEditor();
- });
- paperJudgeRender();
-}
-function paperJudgeSetup(s,ci){
- const c=s.columns[ci],letter=i=>String.fromCharCode(65+i);
- paperJudgeEdit={options:s.columns.map((col,i)=>i===ci?null:[letter(i),letter(i)+' '+(paperColName(s,i)||'未命名')]).filter(Boolean),rows:s.rows.map((row,ri)=>[String(ri),`第 ${ri+1} 列`+(paperRowName(s,ri)!==`第 ${ri+1} 列`?`（${paperRowName(s,ri)}）`:'')]),
-  list:paperClone([...(Array.isArray(c.judge)?c.judge:c.judge?[c.judge]:[]).map(j=>({...j,row:'all'})),...s.rows.flatMap((row,ri)=>Array.isArray(row[ci])?row[ci].map(j=>({...j,row:String(ri)})):[])])};
- if(!paperJudgeEdit.list.length)paperJudgeEdit.list=[{col:'',row:'all',op:'range',min:'',max:''}];
-}
 const PAPER_TRASH='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>';
 function paperJudgeRender(){
  const {options,list}=paperJudgeEdit;
  $('paperJudgeList').innerHTML=list.map((j,i)=>`<div class="paper-judge-item" data-index="${i}">
   <label class="field">判定欄位<select data-k="col"><option value="">請選擇</option>${options.map(([v,l])=>`<option value="${v}" ${j.col===v?'selected':''}>${esc(l)}</option>`).join('')}</select></label>
-  <label class="field">套用列<select data-k="row"><option value="all">全部</option>${paperJudgeEdit.rows.map(([v,l])=>`<option value="${v}" ${j.row===v?'selected':''}>${esc(l)}</option>`).join('')}</select></label>
+  ${paperJudgeEdit.rows.length?`<label class="field">套用列<select data-k="row"><option value="all">全部</option>${paperJudgeEdit.rows.map(([v,l])=>`<option value="${v}" ${j.row===v?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`:''}
   <label class="field">條件<select data-k="op" onchange="paperJudgeRead();paperJudgeRender()"><option value="range" ${j.op==='range'?'selected':''}>範圍</option>${PAPER_JUDGE_OPS.map(op=>`<option ${j.op===op?'selected':''}>${op}</option>`).join('')}</select></label>
   ${j.op==='range'?`<label class="field">最小值<input data-k="min" inputmode="decimal" placeholder="不限" value="${esc(j.min??'')}"></label><span class="paper-judge-tilde">～</span><label class="field">最大值<input data-k="max" inputmode="decimal" placeholder="不限" value="${esc(j.max??'')}"></label>`
    :`<label class="field paper-judge-single">數值<input data-k="value" inputmode="decimal" value="${esc(j.value??'')}"></label>`}
@@ -288,34 +162,9 @@ function paperJudgeError(list){
  }
  return '';
 }
-let paperGroupEdit=[];
-function paperEditGroups(si){
- const s=paperDraft.sections[si];
- paperGroupEdit=paperClone(paperGroups(s));if(!paperGroupEdit.length)paperGroupEdit=[{from:0,to:Math.min(1,s.columns.length-1),label:''}];
- modal('合併標題',`<div id="paperGroupList"></div><button type="button" class="paper-add" onclick="paperGroupRead();paperGroupEdit.push({from:0,to:0,label:''});paperGroupRender(${si})">＋ 新增合併</button>`,()=>{
-  const list=paperGroupRead();
-  for(const [n,g] of list.entries()){const no=list.length>1?`第 ${n+1} 個：`:'';
-   if(!g.label)return toast(no+'請填寫標題');if(g.from>g.to)return toast(no+'起始欄不可在結束欄之後');
-   if(list.some((h,m)=>m!==n&&h.from<=g.to&&g.from<=h.to))return toast('合併的範圍不可重疊');}
-  s.groups=list.sort((x,y)=>x.from-y.from);if(!s.groups.length)delete s.groups;
-  paperTouch();closeModal();renderPaperEditor();
- });
- paperGroupRender(si);
-}
-function paperGroupRender(si){
- const s=paperDraft.sections[si],opts=v=>s.columns.map((c,i)=>`<option value="${i}" ${v===i?'selected':''}>${String.fromCharCode(65+i)} ${esc(c.label)||'未命名'}</option>`).join('');
- $('paperGroupList').innerHTML=paperGroupEdit.map((g,i)=>`<div class="paper-group-item"><label class="field">標題<input data-k="label" value="${esc(g.label)}" placeholder="例如 散消時間(s)量測次數"></label><label class="field">從<select data-k="from">${opts(g.from)}</select></label><span class="paper-judge-tilde">～</span><label class="field">到<select data-k="to">${opts(g.to)}</select></label><button type="button" class="paper-icon-button" aria-label="刪除第 ${i+1} 個合併" onclick="paperGroupRead();paperGroupEdit.splice(${i},1);paperGroupRender(${si})">${PAPER_TRASH}</button></div>`).join('')||'<p class="paper-hint">目前沒有合併標題。</p>';
-}
-function paperGroupRead(){
- paperGroupEdit=[...document.querySelectorAll('#paperGroupList .paper-group-item')].map(item=>({label:item.querySelector('[data-k=label]').value.trim(),from:Number(item.querySelector('[data-k=from]').value),to:Number(item.querySelector('[data-k=to]').value)}));
- return paperGroupEdit;
-}
+function paperBlankReportGrid(){const g=paperNewGrid(2,4);['項目','標準值','量測值','判定'].forEach((v,c)=>g.cells[0][c].v=v);return g}
 function paperJudgeAdd(){paperJudgeRead();paperJudgeEdit.list.push({col:'',row:'all',op:'range',min:'',max:''});paperJudgeRender()}
 function paperJudgeRemove(i){paperJudgeRead();paperJudgeEdit.list.splice(i,1);paperJudgeRender()}
-function paperColumnType(type){
- document.querySelectorAll('.paper-type-switch [data-type]').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.type===type)));
- document.querySelectorAll('.paper-type-box').forEach(box=>box.hidden=box.dataset.box!==type);
-}
 function paperFormatChoice(format){const f=String(format||'');return PAPER_FORMATS.some(([k])=>k===f)?f:f.endsWith('%')?'0.0%':PAPER_DEFAULT_FORMAT}
 function paperTouch(){paperDirty=true}
 function paperSet(key,value){paperDraft[key]=value;paperTouch()}
@@ -361,23 +210,8 @@ function paperPickClose(){document.getElementById('paperPickPanel')?.remove();do
 function paperAddStandard(){paperDraft.standards.push(paperView.mode==='template'?'':{id:'',name:'',brandModel:'',due:''});paperTouch();renderPaperEditor()}
 function paperRemoveStandard(i){paperDraft.standards.splice(i,1);paperTouch();renderPaperEditor()}
 function paperSection(si,key,value){paperDraft.sections[si][key]=value;paperTouch()}
-function paperColumn(si,ci,key,value){paperDraft.sections[si].columns[ci][key]=value;paperTouch()}
-function paperRowCell(si,ri,ci,value){
- const s=paperDraft.sections[si];s.rows[ri][ci]=value;paperTouch();
- s.columns.forEach((c,cj)=>{if(paperAuto(c)){const el=document.querySelector(`[data-calc="${si}-${ri}-${cj}"]`);if(el)el.value=paperCell(s,s.rows[ri],cj)}});
-}
-function paperAddRow(si){const s=paperDraft.sections[si];s.rows.push(s.columns.map(()=>''));paperTouch();renderPaperEditor()}
-function paperRemoveRow(si,ri){paperDraft.sections[si].rows.splice(ri,1);paperTouch();renderPaperEditor()}
-function paperAddSection(){paperDraft.sections.push({title:'',columns:[{label:''},{label:''},{label:''}],rows:[['','','']]});paperTouch();renderPaperEditor()}
+function paperAddSection(){paperDraft.sections.push({title:'',grid:null});paperTouch();renderPaperEditor()}
 function paperRemoveSection(si){if(!confirm('刪除這個表格？'))return;paperDraft.sections.splice(si,1);paperTouch();renderPaperEditor()}
-function paperAddColumn(si){const s=paperDraft.sections[si];if(s.columns.length>=16)return toast('每個表格最多 16 欄');s.columns.push({label:''});s.rows.forEach(r=>r.push(''));paperTouch();renderPaperEditor()}
-function paperRemoveColumn(si,ci){const s=paperDraft.sections[si];if(s.columns.length<=1)return;s.columns.splice(ci,1);s.rows.forEach(r=>r.splice(ci,1));
- if(s.groups){s.groups=s.groups.map(g=>({...g,from:g.from>ci?g.from-1:g.from,to:g.to>=ci?g.to-1:g.to})).filter(g=>g.from<=g.to);if(!s.groups.length)delete s.groups}
- // Judge conditions that pointed at the removed column go; later letters move up by one.
- const fix=list=>list.filter(j=>j.col.charCodeAt(0)-65!==ci).map(j=>{const k=j.col.charCodeAt(0)-65;return k>ci?{...j,col:String.fromCharCode(64+k)}:j});
- s.columns.forEach(c=>{if(Array.isArray(c.judge))c.judge=fix(c.judge)});s.rows.forEach(r=>r.forEach((v,k)=>{if(Array.isArray(v))r[k]=fix(v)}));
- paperTouch();renderPaperEditor()}
-
 function savePaperReport(){
  if(!paperCanEdit())return toast('此帳號僅供檢視');
  const d=paperDraft;['equipmentId','name','brandModel','serial','basis','filler','temperature','humidity'].forEach(k=>d[k]=String(d[k]||'').trim());
@@ -427,8 +261,8 @@ function paperSheet(r,logo){
   ${(r.standards.length?r.standards:[{}]).map((s,i)=>`<tr>${td(s.id?i+1:'')}${td(s.id)}${td(s.name,'small')}${td(s.brandModel,'small')}${td(paperDateText(s.due))}</tr>`).join('')}
   <tr><td colspan="5" class="head">校驗記錄</td></tr></tbody></table>
  <div class="record">${r.sections.map((s,si)=>`<div class="record-title">${esc(s.title)}</div>${si===0&&(r.temperature||r.humidity)?`<div class="env"><span>溫度：${esc(r.temperature)}${r.temperature?'°C':''}</span><span>溼度：${esc(r.humidity)}${r.humidity?'%':''}</span></div>`:''}
-  ${s.columns.some(c=>c.judge)?`<div class="accept"><b>允收標準：</b>${s.columns.map((c,ci)=>c.judge?paperAcceptLines(s,ci):[]).flat().map(l=>`<div>${esc(l)}</div>`).join('')}</div>`:''}
-  <table class="data"><tbody>${paperHeader(s).map(cells=>`<tr>${cells.map(h=>`<td class="label tiny"${paperSpan(h)}>${esc(h.gi!==undefined?h.label:s.columns[h.ci].label)}</td>`).join('')}</tr>`).join('')}${s.rows.map(row=>`<tr>${s.columns.map((c,ci)=>td(paperCell(s,row,ci))).join('')}</tr>`).join('')}</tbody></table>`).join('')}
+  ${s.grid&&paperGridAccept(s.grid).length?`<div class="accept"><b>允收標準：</b>${paperGridAccept(s.grid).map(l=>`<div>${esc(l)}</div>`).join('')}</div>`:''}
+  ${s.grid?paperGridSheet(s.grid):''}`).join('')}
   ${!r.sections.length&&(r.temperature||r.humidity)?`<div class="env"><span>溫度：${esc(r.temperature)}°C</span><span>溼度：${esc(r.humidity)}%</span></div>`:''}</div>
  <table class="sign"><colgroup><col style="width:13.5%"/><col style="width:34%"/><col style="width:17.5%"/><col style="width:35%"/></colgroup><tbody><tr>${td('核准','label')}${td('')}${td('填表人','label')}${td(r.filler,'big')}</tr></tbody></table></div>`;
 }
@@ -448,7 +282,7 @@ table+table,.record+table{margin-top:-1.5px}
 td.head{text-align:left;font-size:17px;height:34px;padding-left:12px}
 .sheet{flex:1;display:flex;flex-direction:column}.record{flex:1;border:1.5px solid #000;border-top:0;padding:4px 12px 16px}
 .record-title{font-size:16px;margin:10px 0 4px}.env{display:flex;gap:32px;font-size:13px;margin:0 0 4px}
-.data td{height:32px;font-size:15px}.data td.tiny{font-size:12px;height:30px}
+.data td{height:32px;font-size:15px}.data td.label{font-size:12px;height:30px}
 .accept{font-size:13px;margin:0 0 4px;line-height:1.45}.accept>div{padding-left:12px}
 .sign td{height:58px;font-size:16px}.sign td.big{font-size:18px}`;
 // Lay the sheet out in a clean frame to measure it, then rasterise it.
@@ -525,15 +359,14 @@ function renderPaperTemplates(){
  $('content').innerHTML=`<div class="internal-paper-workspace"><div class="toolbar"><span class="toolbar-actions"><button class="primary" onclick="newPaperTemplate()">＋ 新增模板</button></span></div>
  <div class="tablewrap"><table class="paper-list-table"><thead><tr><th>模板名稱</th><th>校驗依據</th><th>表格數</th><th>已使用</th></tr></thead><tbody>${tpls.map(t=>`<tr class="paper-list-row" tabindex="0" onclick="editPaperTemplate('${esc(t.id)}')" onkeydown="if(event.key==='Enter')editPaperTemplate('${esc(t.id)}')"><td>${esc(t.name)}</td><td>${esc(t.basis)}</td><td>${t.sections.length}</td><td>${used(t.id)} 份</td></tr>`).join('')||'<tr><td colspan="4" class="paper-empty">尚無模板</td></tr>'}</tbody></table></div></div>`;
 }
-function newPaperTemplate(){paperDraft={id:'',name:'',basis:'',sections:[{title:'',columns:[{label:''},{label:''},{label:''}],rows:[['','','']]}]};paperDirty=false;paperView={mode:'template',id:''};render()}
+function newPaperTemplate(){paperDraft={id:'',name:'',basis:'',sections:[{title:'',grid:null}]};paperDirty=false;paperView={mode:'template',id:''};render()}
 function editPaperTemplate(id){const t=paperTemplates().find(t=>t.id===id);if(!t)return;paperDraft=paperClone(t);paperDirty=false;paperView={mode:'template',id};render()}
 function savePaperTemplate(){
  if(!paperCanEdit())return toast('此帳號僅供檢視');
  const d=paperDraft;d.name=String(d.name||'').trim();d.basis=String(d.basis||'').trim();
  if(!d.name)return toast('請填寫模板名稱');
  const tpls=paperTemplates();if(tpls.some(t=>t.id!==d.id&&t.name===d.name))return toast('已有同名模板');
- const badFormula=d.sections.flatMap(s=>s.columns).find(c=>c.formula&&paperCalc(c.formula,Array.from({length:10},(_,i)=>String(i*7+3)))==='');
- if(badFormula)return toast('公式無法計算：'+badFormula.formula);
+ if(d.sections.some(s=>!s.grid))return toast('還有表格沒有建立，請按「建立表格」或刪除該表格');
  delete d.standards;
  if(!d.id){d.id='tpl-'+paperUid();tpls.push(d)}else{const i=tpls.findIndex(t=>t.id===d.id);tpls[i]=d}
  paperDirty=false;paperDraft=null;paperView={mode:'templates',id:''};save();toast('模板已儲存');
