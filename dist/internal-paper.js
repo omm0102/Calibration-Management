@@ -139,7 +139,7 @@ function paperJudgeRender(){
   <label class="field">判定欄位<select data-k="col"><option value="">請選擇</option>${options.map(([v,l])=>`<option value="${v}" ${j.col===v?'selected':''}>${esc(l)}</option>`).join('')}</select></label>
   ${paperJudgeEdit.rows.length?`<label class="field">套用列<select data-k="row"><option value="all">全部</option>${paperJudgeEdit.rows.map(([v,l])=>`<option value="${v}" ${j.row===v?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`:''}
   <label class="field">條件<select data-k="op" onchange="paperJudgeRead();paperJudgeRender()"><option value="range" ${j.op==='range'?'selected':''}>範圍</option>${PAPER_JUDGE_OPS.map(op=>`<option ${j.op===op?'selected':''}>${op}</option>`).join('')}</select></label>
-  ${j.op==='range'?`<label class="field">最小值<input data-k="min" inputmode="decimal" placeholder="不限" value="${esc(j.min??'')}"></label><span class="paper-judge-tilde">～</span><label class="field">最大值<input data-k="max" inputmode="decimal" placeholder="不限" value="${esc(j.max??'')}"></label>`
+  ${j.op==='range'?`<label class="field">最小值<input data-k="min" inputmode="decimal" placeholder="不限" value="${esc(j.min??'')}"></label><label class="field">最大值<input data-k="max" inputmode="decimal" placeholder="不限" value="${esc(j.max??'')}"></label>`
    :`<label class="field paper-judge-single">數值<input data-k="value" inputmode="decimal" value="${esc(j.value??'')}"></label>`}
   <button type="button" class="paper-icon-button" aria-label="刪除第 ${i+1} 個條件" onclick="paperJudgeRemove(${i})">${PAPER_TRASH}</button>
   <label class="field paper-judge-note">說明<input data-k="note"  value="${esc(j.note??'')}"></label></div>`).join('');
