@@ -144,12 +144,11 @@ function editPaperReport(id){const r=paperReports().find(r=>r.id===id);if(!r)ret
 function renderPaperEditor(){
  const tpl=paperView.mode==='template',d=paperDraft;if(!d)return paperGo(tpl?'templates':'list');
  const field=(key,label,type='text',extra='')=>`<label class="field">${label}<input type="${type}" value="${esc(d[key]??'')}" oninput="paperSet('${key}',this.value)" ${extra}></label>`;
- const ids=[...new Set(db.rows.map(r=>r.id).filter(Boolean))].sort();
  $('content').innerHTML=`<div class="internal-paper-workspace paper-editor"><div class="toolbar"><button onclick="paperGo('${tpl?'templates':d.id?'view':'list'}','${tpl?'':esc(d.id)}')">‹ 返回</button><strong class="paper-editor-no">${tpl?'':esc(d.no||'報告編號：儲存後自動產生')}</strong><span class="toolbar-actions">${tpl&&d.id?'<button class="danger" onclick="deletePaperTemplate()">刪除模板</button>':''}<button class="primary" onclick="${tpl?'savePaperTemplate()':'savePaperReport()'}">儲存</button></span></div>
  <section class="panel paper-card"><h3>${tpl?'模板資料':'基本資料'}</h3><div class="formgrid paper-basic">${tpl?field('name','模板名稱')+field('basis','預設校驗依據'):
   field('equipmentId','設備編號／機台號')+field('name','名稱')+field('brandModel','廠牌／型號')+field('serial','序號')+field('date','校驗日期','date')+field('basis','校驗依據')+field('filler','填表人')}</div></section>
- ${tpl?'':` <section class="panel paper-card"><h3>校驗使用標準件</h3><datalist id="paperIds">${ids.map(id=>`<option value="${esc(id)}">`).join('')}</datalist>
-  <div class="tablewrap"><table class="paper-grid"><thead><tr><th class="paper-no">No.</th><th>編號</th>${tpl?'':'<th>名稱</th><th>廠牌／型號</th><th>有效日期</th>'}<th class="paper-tools"></th></tr></thead><tbody>${(tpl?d.standards.map(id=>({id})):d.standards).map((s,i)=>`<tr><td class="paper-no">${i+1}</td><td><input list="paperIds" aria-label="標準件 ${i+1} 編號" value="${esc(s.id)}" onchange="paperStandardId(${i},this.value)"></td>${tpl?'':`<td><input aria-label="標準件 ${i+1} 名稱" value="${esc(s.name)}" oninput="paperStandard(${i},'name',this.value)"></td><td><input aria-label="標準件 ${i+1} 廠牌型號" value="${esc(s.brandModel)}" oninput="paperStandard(${i},'brandModel',this.value)"></td><td><input type="date" aria-label="標準件 ${i+1} 有效日期" value="${esc(s.due)}" oninput="paperStandard(${i},'due',this.value)"></td>`}<td class="paper-tools"><button class="paper-icon-button" aria-label="刪除標準件 ${i+1}" onclick="paperRemoveStandard(${i})"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button></td></tr>`).join('')}</tbody></table></div>
+ ${tpl?'':` <section class="panel paper-card"><h3>校驗使用標準件</h3>
+  <div class="tablewrap"><table class="paper-grid"><thead><tr><th class="paper-no">No.</th><th>編號</th>${tpl?'':'<th>名稱</th><th>廠牌／型號</th><th>有效日期</th>'}<th class="paper-tools"></th></tr></thead><tbody>${(tpl?d.standards.map(id=>({id})):d.standards).map((s,i)=>`<tr><td class="paper-no">${i+1}</td><td><button type="button" class="paper-pick ${s.id?'':'is-empty'}" aria-haspopup="listbox" aria-label="標準件 ${i+1} 編號" onclick="paperPickOpen(${i},this)"><span>${esc(s.id)||'選擇編號'}</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></td>${tpl?'':`<td><input aria-label="標準件 ${i+1} 名稱" value="${esc(s.name)}" oninput="paperStandard(${i},'name',this.value)"></td><td><input aria-label="標準件 ${i+1} 廠牌型號" value="${esc(s.brandModel)}" oninput="paperStandard(${i},'brandModel',this.value)"></td><td><input type="date" aria-label="標準件 ${i+1} 有效日期" value="${esc(s.due)}" oninput="paperStandard(${i},'due',this.value)"></td>`}<td class="paper-tools"><button class="paper-icon-button" aria-label="刪除標準件 ${i+1}" onclick="paperRemoveStandard(${i})"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button></td></tr>`).join('')}</tbody></table></div>
   <button class="paper-add" onclick="paperAddStandard()">＋ 新增標準件</button>${tpl?'<p class="paper-hint">名稱、廠牌／型號、有效日期會在填寫報告時從設備清冊帶入。</p>':''}</section>`}
  <section class="panel paper-card"><h3>校驗紀錄</h3>${tpl?'':`<div class="formgrid paper-env">${field('temperature','溫度（°C）')}${field('humidity','濕度（%）')}</div>`}
   ${d.sections.map((s,si)=>paperSectionEditor(s,si,tpl)).join('')}
@@ -245,6 +244,27 @@ function paperStandardId(i,value){
  else{const found=paperStandardFromRegistry(value.trim());paperDraft.standards[i]=paperRegistryRow(value)?found:{...paperDraft.standards[i],id:value.trim()}}
  paperTouch();renderPaperEditor();
 }
+// Standard picker: a search box on top, eight rows visible, the rest scroll.
+function paperPickOpen(i,button){
+ paperPickClose();
+ const ids=[...new Set(db.rows.map(r=>String(r.id||'').trim()).filter(Boolean))].sort(),names=Object.fromEntries(ids.map(id=>[id,paperRegistryRow(id)?.name||'']));
+ const box=document.createElement('div');box.className='paper-pick-panel';box.id='paperPickPanel';
+ box.innerHTML=`<input class="paper-pick-search" placeholder="搜尋編號或名稱" aria-label="搜尋標準件"><div class="paper-pick-list" role="listbox"></div>`;
+ document.body.appendChild(box);
+ const r=button.uiRect(),below=uiViewH()-r.bottom>380;
+ Object.assign(box.style,{left:r.left+'px',width:Math.max(r.width,280)+'px',...(below?{top:r.bottom+4+'px'}:{bottom:uiViewH()-r.top+4+'px'})});
+ const search=box.querySelector('input'),list=box.querySelector('.paper-pick-list');
+ const draw=()=>{const q=search.value.trim().toLocaleLowerCase(),hits=ids.filter(id=>!q||id.toLocaleLowerCase().includes(q)||names[id].toLocaleLowerCase().includes(q));
+  list.innerHTML=hits.map(id=>`<button type="button" role="option" data-id="${esc(id)}"><b>${esc(id)}</b><span>${esc(names[id])}</span></button>`).join('')||`<p class="paper-pick-empty">${search.value.trim()?'按 Enter 使用「'+esc(search.value.trim())+'」':'沒有資料'}</p>`};
+ const pick=id=>{paperPickClose();paperStandardId(i,id)};
+ list.onclick=e=>{const b=e.target.closest('[data-id]');if(b)pick(b.dataset.id)};
+ search.oninput=draw;
+ search.onkeydown=e=>{if(e.key==='Escape')paperPickClose();if(e.key==='Enter'){e.preventDefault();const first=list.querySelector('[data-id]'),q=search.value.trim();const exact=ids.find(id=>id.toLocaleLowerCase()===q.toLocaleLowerCase());if(exact)pick(exact);else if(first&&list.querySelectorAll('[data-id]').length===1)pick(first.dataset.id);else if(q)pick(q)}};
+ draw();search.focus();
+ setTimeout(()=>{document.addEventListener('mousedown',paperPickOutside);addEventListener('scroll',paperPickClose,{capture:true,once:true})});
+}
+function paperPickOutside(e){if(!e.target.closest('#paperPickPanel'))paperPickClose()}
+function paperPickClose(){document.getElementById('paperPickPanel')?.remove();document.removeEventListener('mousedown',paperPickOutside)}
 function paperAddStandard(){paperDraft.standards.push(paperView.mode==='template'?'':{id:'',name:'',brandModel:'',due:''});paperTouch();renderPaperEditor()}
 function paperRemoveStandard(i){paperDraft.standards.splice(i,1);paperTouch();renderPaperEditor()}
 function paperSection(si,key,value){paperDraft.sections[si][key]=value;paperTouch()}
