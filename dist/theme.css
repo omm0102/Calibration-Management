@@ -59,7 +59,7 @@ body.app-shell :is(button,input,select,textarea,.panel,.event,.todo){transition-
 /* Focus shows at once: inputs firm their border without a tween. */
 body.app-shell :is(input,select,textarea):focus{transition-duration:0s}
 body.app-shell .registry-export{color:var(--color-success);border-color:var(--color-success)}
-body.app-shell .registry-restore{background:var(--color-warning-soft);color:var(--color-warning-text);border-color:var(--color-warning-border)}
+body.app-shell .registry-restore{background:var(--color-surface);color:var(--color-text);border-color:var(--color-border)}
 /* Monthly report controls share the shell; the fixed report canvas keeps its geometry. */
 body.report-shell{font-family:var(--font-ui);background:var(--color-canvas);color:var(--color-text)}
 .report-shell .app>.panel{border-color:var(--color-border);border-radius:var(--radius-card);box-shadow:var(--shadow-card)}
