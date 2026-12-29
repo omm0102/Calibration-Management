@@ -163,7 +163,7 @@ function paperSectionEditor(s,si,tpl){
  return `<div class="paper-section" data-section="${si}"><div class="paper-section-head">${head}</div>
  <div class="tablewrap"><table class="paper-grid"><thead><tr>${s.columns.map(th).join('')}<th class="paper-tools"></th></tr></thead>
   <tbody>${s.rows.map((row,ri)=>`<tr>${s.columns.map((c,ci)=>cell(row,ri,c,ci)).join('')}<td class="paper-tools"><button class="paper-icon-button" aria-label="刪除第 ${ri+1} 列" onclick="paperRemoveRow(${si},${ri})"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button></td></tr>`).join('')}</tbody></table></div>
-  <div class="paper-section-actions"><button class="paper-add" onclick="paperAddRow(${si})">＋ 新增一列</button>${tpl?`<button class="paper-add" onclick="paperAddColumn(${si})">＋ 新增一欄</button>`:''}</div></div>`;
+  ${tpl?`<div class="paper-section-actions"><button class="paper-add" onclick="paperAddRow(${si})">＋ 新增一列</button><button class="paper-add" onclick="paperAddColumn(${si})">＋ 新增一欄</button></div>`:''}</div>`;
 }
 // One column's settings in a small dialog: name, and optionally an automatic calculation.
 function paperEditColumn(si,ci){
