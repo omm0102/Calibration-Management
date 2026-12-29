@@ -1067,7 +1067,6 @@ body.app-shell .settings-column-options input{width:20px;height:20px;margin:0;fl
 body.app-shell .settings-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:24px;padding-top:16px;border-top:1px solid var(--color-divider)}
 body.app-shell .settings-actions .registry-restore{margin-right:auto}
 body.app-shell .settings-title{margin:0 0 24px;padding-bottom:16px;border-bottom:1px solid var(--color-divider)}
-body.app-shell .settings-hint{margin:0 0 16px}
 body.app-shell .settings-size-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px}
 body.app-shell .settings-size-row{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--color-divider)}
 body.app-shell .settings-size-name{flex:1;min-width:0}
@@ -1174,7 +1173,6 @@ body.app-shell .vendor-info-table:not(.calibration-reminders-table) th:nth-child
 .paper-grid .paper-calc{text-align:center;color:var(--color-muted);font-variant-numeric:tabular-nums}
 .paper-icon-button{min-width:32px;padding:4px 8px}
 .paper-add{margin-top:8px}
-.paper-hint{margin:8px 0 0;color:var(--color-muted);font-size:13px}
 .paper-section{margin-top:20px}
 .paper-section-head{display:flex;gap:8px;align-items:center;margin-bottom:8px}
 .paper-section-head h4{margin:0;font-size:15px;font-weight:600}
@@ -1227,12 +1225,9 @@ body.app-shell:is([data-page="external"],[data-page="internal"]) #content{scroll
 .paper-pick-panel{animation:pick-panel-in var(--motion-enter) var(--motion-ease);transform-origin:top}
 @media(prefers-reduced-motion:reduce){.paper-pick-panel{animation:none}}
 
-.paper-accept{margin:4px 0 10px;padding:10px 12px;border:1px solid var(--color-border);background:var(--color-soft)}
-.paper-accept-head{display:flex;align-items:center;gap:8px}
-.paper-accept-head span{color:var(--color-muted)}
-.paper-accept-head button{margin-left:auto;padding:4px 12px}
-.paper-accept ul{margin:6px 0 0;padding-left:20px}
-.paper-accept li{margin:2px 0}
+.paper-accept{display:flex;align-items:center;gap:12px;margin:4px 0 10px;padding:10px 12px;border:1px solid var(--color-border);background:var(--color-soft)}
+.paper-accept p{flex:1;margin:0;min-width:0;overflow-wrap:anywhere}
+.paper-accept button{flex:none;padding:4px 12px}
 .paper-judge-item .paper-judge-note{grid-column:1/-1;margin-top:-2px}
 .paper-judge-item{padding-bottom:10px;border-bottom:1px dashed var(--color-border)}
 /* 內校紙本報告：表格（格子） */

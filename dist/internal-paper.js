@@ -92,7 +92,7 @@ function renderPaperList(){
  const list=paperReports().filter(r=>!needle||[r.no,r.equipmentId,r.name,r.filler,r.templateName].some(x=>String(x||'').toLocaleLowerCase().includes(needle)))
   .sort((a,b)=>String(b.no).localeCompare(String(a.no)));
  const edit=paperCanEdit();
- $('content').innerHTML=`<div class="internal-paper-workspace"><div class="toolbar"><input class="search" aria-label="搜尋內校紙本報告" placeholder="搜尋報告編號、設備編號或名稱" value="${esc(paperSearch)}" oninput="paperSearch=this.value;renderPaperListRows()">${edit?`<span class="toolbar-actions"><button class="primary" onclick="newPaperReport()">＋ 新增報告</button></span>`:''}</div>
+ $('content').innerHTML=`<div class="internal-paper-workspace"><div class="toolbar"><input class="search" aria-label="搜尋內校紙本報告" placeholder="搜尋" value="${esc(paperSearch)}" oninput="paperSearch=this.value;renderPaperListRows()">${edit?`<span class="toolbar-actions"><button class="primary" onclick="newPaperReport()">＋ 新增報告</button></span>`:''}</div>
  <div class="tablewrap"><table class="paper-list-table"><thead><tr><th>報告編號</th><th>設備編號／機台號</th><th>名稱</th><th>校驗日期</th><th>模板</th><th>填表人</th></tr></thead><tbody id="paperListBody">${paperListRows(list)}</tbody></table></div></div>`;
 }
 function paperListRows(list){
@@ -125,8 +125,8 @@ function renderPaperEditor(){
  ${tpl?'':` <section class="panel paper-card"><h3>校驗使用標準件</h3>
   <div class="tablewrap"><table class="paper-grid"><thead><tr><th class="paper-no">No.</th><th>編號</th>${tpl?'':'<th>名稱</th><th>廠牌／型號</th><th>有效日期</th>'}<th class="paper-tools"></th></tr></thead><tbody>${(tpl?d.standards.map(id=>({id})):d.standards).map((s,i)=>`<tr><td class="paper-no">${i+1}</td><td><button type="button" class="paper-pick ${s.id?'':'is-empty'}" aria-haspopup="listbox" aria-label="標準件 ${i+1} 編號" onclick="paperPickOpen(${i},this)"><span>${esc(s.id)||'選擇編號'}</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></td>${tpl?'':paperRegistryRow(s.id)?`<td><input class="paper-calc-box paper-locked" readonly tabindex="-1" aria-label="標準件 ${i+1} 名稱" value="${esc(s.name)}"></td><td><input class="paper-calc-box paper-locked" readonly tabindex="-1" aria-label="標準件 ${i+1} 廠牌型號" value="${esc(s.brandModel)}"></td><td><input class="paper-calc-box paper-locked" readonly tabindex="-1" aria-label="標準件 ${i+1} 有效日期" value="${esc(String(s.due||'').replace(/-/g,'/'))}"></td>`
   :`<td><input aria-label="標準件 ${i+1} 名稱" value="${esc(s.name)}" oninput="paperStandard(${i},'name',this.value)"></td><td><input aria-label="標準件 ${i+1} 廠牌型號" value="${esc(s.brandModel)}" oninput="paperStandard(${i},'brandModel',this.value)"></td><td><input type="date" aria-label="標準件 ${i+1} 有效日期" value="${esc(s.due)}" oninput="paperStandard(${i},'due',this.value)"></td>`}<td class="paper-tools"><button class="paper-icon-button" aria-label="刪除標準件 ${i+1}" onclick="paperRemoveStandard(${i})"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button></td></tr>`).join('')}</tbody></table></div>
-  <button class="paper-add" onclick="paperAddStandard()">＋ 新增標準件</button>${tpl?'<p class="paper-hint">名稱、廠牌／型號、有效日期會在填寫報告時從設備清冊帶入。</p>':''}</section>`}
- ${paperAcceptCard(d,tpl)}
+  <button class="paper-add" onclick="paperAddStandard()">＋ 新增標準件</button></section>`}
+ ${paperAcceptCard(d)}
  <section class="panel paper-card"><h3>校驗紀錄</h3>${tpl?'':`<div class="formgrid paper-env">${field('temperature','溫度（°C）')}${field('humidity','濕度（%）')}</div>`}
   ${d.sections.map((s,si)=>paperGridSection(s,si,tpl)).join('')}
   ${tpl?'<button class="paper-add" onclick="paperAddSection()">＋ 新增表格</button>':''}</section></div>`;
@@ -142,7 +142,7 @@ function paperJudgeRender(){
   ${j.op==='range'?`<label class="field">最小值<input data-k="min" inputmode="decimal" placeholder="不限" value="${esc(j.min??'')}"></label><span class="paper-judge-tilde">～</span><label class="field">最大值<input data-k="max" inputmode="decimal" placeholder="不限" value="${esc(j.max??'')}"></label>`
    :`<label class="field paper-judge-single">數值<input data-k="value" inputmode="decimal" value="${esc(j.value??'')}"></label>`}
   <button type="button" class="paper-icon-button" aria-label="刪除第 ${i+1} 個條件" onclick="paperJudgeRemove(${i})">${PAPER_TRASH}</button>
-  <label class="field paper-judge-note">說明<input data-k="note" placeholder="例如 消散時間 ±1000V 降至 ±100V（可留空）" value="${esc(j.note??'')}"></label></div>`).join('');
+  <label class="field paper-judge-note">說明<input data-k="note"  value="${esc(j.note??'')}"></label></div>`).join('');
 }
 function paperJudgeRead(){
  paperJudgeEdit.list=[...document.querySelectorAll('#paperJudgeList .paper-judge-item')].map(item=>{
@@ -262,7 +262,7 @@ function paperSheet(r,logo){
   ${(r.standards.length?r.standards:[{}]).map((s,i)=>`<tr>${td(s.id?i+1:'')}${td(s.id)}${td(s.name,'small')}${td(s.brandModel,'small')}${td(paperDateText(s.due))}</tr>`).join('')}
   <tr><td colspan="5" class="head">校驗記錄</td></tr></tbody></table>
  <div class="record">${r.sections.map((s,si)=>`<div class="record-title">${esc(s.title)}</div>${si===0&&(r.temperature||r.humidity)?`<div class="env"><span>溫度：${esc(r.temperature)}${r.temperature?'°C':''}</span><span>溼度：${esc(r.humidity)}${r.humidity?'%':''}</span></div>`:''}
-  ${s.grid&&paperGridAccept(s.grid).length?`<div class="accept"><b>允收標準：</b>${paperGridAccept(s.grid).map(l=>`<div>${esc(l)}</div>`).join('')}</div>`:''}
+  ${s.grid&&paperGridAccept(s.grid).length?`<div class="accept"><b>允收標準：</b>${esc(paperGridAccept(s.grid).join(' ; '))}</div>`:''}
   ${s.grid?paperGridSheet(s.grid):''}`).join('')}
   ${!r.sections.length&&(r.temperature||r.humidity)?`<div class="env"><span>溫度：${esc(r.temperature)}°C</span><span>溼度：${esc(r.humidity)}%</span></div>`:''}</div>
  <table class="sign"><colgroup><col style="width:13.5%"/><col style="width:34%"/><col style="width:17.5%"/><col style="width:35%"/></colgroup><tbody><tr>${td('核准','label')}${td('')}${td('填表人','label')}${td(r.filler,'big')}</tr></tbody></table></div>`;
@@ -284,7 +284,7 @@ td.head{text-align:left;font-size:17px;height:34px;padding-left:12px}
 .sheet{flex:1;display:flex;flex-direction:column}.record{flex:1;border:1.5px solid #000;border-top:0;padding:4px 12px 16px}
 .record-title{font-size:16px;margin:10px 0 4px}.env{display:flex;gap:32px;font-size:13px;margin:0 0 4px}
 .data td{height:32px;font-size:15px}.data td.label{font-size:12px;height:30px}
-.accept{font-size:13px;margin:0 0 4px;line-height:1.45}.accept>div{padding-left:12px}
+.accept{font-size:13px;margin:0 0 4px;line-height:1.45}
 .sign td{height:58px;font-size:16px}.sign td.big{font-size:18px}`;
 // Lay the sheet out in a clean frame to measure it, then rasterise it.
 async function paperImage(r){

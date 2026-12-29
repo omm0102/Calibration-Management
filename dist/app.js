@@ -1253,7 +1253,7 @@ function renderCleanroomPlans(){
 }
 function renderEquipmentManagement(){
  $('content').innerHTML=`<div class="equipment-site-workspace"><div class="toolbar">
-  <input id="equipmentSiteSearch" class="search vendor-info-search" aria-label="搜尋設備" placeholder="搜尋設備編號或名稱" value="${esc(equipmentSiteSearch)}">
+  <input id="equipmentSiteSearch" class="search vendor-info-search" aria-label="搜尋設備" placeholder="搜尋" value="${esc(equipmentSiteSearch)}">
  </div><div id="equipmentSiteRows" class="equipment-site-columns">${equipmentManagementPanels()}</div></div>`;
  const search=$('equipmentSiteSearch'),body=$('equipmentSiteRows');
  body.addEventListener('toggle',event=>{
@@ -1324,9 +1324,9 @@ function editCalibrationUser(user){
   <label class="field">姓名<input name="name" required maxlength="80" value="${esc(user.display_name)}"></label>
   <div class="calibration-login-fields">
    <label class="field">帳號<input name="account" required maxlength="254" value="${esc(user.account)}" autocomplete="off" autocapitalize="none"></label>
-   <label class="field">密碼<input name="password" type="text" minlength="6" maxlength="72" placeholder="留空則保留原密碼" autocomplete="new-password" autocapitalize="none" spellcheck="false"></label>
+   <label class="field">密碼<input name="password" type="text" minlength="6" maxlength="72"  autocomplete="new-password" autocapitalize="none" spellcheck="false"></label>
   </div>
-  ${isAdmin?'<p class="muted">管理者擁有全部編輯權限。</p>':`<div class="calibration-permissions"><div class="permission-head"><span>權限</span><span class="permission-bulk"><button type="button" onclick="setAllPermissions(this,'read')">全部唯讀</button><button type="button" onclick="setAllPermissions(this,'edit')">全部編輯</button></span></div>${PERMISSION_GROUPS.map(([group,keys])=>`<div class="permission-group"><h4>${group}</h4>${keys.filter(key=>Cloud.features[key]).map(key=>`<div class="permission-row" role="radiogroup" aria-label="${esc(Cloud.features[key])}"><span>${esc(Cloud.features[key])}</span><span class="permission-switch"><label><input type="radio" name="permission-${key}" value="read" ${user.permissions.includes(key)?'':'checked'}><span>唯讀</span></label><label><input type="radio" name="permission-${key}" value="edit" ${user.permissions.includes(key)?'checked':''}><span>編輯</span></label></span></div>`).join('')}</div>`).join('')}</div>`}
+  ${isAdmin?'':`<div class="calibration-permissions"><div class="permission-head"><span>權限</span><span class="permission-bulk"><button type="button" onclick="setAllPermissions(this,'read')">全部唯讀</button><button type="button" onclick="setAllPermissions(this,'edit')">全部編輯</button></span></div>${PERMISSION_GROUPS.map(([group,keys])=>`<div class="permission-group"><h4>${group}</h4>${keys.filter(key=>Cloud.features[key]).map(key=>`<div class="permission-row" role="radiogroup" aria-label="${esc(Cloud.features[key])}"><span>${esc(Cloud.features[key])}</span><span class="permission-switch"><label><input type="radio" name="permission-${key}" value="read" ${user.permissions.includes(key)?'':'checked'}><span>唯讀</span></label><label><input type="radio" name="permission-${key}" value="edit" ${user.permissions.includes(key)?'checked':''}><span>編輯</span></label></span></div>`).join('')}</div>`).join('')}</div>`}
   <p data-user-error role="alert"></p></form>`,async()=>{
   const form=$('calibrationUserEditForm');if(!form.reportValidity())return;
   const values=new FormData(form);
@@ -2182,7 +2182,7 @@ function searchVendorInfo(value){vendorSearch=value;$('vendorInfoRows').innerHTM
 function sortVendorInfo(key){vendorSortDir=vendorSortKey===key?-vendorSortDir:1;vendorSortKey=key;renderVendorInfo()}
 function renderVendorInfo(){
  const canEdit=!window.Cloud||Cloud.canWrite('vendors');
- $('content').innerHTML=`<div class="vendor-info-workspace"><div class="toolbar"><input class="search vendor-info-search" aria-label="搜尋外校廠商資訊" placeholder="搜尋廠商、聯絡人或聯絡方式" value="${esc(vendorSearch)}" oninput="searchVendorInfo(this.value)"><span class="spacer"></span>${canEdit?`<button class="primary" onclick="editVendorInfo()">＋ 新增廠商</button>`:''}</div><div class="tablewrap"><table class="vendor-info-table"><thead><tr>${vendorInfoFields.map(([key,label])=>`<th><button class="registry-column-sort" onclick="sortVendorInfo('${key}')">${label} <span aria-hidden="true">${vendorSortKey===key?(vendorSortDir===1?'↑':'↓'):'↕'}</span></button></th>`).join('')}${canEdit?'<th aria-label="操作"></th>':''}</tr></thead><tbody id="vendorInfoRows">${vendorInfoRows()}</tbody></table></div></div>`;
+ $('content').innerHTML=`<div class="vendor-info-workspace"><div class="toolbar"><input class="search vendor-info-search" aria-label="搜尋外校廠商資訊" placeholder="搜尋" value="${esc(vendorSearch)}" oninput="searchVendorInfo(this.value)"><span class="spacer"></span>${canEdit?`<button class="primary" onclick="editVendorInfo()">＋ 新增廠商</button>`:''}</div><div class="tablewrap"><table class="vendor-info-table"><thead><tr>${vendorInfoFields.map(([key,label])=>`<th><button class="registry-column-sort" onclick="sortVendorInfo('${key}')">${label} <span aria-hidden="true">${vendorSortKey===key?(vendorSortDir===1?'↑':'↓'):'↕'}</span></button></th>`).join('')}${canEdit?'<th aria-label="操作"></th>':''}</tr></thead><tbody id="vendorInfoRows">${vendorInfoRows()}</tbody></table></div></div>`;
 }
 const reminderStatuses={missing:'設備已移除',inactive:'設備不適用',done:'校驗完成',scheduled:'尚未到提醒月份',active:'提醒中',overdue:'已逾期'};
 const calibrationReminders=()=>db.settings.calibrationReminders||[];
@@ -2245,7 +2245,7 @@ function searchCalibrationReminders(value){
 function renderCalibrationReminders(){
  const canEdit=canManageCalibrationReminders();
  $('content').innerHTML=`<div class="vendor-info-workspace"><div class="toolbar">
-  <input class="search vendor-info-search" aria-label="搜尋設備校驗通知" placeholder="搜尋設備編號、設備名稱或外校廠商" value="${esc(reminderSearch)}" oninput="searchCalibrationReminders(this.value)">
+  <input class="search vendor-info-search" aria-label="搜尋設備校驗通知" placeholder="搜尋" value="${esc(reminderSearch)}" oninput="searchCalibrationReminders(this.value)">
   <span class="spacer"></span>${canEdit?'<button class="primary" onclick="editCalibrationReminder()">＋ 新增通知</button>':''}
  </div><div class="tablewrap"><table class="vendor-info-table calibration-reminders-table"><thead><tr>${reminderColumns.map(label=>`<th>${label}</th>`).join('')}${canEdit?'<th aria-label="操作"></th>':''}</tr></thead><tbody id="calibrationReminderRows">${calibrationReminderRows()}</tbody></table></div></div>`;
 }
@@ -2310,7 +2310,7 @@ function editVendorInfo(id){
  const vendor=(db.externalVendors||[]).find(v=>v.id===id);if(id&&!vendor)return;
  const current=vendor||{};const cycleStats=vendor?vendorCycleStats(vendor):{count:0,days:null};
  vendorContactSequence=0;const contacts=vendorContacts(current);if(!contacts.length)contacts.push({});
- modal(id?'編輯外校廠商':'新增外校廠商',`<form id="vendorInfoForm"><div class="formgrid"><label class="field">廠商名稱<input id="vendor_name" required maxlength="200" value="${esc(current.name||'')}"></label><label class="field">廠商備註<input id="vendor_vendorNote" value="${esc(current.vendorNote||'')}" placeholder="顯示於廠商名稱下方"></label><label class="field">校驗週期（天）<input id="vendor_cycleDays" type="number" min="0" step="any" ${cycleStats.count?'disabled title="依設備日期自動計算"':''} value="${esc(cycleStats.count?cycleStats.days:current.cycleDays??'')}"></label><section class="vendor-contact-editor full"><div class="vendor-contact-heading"><h3>聯絡資料</h3><button type="button" onclick="addVendorContact()">＋ 新增聯絡人</button></div><div id="vendorContactRows">${contacts.map(vendorContactRow).join('')}</div></section><label class="field full">備註<textarea id="vendor_notes" rows="3">${esc(current.notes||'')}</textarea></label></div></form>`,()=>{
+ modal(id?'編輯外校廠商':'新增外校廠商',`<form id="vendorInfoForm"><div class="formgrid"><label class="field">廠商名稱<input id="vendor_name" required maxlength="200" value="${esc(current.name||'')}"></label><label class="field">廠商備註<input id="vendor_vendorNote" value="${esc(current.vendorNote||'')}" ></label><label class="field">校驗週期（天）<input id="vendor_cycleDays" type="number" min="0" step="any" ${cycleStats.count?'disabled title="依設備日期自動計算"':''} value="${esc(cycleStats.count?cycleStats.days:current.cycleDays??'')}"></label><section class="vendor-contact-editor full"><div class="vendor-contact-heading"><h3>聯絡資料</h3><button type="button" onclick="addVendorContact()">＋ 新增聯絡人</button></div><div id="vendorContactRows">${contacts.map(vendorContactRow).join('')}</div></section><label class="field full">備註<textarea id="vendor_notes" rows="3">${esc(current.notes||'')}</textarea></label></div></form>`,()=>{
   const form=$('vendorInfoForm');if(!form.reportValidity())return;
   const next=Object.fromEntries(['name','vendorNote','cycleDays','notes'].map(key=>[key,$('vendor_'+key).value.trim()]));next.contacts=[...$('vendorContactRows').querySelectorAll('.vendor-contact-pair')].map(row=>({name:row.querySelector('[data-vendor-contact-name]').value.trim(),method:row.querySelector('[data-vendor-contact-method]').value.trim(),email:row.querySelector('[data-vendor-contact-email]').value.trim()})).filter(c=>c.name||c.method||c.email);next.contact=next.contacts[0]?.name||'';next.contactMethod=next.contacts[0]?.method||'';next.email=next.contacts[0]?.email||'';
   if(!next.name)return toast('請填寫廠商名稱');
@@ -2331,7 +2331,7 @@ function editVendorInfo(id){
 function deleteVendorInfo(id){
  if(window.Cloud&&!Cloud.canWrite('vendors'))return toast('此帳號僅供檢視');
  const vendor=(db.externalVendors||[]).find(v=>v.id===id);if(!vendor)return;
- modal('刪除外校廠商',`<p>確定刪除「${esc(vendor.name)}」的廠商資訊？</p><p class="muted">設備清冊與校驗進度會保留。</p>`,()=>{db.externalVendors=db.externalVendors.filter(v=>v.id!==id);closeModal();save();toast('廠商資訊已刪除')},'確認刪除');
+ modal('刪除外校廠商',`<p>確定刪除「${esc(vendor.name)}」的廠商資訊？</p>`,()=>{db.externalVendors=db.externalVendors.filter(v=>v.id!==id);closeModal();save();toast('廠商資訊已刪除')},'確認刪除');
 }
 
 function renderReport(){
@@ -2456,7 +2456,7 @@ function renderColumnSettings(){
 function renderCleanroomSizeSettings(){
  const options=[...cleanroomMachineTypes,...cleanroomOtherSwatches];
  const sizeOf=key=>{const stored=db.settings.cleanroomSizes?.[key];return validCleanroomSize(stored)?stored:{width:1,height:1}};
- $('content').innerHTML=`<section class="panel settings-section"><p class="muted settings-hint">新增設備時預設的寬與高，單位為平面圖格數（1 到 50）。</p>
+ $('content').innerHTML=`<section class="panel settings-section">
   <div class="settings-size-list">${options.map(([key,label,color])=>{const size=sizeOf(key);return `<div class="settings-size-row"><span class="settings-size-name"><span class="settings-swatch" style="background:${color}"></span>${label}</span><label>寬<input type="number" min="1" max="50" step="1" data-size-key="${key}" data-size-side="width" value="${size.width}" aria-label="${label} 寬"></label><span class="settings-size-times" aria-hidden="true">×</span><label>高<input type="number" min="1" max="50" step="1" data-size-key="${key}" data-size-side="height" value="${size.height}" aria-label="${label} 高"></label></div>`}).join('')}</div>
   <p id="settingsSizeError" class="settings-error" role="alert"></p>
   <div class="settings-actions"><button type="button" id="settingsSizesSave" class="primary">儲存</button></div></section>`;
@@ -2518,7 +2518,7 @@ function confirmImportTargetMonth(file,incoming,append=false){
   let settled=false;const dialog=$('dialog');
   const finish=value=>{if(settled)return;settled=true;dialog.removeEventListener('close',cancel);resolve(value)};
   const cancel=()=>{if(!dialog.open)finish(null)};
-  modal(append?'確認新增年月':'確認匯入年月',`<p>${esc(file.name)} · ${incoming.length} 筆設備</p><p class="muted">清冊有效年月：${effective.length?effective.map(([key,count])=>esc(key)+'（'+count+' 筆）').join('、'):'未提供有效年月'}</p><label class="field">${append?'新增至年月':'匯入至年月'}<input id="importTargetMonth" type="month" required value="${initial}" oninput="updateImportTargetHint(${append})"></label><p class="muted">所有設備依你確認的年月歸入清冊，原有效日期保持不變。</p><p id="importTargetHint" class="import-target-hint" role="status"></p>`,()=>{
+  modal(append?'確認新增年月':'確認匯入年月',`<p>${esc(file.name)} · ${incoming.length} 筆設備</p><p class="muted">清冊有效年月：${effective.length?effective.map(([key,count])=>esc(key)+'（'+count+' 筆）').join('、'):'未提供有效年月'}</p><label class="field">${append?'新增至年月':'匯入至年月'}<input id="importTargetMonth" type="month" required value="${initial}" oninput="updateImportTargetHint(${append})"></label><p id="importTargetHint" class="import-target-hint" role="status"></p>`,()=>{
    const target=$('importTargetMonth').value;
    if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(target))return toast('請選擇要匯入的年月');
    finish(target);closeModal();
@@ -2528,7 +2528,7 @@ function confirmImportTargetMonth(file,incoming,append=false){
 }
 function updateImportTargetHint(append){
  const target=$('importTargetMonth')?.value,count=db.rows.filter(r=>r.month===target).length;
- $('importTargetHint').textContent=!target?'請選擇歸入年月':count?`${target} 已有 ${count} 筆設備。本次只新增設備，保留原有清冊與進度；同月份重複編號會略過。`:'本次將新增設備至 '+target+'，保留其他月份資料。';
+ $('importTargetHint').textContent=!target?'請選擇歸入年月':count?`${target} 已有 ${count} 筆設備`:'';
 }
 
 async function importExcel(file,options={}){if(!file)return;try{let model=await Organizer.parse(await file.arrayBuffer(),{allowIncomplete:true}),incoming=[],seen=new Set(),issues=(model.warnings||[]).filter(w=>w.startsWith('缺少欄位'));for(let raw of model.all){let x=Object.fromEntries(Object.entries(raw).map(([k,v])=>[k,v.value]));let due=parseDate(x['有效日期']),id=String(x['量測/監控設備編號']||'').trim(),type=String(x['校驗方式']||'').trim();const missing=[];if(!due)missing.push('有效日期空白或格式錯誤');if(!id)missing.push('設備編號空白');if(!['內校','外校','遊校'].includes(type))missing.push('校驗方式空白或無法分類');if(!String(x['名稱']||'').trim())missing.push('設備名稱空白');if(missing.length)issues.push((id||'第 '+(incoming.length+1)+' 筆')+'：'+missing.join('、'));let m=due.slice(0,7),k=m+'|'+id;if(id&&seen.has(k))throw Error((m||'未指定月份')+' 設備編號重複：'+id);if(id)seen.add(k);incoming.push({key:uid(),month:m,id,name:x['名稱']||'',asset:x['資產編號']||'',unit:x['保管單位']||'',owner:x['保管人']||'',vendor:x['實驗室/廠商']||x['實驗室／廠商']||x['實驗室']||'',type,due,instrumentStatus:String(x['儀器狀態']??'').trim(),p:[],date:'',completed:'',mode:'收件',extra:x})}if(issues.length&&await confirmIncompleteImport(issues,false)===null)return;const targetMonth=await confirmImportTargetMonth(file,incoming,!!options.append);if(targetMonth===null)return;for(const row of incoming)row.month=targetMonth;const finalIds=new Set();for(const r of incoming)if(r.id){const idKey=r.month+'|'+r.id;if(finalIds.has(idKey))throw Error(r.month+' 設備編號重複：'+r.id);finalIds.add(idKey)}return await appendEquipmentImport(file,model,incoming,true)}catch(e){toast(e.message)}}

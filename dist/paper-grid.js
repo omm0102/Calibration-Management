@@ -104,7 +104,7 @@ function paperGridAccept(g,letters=false){
  const per=paperGridJudges(g).map(([r,c])=>({r,lines:(g.cells[r][c].judge||[]).map(j=>(String(j.note||'').trim()?String(j.note).trim()+'：':'')+paperGridCond(g,j,letters))}));
  if(!per.length)return [];
  const shared=per[0].lines.filter(l=>per.every(p=>p.lines.includes(l)));
- const out=[...shared];per.forEach(p=>p.lines.forEach(l=>{if(!shared.includes(l))out.push(paperGridRowName(g,p.r)+'｜'+l)}));
+ const out=[...shared];per.forEach(p=>p.lines.forEach(l=>{if(!shared.includes(l))out.push(paperGridRowName(g,p.r)+' '+l)}));
  return [...new Set(out)];
 }
 const paperCellAlign=(cell,print=false)=>cell.align||(print||cell.t==='label'?'center':'left');
@@ -112,7 +112,7 @@ const paperGridSpan=(g,r,c)=>{const m=paperMergeAt(g,r,c);return m&&(m.rs>1||m.c
 
 // ---------- the table on the page (template preview and report form) ----------
 function paperGridSection(s,si,tpl){
- const head=tpl?`<input class="paper-section-title" aria-label="表格標題" placeholder="表格標題，例如 1.雷射二極體監控:" value="${esc(s.title)}" oninput="paperSection(${si},'title',this.value)"><button class="danger" onclick="paperRemoveSection(${si})">刪除表格</button>`:`<h4>${esc(s.title)||'　'}</h4>`;
+ const head=tpl?`<input class="paper-section-title" aria-label="表格標題" placeholder="表格標題" value="${esc(s.title)}" oninput="paperSection(${si},'title',this.value)"><button class="danger" onclick="paperRemoveSection(${si})">刪除表格</button>`:`<h4>${esc(s.title)||'　'}</h4>`;
  const g=s.grid;
  if(!g)return `<div class="paper-section" data-section="${si}"><div class="paper-section-head">${head}</div>${tpl?`<button class="paper-add paper-build" onclick="paperOpenGrid(${si})">建立表格</button>`:''}</div>`;
  const td=(r,c)=>{
@@ -144,10 +144,10 @@ function paperGridSheet(g){
 
 // ---------- 允收標準 (template and report) ----------
 // Its own card above 校驗紀錄: one block per table that has judged cells, each with its own 修改.
-function paperAcceptCard(d,tpl){
+function paperAcceptCard(d){
  const list=d.sections.map((s,si)=>({s,si})).filter(({s})=>s.grid&&paperGridJudges(s.grid).length);if(!list.length)return '';
- return `<section class="panel paper-card"><h3>允收標準</h3>${list.map(({s,si})=>{const lines=paperGridAccept(s.grid,tpl);
-  return `<div class="paper-accept"><div class="paper-accept-head"><b>${esc(s.title)||`表格 ${si+1}`}</b><button type="button" aria-label="修改 ${esc(s.title)||`表格 ${si+1}`} 的允收標準" onclick="paperEditAccept(${si})">修改</button></div>${lines.length?`<ul>${lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`:'<p class="paper-hint">尚未設定判定條件</p>'}</div>`}).join('')}</section>`;
+ return `<section class="panel paper-card"><h3>允收標準</h3>${list.map(({s,si})=>{const lines=paperGridAccept(s.grid);
+  return `<div class="paper-accept"><p>${esc(lines.join(' ; '))}</p><button type="button" aria-label="設定 ${esc(s.title)||`表格 ${si+1}`} 的允收標準" onclick="paperEditAccept(${si})">設定允收標準</button></div>`}).join('')}</section>`;
 }
 function paperGridRefOptions(g,list=[]){
  const opts=Array.from({length:g.cols},(_,c)=>[paperLetter(c),`${paperLetter(c)} ${paperGridColName(g,c)||'未命名'}`]);
@@ -218,11 +218,11 @@ function paperGridDraw(){
  const btn=(act,label,extra='')=>`<button type="button" data-act="${act}" ${extra}>${label}</button>`;
  const aligns=new Set(anchors.map(([r,c])=>paperCellAlign(g.cells[r][c])));
  let props='';
- if(one==='label'||one==='input')props=`<label class="pgb-field pgb-grow">${one==='label'?'內容':'預設值'}<input id="pgbText" value="${esc(active.v||'')}" placeholder="${one==='label'?'標題文字':'可留空，填報告時輸入'}" oninput="paperGridValue(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();paperGridDraw()}"></label>`;
- else if(one==='calc')props=`<label class="pgb-field pgb-grow">計算方式<input id="pgbFormula" value="${esc(active.formula||'')}" placeholder="例如 (D+F+H)/3；只寫欄位字母＝同一列，加列號＝固定格（如 D3）" onchange="paperGridFormula(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}"></label>
+ if(one==='label'||one==='input')props=`<label class="pgb-field pgb-grow">${one==='label'?'內容':'預設值'}<input id="pgbText" value="${esc(active.v||'')}"  oninput="paperGridValue(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();paperGridDraw()}"></label>`;
+ else if(one==='calc')props=`<label class="pgb-field pgb-grow">計算方式<input id="pgbFormula" value="${esc(active.formula||'')}" placeholder="(D+F+H)/3" onchange="paperGridFormula(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}"></label>
   <label class="pgb-field">數字格式<select onchange="paperGridSetAll('format',this.value)">${PAPER_FORMATS.map(([k,l])=>`<option value="${k}" ${paperFormatChoice(active.format)===k?'selected':''}>${l}</option>`).join('')}</select></label>`;
- else if(one==='judge'){const list=active.judge||[];props=`<div class="pgb-field pgb-grow">判定條件<div class="pgb-judge">${list.length?list.map(j=>`<span>${esc((String(j.note||'').trim()?String(j.note).trim()+'：':'')+paperGridCond(g,j))}</span>`).join(''):'<span class="pg-ph">尚未設定</span>'}</div></div><button type="button" class="primary pgb-judge-btn" onclick="paperGridJudgeDialog()">設定判定條件</button>`}
- else props='<span class="pg-ph">選取的格子類型不同</span>';
+ else if(one==='judge'){const list=active.judge||[];props=`<div class="pgb-field pgb-grow">判定條件<div class="pgb-judge">${list.length?list.map(j=>`<span>${esc((String(j.note||'').trim()?String(j.note).trim()+'：':'')+paperGridCond(g,j))}</span>`).join(''):''}</div></div><button type="button" class="primary pgb-judge-btn" onclick="paperGridJudgeDialog()">設定判定條件</button>`}
+ else props='';
  const cellHtml=(r,c)=>{
   const cell=g.cells[r][c],on=r>=sel.r1&&r<=sel.r2&&c>=sel.c1&&c<=sel.c2,isActive=r===sel.ar&&c===sel.ac;
   const typing=isActive&&(cell.t==='label'||cell.t==='input')?`<input class="pgb-inline" aria-label="${paperLetter(c)}${r+1} 內容" autocomplete="off">`:'';
