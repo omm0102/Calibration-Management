@@ -795,7 +795,7 @@ function renderCleanroomPlans(){
   <label class="field">區域<select id="cleanroomAreaType" ${editing||pointEditing||areaLocked?'disabled':''}>${cleanroomAreaTypes.map(([key,label])=>`<option value="${key}" ${areaType===key?'selected':''}>${label}</option>`).join('')}</select></label>
   ${canEditCleanroom()&&!drafting?`<button id="cleanroomEdit" type="button" class="primary cleanroom-edit-start">編輯</button>`:''}
   <div class="cleanroom-toolbar-actions">
-   ${!drafting?'<button id="cleanroomExport" type="button" class="cleanroom-export excel-export" title="匯出 Excel" aria-label="匯出 Excel">'+EXCEL_EXPORT_ICON+'</button>':''}
+   ${!drafting?'<button id="cleanroomExport" type="button" class="cleanroom-export excel-export" title="匯出 Excel" aria-label="匯出 Excel">'+EXCEL_EXPORT_ICON+'</button>':''}${!drafting&&canEditCleanroom()?'<button type="button" class="cleanroom-size-settings" onclick="renderCleanroomSizeSettings()">尺寸設定</button>':''}
   </div>
  </div>
  <div class="cleanroom-layout">
@@ -1574,7 +1574,7 @@ function renderCalendar(){
   calendarFrameObserver=new ResizeObserver(place);calendarFrameObserver.observe(calendar);
  }
 }
-function modal(title,body,onsave,label='儲存',showFooter=true){ $('dialog').classList.remove('registry-columns-dialog','vendor-history-dialog','vendor-edit-dialog');$('modal').innerHTML=`<div class="modal-head"><h2>${esc(title)}</h2><button class="link" onclick="closeModal()">✕</button></div>${body}${showFooter?`<div class="modal-actions"><button onclick="closeModal()">關閉</button>${onsave?`<button id="modalSave" class="primary">${label}</button>`:''}</div>`:''}`;if(onsave)$('modalSave').onclick=onsave;if(!$('dialog').open){$('dialog').showModal()}}
+function modal(title,body,onsave,label='儲存',showFooter=true){ $('dialog').classList.remove('registry-columns-dialog','vendor-history-dialog','vendor-edit-dialog','settings-dialog');$('modal').innerHTML=`<div class="modal-head"><h2>${esc(title)}</h2><button class="link" onclick="closeModal()">✕</button></div>${body}${showFooter?`<div class="modal-actions"><button onclick="closeModal()">關閉</button>${onsave?`<button id="modalSave" class="primary">${label}</button>`:''}</div>`:''}`;if(onsave)$('modalSave').onclick=onsave;if(!$('dialog').open){$('dialog').showModal()}}
 function closeModal(){$('dialog').close()}
 function showDay(date){
  const ev=date?eventsForDay(allEvents(date>today()?date:today()),date):allEvents().filter(e=>!e.start&&(!e.done||e.actionDate===today()));
@@ -1764,7 +1764,7 @@ function registryTableRows(vc=visibleCols(),first=REGISTRY_FIRST_ROWS){
 let registryPinnedObserver;
 // One icon for every "export to Excel" button (registry and cleanroom plan).
 const EXCEL_EXPORT_ICON='<svg viewBox="0 0 32 32" width="27" height="27" aria-hidden="true"><path d="M13 5h15a2 2 0 0 1 2 2v18a2 2 0 0 1-2 2H13z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19 10h7m-7 6h7m-7 6h7" stroke="currentColor" stroke-width="2"/><path d="M2 5 18 2v28L2 27z" fill="currentColor"/><path d="m6 10 7 12m0-12L6 22" stroke="white" stroke-width="2.5"/></svg>';
-function renderRegistry(){const exportButton=`<button type="button" class="registry-export excel-export" aria-label="匯出 Excel" title="匯出 Excel" onclick="withButtonBusy(exportExcel)">${EXCEL_EXPORT_ICON}</button>`;const vc=visibleCols(),canEdit=!window.Cloud||Cloud.canWrite('registry');const pinName=tab!=='內校'&&vc[0]?.[0]==='id'&&vc[1]?.[0]==='name';$('content').innerHTML=`<div class="registry-workspace"><div class="tabs">${['內校','外校／遊校'].map(t=>`<button class="${tab===t?'active':''}" onclick="tab='${t}';render()">${t}_${rows().filter(r=>!inactiveEquipment(r)&&(t==='內校'?r.type==='內校':r.type!=='內校')).length}</button>`).join('')}</div><div class="toolbar">${registrySearch('清冊',exportButton)}${hasMissingExternalVendor()?`<span class="registry-vendor-warning" role="status">!!! ${esc(missingExternalVendorNotice())} !!!</span>`:''}<span class="spacer"></span>${canEdit?`<button class="primary" onclick="editEquipment()">＋ 新增設備</button>`:''}</div><div class="tablewrap"><table ${pinName?'class="registry-pinned-name"':''}><thead><tr>${vc.map(([k,t])=>`<th><div class="registry-column-head"><button type="button" class="registry-column-sort" onclick="sortDir=sortKey==='${k}'?-sortDir:1;sortKey='${k}';render()">${esc(t)} <span aria-hidden="true">${sortKey===k?(sortDir===1?'↑':'↓'):'↕'}</span></button>${REGISTRY_FILTER_FIELDS.has(k)?`<button type="button" class="registry-filter-trigger ${registryFilters[tab]?.[k]?'is-filtered':''}" aria-label="篩選${esc(t)}" aria-haspopup="dialog" onclick="openRegistryFilter(event,'${k}')"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h14l-5.5 6v5l-3-1.5V10z"/></svg></button>`:''}</div></th>`).join('')}${canEdit?'<th aria-label="操作"></th>':''}</tr></thead><tbody>${registryTableRows(vc,registryRowsHint)}</tbody></table></div></div>`
+function renderRegistry(){const exportButton=`<button type="button" class="registry-export excel-export" aria-label="匯出 Excel" title="匯出 Excel" onclick="withButtonBusy(exportExcel)">${EXCEL_EXPORT_ICON}</button>`;const vc=visibleCols(),canEdit=!window.Cloud||Cloud.canWrite('registry');const pinName=tab!=='內校'&&vc[0]?.[0]==='id'&&vc[1]?.[0]==='name';$('content').innerHTML=`<div class="registry-workspace"><div class="tabs">${['內校','外校／遊校'].map(t=>`<button class="${tab===t?'active':''}" onclick="tab='${t}';render()">${t}_${rows().filter(r=>!inactiveEquipment(r)&&(t==='內校'?r.type==='內校':r.type!=='內校')).length}</button>`).join('')}</div><div class="toolbar">${registrySearch('清冊',exportButton)}${hasMissingExternalVendor()?`<span class="registry-vendor-warning" role="status">!!! ${esc(missingExternalVendorNotice())} !!!</span>`:''}<span class="spacer"></span>${canEdit?`<button type="button" onclick="openColumnSettings()">清冊欄位</button><button class="primary" onclick="editEquipment()">＋ 新增設備</button>`:''}</div><div class="tablewrap"><table ${pinName?'class="registry-pinned-name"':''}><thead><tr>${vc.map(([k,t])=>`<th><div class="registry-column-head"><button type="button" class="registry-column-sort" onclick="sortDir=sortKey==='${k}'?-sortDir:1;sortKey='${k}';render()">${esc(t)} <span aria-hidden="true">${sortKey===k?(sortDir===1?'↑':'↓'):'↕'}</span></button>${REGISTRY_FILTER_FIELDS.has(k)?`<button type="button" class="registry-filter-trigger ${registryFilters[tab]?.[k]?'is-filtered':''}" aria-label="篩選${esc(t)}" aria-haspopup="dialog" onclick="openRegistryFilter(event,'${k}')"><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h14l-5.5 6v5l-3-1.5V10z"/></svg></button>`:''}</div></th>`).join('')}${canEdit?'<th aria-label="操作"></th>':''}</tr></thead><tbody>${registryTableRows(vc,registryRowsHint)}</tbody></table></div></div>`
  registryPinnedObserver?.disconnect();
  if(pinName){
   const table=$('content').querySelector('.registry-pinned-name');
@@ -2416,12 +2416,9 @@ function removeImportData(id){
 // Settings page: a section list on the left, the chosen section on the right.
 // Users, equipment and import keep their own render functions; their output is moved into the panel.
 const SETTINGS_PAGES=['users','equipment','import'];
-let settingsSection='columns',settingsColumnTab='內校';
+let settingsSection='users',settingsColumnTab='內校';
 function settingsSections(){
  return [
-  ['columns','清冊欄位',!window.Cloud||Cloud.canWrite('registry')],
-  ['sizes','平面圖尺寸',canEditCleanroom()],
-  ['paperTemplates','內校報告模板',paperCanEdit()],
   ['users','使用者管理',canManageUsers()],
   ['equipment','設備管理',true],
   ['import','資料匯入管理',true]
@@ -2430,36 +2427,39 @@ function settingsSections(){
 function renderSettings(){
  const sections=settingsSections();
  if(!sections.some(([key])=>key===settingsSection))settingsSection=sections[0][0];
- ({columns:renderColumnSettings,sizes:renderCleanroomSizeSettings,paperTemplates:renderPaperTemplateSettings,users:renderUserManagement,equipment:renderEquipmentManagement,import:renderImport})[settingsSection]();
+ ({users:renderUserManagement,equipment:renderEquipmentManagement,import:renderImport})[settingsSection]();
  const content=$('content'),nodes=[...content.childNodes];
  const current=sections.find(([key])=>key===settingsSection)[1];
  content.innerHTML=`<div class="settings-layout"><nav class="settings-nav" aria-label="設定項目">${sections.map(([key,label])=>`<button type="button" data-settings-section="${key}" ${key===settingsSection?'class="active" aria-current="page"':''}>${label}</button>`).join('')}</nav><div id="settingsPanel" class="settings-panel"><h2 class="settings-title">${current}</h2></div></div>`;
  $('settingsPanel').append(...nodes);
  content.querySelectorAll('[data-settings-section]').forEach(button=>{button.onclick=()=>{settingsSection=button.dataset.settingsSection;render()}});
 }
+// 清冊欄位: opened from the registry toolbar, left of 新增設備.
+function openColumnSettings(){settingsColumnTab=tab==='內校'?'內校':'外校／遊校';modal('清冊欄位','<div id="columnSettingsBody"></div>',null,'',false);$('dialog').classList.add('settings-dialog');renderColumnSettings()}
 function renderColumnSettings(){
  const type=settingsColumnTab,defaults=registryDefaultKeys(type);
- $('content').innerHTML=`<section class="panel settings-section">
+ $('columnSettingsBody').innerHTML=`<section class="settings-section">
   <div class="tabs settings-tabs">${['內校','外校／遊校'].map(name=>`<button type="button" data-column-tab="${name}" class="${name===type?'active':''}">${name}</button>`).join('')}</div>
   <div class="settings-column-options">${registryColumns().map(([key,label])=>`<label><input type="checkbox" data-col="${key}" ${columnVisible(key,type)?'checked':''}>${esc(label)}</label>`).join('')}</div>
   <div class="settings-actions"><button type="button" id="settingsColumnsReset" class="registry-restore">恢復預設</button><button type="button" id="settingsColumnsSave" class="primary">儲存</button></div></section>`;
  const inputs=()=>[...document.querySelectorAll('[data-col]')];
- document.querySelectorAll('[data-column-tab]').forEach(button=>{button.onclick=()=>{settingsColumnTab=button.dataset.columnTab;render()}});
+ document.querySelectorAll('[data-column-tab]').forEach(button=>{button.onclick=()=>{settingsColumnTab=button.dataset.columnTab;renderColumnSettings()}});
  $('settingsColumnsReset').onclick=()=>{inputs().forEach(input=>input.checked=defaults.includes(input.dataset.col));toast('已恢復欄位預設，按儲存套用')};
  $('settingsColumnsSave').onclick=()=>{
   const checked=inputs().filter(input=>input.checked);
   if(!checked.length)return toast('請至少保留一個顯示欄位');
   db.settings.registryColumnsV3??={};db.settings.registryColumnsV3[type]=checked.map(input=>input.dataset.col);
-  save();toast(`${type}欄位已儲存`);
+  closeModal();save();toast(`${type}欄位已儲存`);
  };
 }
+// 尺寸設定: opened from the floor plan toolbar, right of the Excel export.
 function renderCleanroomSizeSettings(){
  const options=[...cleanroomMachineTypes,...cleanroomOtherSwatches];
  const sizeOf=key=>{const stored=db.settings.cleanroomSizes?.[key];return validCleanroomSize(stored)?stored:{width:1,height:1}};
- $('content').innerHTML=`<section class="panel settings-section">
+ modal('尺寸設定',`<section class="settings-section">
   <div class="settings-size-list">${options.map(([key,label,color])=>{const size=sizeOf(key);return `<div class="settings-size-row"><span class="settings-size-name"><span class="settings-swatch" style="background:${color}"></span>${label}</span><label>寬<input type="number" min="1" max="50" step="1" data-size-key="${key}" data-size-side="width" value="${size.width}" aria-label="${label} 寬"></label><span class="settings-size-times" aria-hidden="true">×</span><label>高<input type="number" min="1" max="50" step="1" data-size-key="${key}" data-size-side="height" value="${size.height}" aria-label="${label} 高"></label></div>`}).join('')}</div>
   <p id="settingsSizeError" class="settings-error" role="alert"></p>
-  <div class="settings-actions"><button type="button" id="settingsSizesSave" class="primary">儲存</button></div></section>`;
+  <div class="settings-actions"><button type="button" id="settingsSizesSave" class="primary">儲存</button></div></section>`,null,'',false);$('dialog').classList.add('settings-dialog');
  $('settingsSizesSave').onclick=()=>{
   const sizes={};
   for(const input of document.querySelectorAll('[data-size-key]'))(sizes[input.dataset.sizeKey]??={})[input.dataset.sizeSide]=input.valueAsNumber;
@@ -2467,7 +2467,7 @@ function renderCleanroomSizeSettings(){
   if(invalid){$('settingsSizeError').textContent=`${invalid[1]}：寬與高請輸入 1 到 50 的整數`;return}
   $('settingsSizeError').textContent='';
   db.settings.cleanroomSizes={...db.settings.cleanroomSizes,...sizes};
-  persist();toast('尺寸已儲存');
+  closeModal();persist();toast('尺寸已儲存');
  };
 }
 function renderImport(){

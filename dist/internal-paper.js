@@ -72,16 +72,10 @@ function paperFillerDefault(){try{return localStorage.getItem('internalPaperFill
 
 // ---------- page ----------
 function renderInternalPaperReport(){
- const v=paperView;
- if(v.mode==='templates'||v.mode==='template')paperView={mode:'list',id:''};
- if(paperView.mode==='edit')return renderPaperEditor();
+ if(paperView.mode==='edit'||paperView.mode==='template')return renderPaperEditor();
+ if(paperView.mode==='templates')return renderPaperTemplates();
  if(paperView.mode==='view')return renderPaperView();
  renderPaperList();
-}
-// 設定 → 內校報告模板
-function renderPaperTemplateSettings(){
- if(paperView.mode!=='template')paperView={mode:'templates',id:''};
- paperView.mode==='template'?renderPaperEditor():renderPaperTemplates();
 }
 function paperGo(mode,id=''){
  if(paperDirty&&!confirm('尚未儲存的內容會遺失，確定離開？'))return;
@@ -92,7 +86,7 @@ function renderPaperList(){
  const list=paperReports().filter(r=>!needle||[r.no,r.equipmentId,r.name,r.filler,r.templateName].some(x=>String(x||'').toLocaleLowerCase().includes(needle)))
   .sort((a,b)=>String(b.no).localeCompare(String(a.no)));
  const edit=paperCanEdit();
- $('content').innerHTML=`<div class="internal-paper-workspace"><div class="toolbar"><input class="search" aria-label="搜尋內校紙本報告" placeholder="搜尋" value="${esc(paperSearch)}" oninput="paperSearch=this.value;renderPaperListRows()">${edit?`<span class="toolbar-actions"><button class="primary" onclick="newPaperReport()">＋ 新增報告</button></span>`:''}</div>
+ $('content').innerHTML=`<div class="internal-paper-workspace"><div class="toolbar"><input class="search" aria-label="搜尋內校紙本報告" placeholder="搜尋" value="${esc(paperSearch)}" oninput="paperSearch=this.value;renderPaperListRows()">${edit?`<span class="toolbar-actions"><button type="button" onclick="paperGo('templates')">報告模板</button><button class="primary" onclick="newPaperReport()">＋ 新增報告</button></span>`:''}</div>
  <div class="tablewrap"><table class="paper-list-table"><thead><tr><th>報告編號</th><th>設備編號／機台號</th><th>名稱</th><th>校驗日期</th><th>模板</th><th>填表人</th></tr></thead><tbody id="paperListBody">${paperListRows(list)}</tbody></table></div></div>`;
 }
 function paperListRows(list){
@@ -357,7 +351,7 @@ async function printPaperReport(id){
 // ---------- templates ----------
 function renderPaperTemplates(){
  const tpls=paperTemplates(),used=id=>paperReports().filter(r=>r.templateId===id).length;
- $('content').innerHTML=`<div class="internal-paper-workspace"><div class="toolbar"><span class="toolbar-actions"><button class="primary" onclick="newPaperTemplate()">＋ 新增模板</button></span></div>
+ $('content').innerHTML=`<div class="internal-paper-workspace"><div class="toolbar"><button onclick="paperGo('list')">‹ 返回</button><span class="toolbar-actions"><button class="primary" onclick="newPaperTemplate()">＋ 新增模板</button></span></div>
  <div class="tablewrap"><table class="paper-list-table"><thead><tr><th>模板名稱</th><th>校驗依據</th><th>表格數</th><th>已使用</th></tr></thead><tbody>${tpls.map(t=>`<tr class="paper-list-row" tabindex="0" onclick="editPaperTemplate('${esc(t.id)}')" onkeydown="if(event.key==='Enter')editPaperTemplate('${esc(t.id)}')"><td>${esc(t.name)}</td><td>${esc(t.basis)}</td><td>${t.sections.length}</td><td>${used(t.id)} 份</td></tr>`).join('')||'<tr><td colspan="4" class="paper-empty">尚無模板</td></tr>'}</tbody></table></div></div>`;
 }
 function newPaperTemplate(){paperDraft={id:'',name:'',basis:'',sections:[{title:'',grid:null}]};paperDirty=false;paperView={mode:'template',id:''};render()}
