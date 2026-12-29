@@ -65,8 +65,8 @@ function paperJudgeOne(section,row,judge){
  return ok===undefined?'':ok?'PASS':'FAIL';
 }
 function paperAuto(col){return !!(col.formula||col.judge)}
-// A judge column's conditions: the row's own (kept in that row's cell) or else the column's.
-function paperRowJudge(col,row,ci){return Array.isArray(row[ci])&&row[ci].length?row[ci]:(Array.isArray(col.judge)?col.judge:col.judge?[col.judge]:[])}
+// A judge column's conditions for one row: the ones for every row (on the column) plus that row's own (kept in its cell).
+function paperRowJudge(col,row,ci){return [...(Array.isArray(col.judge)?col.judge:col.judge?[col.judge]:[]),...(Array.isArray(row[ci])?row[ci]:[])]}
 function paperJudgeText(list){
  const n=v=>String(v).trim();
  return list.map(j=>j.op==='range'?(n(j.min)!==''&&n(j.max)!==''?`${j.col} ${j.min}～${j.max}`:n(j.min)!==''?`${j.col} >= ${j.min}`:`${j.col} <= ${j.max}`):`${j.col} ${j.op} ${j.value}`).join('、');
@@ -152,9 +152,7 @@ function renderPaperEditor(){
 function paperSectionEditor(s,si,tpl){
  const head=tpl?`<input class="paper-section-title" aria-label="表格標題" placeholder="表格標題，例如 1.雷射二極體監控:" value="${esc(s.title)}" oninput="paperSection(${si},'title',this.value)"><button class="danger" onclick="paperRemoveSection(${si})">刪除表格</button>`:`<h4>${esc(s.title)||'　'}</h4>`;
  const th=(c,ci)=>tpl?`<th><button type="button" class="paper-col-button" aria-label="設定欄位 ${esc(c.label||'未命名')}" onclick="paperEditColumn(${si},${ci})"><span><b class="paper-col-letter">${String.fromCharCode(65+ci)}</b>${esc(c.label)||'未命名欄位'}</span></button></th>`:`<th>${esc(c.label)}</th>`;
- const cell=(row,ri,c,ci)=>tpl&&c.judge?(()=>{const own=Array.isArray(row[ci])&&row[ci].length,list=paperRowJudge(c,row,ci);
-   return `<td><button type="button" class="paper-judge-cell ${own?'is-own':''}" aria-label="設定第 ${ri+1} 列判定條件" onclick="paperEditRowJudge(${si},${ri},${ci})">${esc(paperJudgeText(list))||'設定判定'}</button></td>`})()
-  :paperAuto(c)?`<td><input class="paper-calc-box" readonly tabindex="-1" aria-label="${esc(c.label)} ${c.judge?'判定':'自動計算'}" data-calc="${si}-${ri}-${ci}" data-empty="${c.judge?'判定':'自動計算'}" value="${tpl?(c.judge?'判定':'自動計算'):esc(paperCell(s,row,ci))||(c.judge?'判定':'自動計算')}"></td>`
+ const cell=(row,ri,c,ci)=>paperAuto(c)?`<td><input class="paper-calc-box" readonly tabindex="-1" aria-label="${esc(c.label)} ${c.judge?'判定':'自動計算'}" data-calc="${si}-${ri}-${ci}" data-empty="${c.judge?'判定':'自動計算'}" value="${tpl?(c.judge?'判定':'自動計算'):esc(paperCell(s,row,ci))||(c.judge?'判定':'自動計算')}"></td>`
   :`<td><input aria-label="${esc(s.title)} 第 ${ri+1} 列 ${esc(c.label)}" ${tpl?'placeholder="預設值"':''} value="${esc(row[ci]??'')}" oninput="paperRowCell(${si},${ri},${ci},this.value)"></td>`;
  return `<div class="paper-section" data-section="${si}"><div class="paper-section-head">${head}</div>
  <div class="tablewrap"><table class="paper-grid"><thead><tr>${s.columns.map(th).join('')}<th class="paper-tools"></th></tr></thead>
@@ -165,7 +163,9 @@ function paperSectionEditor(s,si,tpl){
 function paperEditColumn(si,ci){
  const s=paperDraft.sections[si],c=s.columns[ci],letter=i=>String.fromCharCode(65+i);
  const type=c.judge?'judge':c.formula?'calc':'normal';
- paperJudgeEdit={options:s.columns.map((col,i)=>i===ci?null:[letter(i),letter(i)+' '+(col.label||'未命名')]).filter(Boolean),list:paperClone(Array.isArray(c.judge)?c.judge:c.judge?[c.judge]:[{col:'',op:'range',min:'',max:''}])};
+ paperJudgeEdit={options:s.columns.map((col,i)=>i===ci?null:[letter(i),letter(i)+' '+(col.label||'未命名')]).filter(Boolean),rows:s.rows.map((row,ri)=>{const first=s.columns.findIndex(col=>!paperAuto(col));return [String(ri),`第 ${ri+1} 列`+(first>=0&&first!==ci&&row[first]&&!Array.isArray(row[first])?`（${row[first]}）`:'')]}),
+  list:paperClone([...(Array.isArray(c.judge)?c.judge:c.judge?[c.judge]:[]).map(j=>({...j,row:'all'})),...s.rows.flatMap((row,ri)=>Array.isArray(row[ci])?row[ci].map(j=>({...j,row:String(ri)})):[])])};
+ if(!paperJudgeEdit.list.length)paperJudgeEdit.list=[{col:'',row:'all',op:'range',min:'',max:''}];
  modal('欄位設定',`<label class="field">欄位名稱<input id="paperColLabel" value="${esc(c.label)}"></label>
  <div class="paper-type-switch" role="radiogroup" aria-label="欄位類型">${[['normal','一般'],['calc','自動計算'],['judge','判定']].map(([k,l])=>`<button type="button" role="radio" data-type="${k}" aria-checked="${type===k}" onclick="paperColumnType('${k}')">${l}</button>`).join('')}</div>
  <div class="paper-type-box" data-box="calc" ${type==='calc'?'':'hidden'}>
@@ -182,18 +182,23 @@ function paperEditColumn(si,ci){
   c.label=$('paperColLabel').value.trim();
   delete c.formula;delete c.format;delete c.judge;
   if(chosen==='calc'){c.formula=formula;c.format=$('paperColFormat').value}
-  if(chosen==='judge')c.judge=list;
+  if(chosen==='judge'){
+   const strip=({row,...j})=>j;
+   c.judge=list.filter(j=>j.row==='all').map(strip);
+   s.rows.forEach((row,ri)=>{const own=list.filter(j=>j.row===String(ri)).map(strip);row[ci]=own.length?own:''});
+  }
   paperTouch();closeModal();renderPaperEditor();
  });
  paperJudgeRender();
  if(s.columns.length>1)$('modalSave').closest('.modal-actions').insertAdjacentHTML('afterbegin',`<button type="button" class="danger paper-col-delete" onclick="closeModal();paperRemoveColumn(${si},${ci})">刪除</button>`);
 }
-let paperJudgeEdit={options:[],list:[]};
+let paperJudgeEdit={options:[],rows:[],list:[]};
 const PAPER_TRASH='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>';
 function paperJudgeRender(){
  const {options,list}=paperJudgeEdit;
  $('paperJudgeList').innerHTML=list.map((j,i)=>`<div class="paper-judge-item" data-index="${i}">
   <label class="field">判定欄位<select data-k="col"><option value="">請選擇</option>${options.map(([v,l])=>`<option value="${v}" ${j.col===v?'selected':''}>${esc(l)}</option>`).join('')}</select></label>
+  <label class="field">套用列<select data-k="row"><option value="all">全部</option>${paperJudgeEdit.rows.map(([v,l])=>`<option value="${v}" ${j.row===v?'selected':''}>${esc(l)}</option>`).join('')}</select></label>
   <label class="field">條件<select data-k="op" onchange="paperJudgeRead();paperJudgeRender()"><option value="range" ${j.op==='range'?'selected':''}>範圍</option>${PAPER_JUDGE_OPS.map(op=>`<option ${j.op===op?'selected':''}>${op}</option>`).join('')}</select></label>
   ${j.op==='range'?`<label class="field">最小值<input data-k="min" inputmode="decimal" placeholder="不限" value="${esc(j.min??'')}"></label><span class="paper-judge-tilde">～</span><label class="field">最大值<input data-k="max" inputmode="decimal" placeholder="不限" value="${esc(j.max??'')}"></label>`
    :`<label class="field paper-judge-single">數值<input data-k="value" inputmode="decimal" value="${esc(j.value??'')}"></label>`}
@@ -202,7 +207,7 @@ function paperJudgeRender(){
 function paperJudgeRead(){
  paperJudgeEdit.list=[...document.querySelectorAll('#paperJudgeList .paper-judge-item')].map(item=>{
   const get=k=>item.querySelector(`[data-k="${k}"]`)?.value.trim()??'',op=get('op');
-  return op==='range'?{col:get('col'),op,min:get('min'),max:get('max')}:{col:get('col'),op,value:get('value')};
+  const base={col:get('col'),row:get('row')||'all',op};return op==='range'?{...base,min:get('min'),max:get('max')}:{...base,value:get('value')};
  });
  return paperJudgeEdit.list;
 }
@@ -218,20 +223,7 @@ function paperJudgeError(list){
  }
  return '';
 }
-// One row's own conditions; with none, the row follows the column's conditions.
-function paperEditRowJudge(si,ri,ci){
- const s=paperDraft.sections[si],c=s.columns[ci],letter=i=>String.fromCharCode(65+i),own=Array.isArray(s.rows[ri][ci])&&s.rows[ri][ci].length;
- paperJudgeEdit={options:s.columns.map((col,i)=>i===ci?null:[letter(i),letter(i)+' '+(col.label||'未命名')]).filter(Boolean),list:paperClone(own?s.rows[ri][ci]:paperRowJudge(c,s.rows[ri],ci))};
- if(!paperJudgeEdit.list.length)paperJudgeEdit.list=[{col:'',op:'range',min:'',max:''}];
- const first=s.columns.findIndex(col=>!paperAuto(col)),name=first>=0&&s.rows[ri][first]?`（${s.rows[ri][first]}）`:'';
- modal(`第 ${ri+1} 列判定${name}`,`<div id="paperJudgeList"></div><button type="button" class="paper-add" onclick="paperJudgeAdd()">＋ 新增條件</button>`,()=>{
-  const list=paperJudgeRead(),error=paperJudgeError(list);if(error)return toast(error);
-  s.rows[ri][ci]=list.length?list:'';paperTouch();closeModal();renderPaperEditor();
- });
- paperJudgeRender();
- if(own&&c.judge?.length)$('modalSave').closest('.modal-actions').insertAdjacentHTML('afterbegin',`<button type="button" class="paper-col-delete" onclick="paperDraft.sections[${si}].rows[${ri}][${ci}]='';paperTouch();closeModal();renderPaperEditor()">改用欄位條件</button>`);
-}
-function paperJudgeAdd(){paperJudgeRead();paperJudgeEdit.list.push({col:'',op:'range',min:'',max:''});paperJudgeRender()}
+function paperJudgeAdd(){paperJudgeRead();paperJudgeEdit.list.push({col:'',row:'all',op:'range',min:'',max:''});paperJudgeRender()}
 function paperJudgeRemove(i){paperJudgeRead();paperJudgeEdit.list.splice(i,1);paperJudgeRender()}
 function paperColumnType(type){
  document.querySelectorAll('.paper-type-switch [data-type]').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.type===type)));
