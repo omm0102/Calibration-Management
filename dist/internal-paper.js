@@ -245,27 +245,39 @@ function paperStandardId(i,value){
  else{const found=paperStandardFromRegistry(value.trim());paperDraft.standards[i]=paperRegistryRow(value)?found:{...paperDraft.standards[i],id:value.trim()}}
  paperTouch();renderPaperEditor();
 }
-// Standard picker: a search box on top, eight rows visible, the rest scroll.
-function paperPickOpen(i,button){
+// Shared picker panel: a search box on top, eight rows visible, the rest scroll.
+// items: [{value,title,sub,search}]; free: Enter on unmatched text uses the text itself.
+function pickPanelOpen(button,{items,placeholder,label,free=false,onPick}){
  paperPickClose();
- const ids=[...new Set(db.rows.map(r=>String(r.id||'').trim()).filter(Boolean))].sort(),names=Object.fromEntries(ids.map(id=>[id,paperRegistryRow(id)?.name||'']));
+ const host=button.closest('dialog')||document.body;
  const box=document.createElement('div');box.className='paper-pick-panel';box.id='paperPickPanel';
- box.innerHTML=`<input class="paper-pick-search" placeholder="搜尋編號或名稱" aria-label="搜尋標準件"><div class="paper-pick-list" role="listbox"></div>`;
- document.body.appendChild(box);
+ box.innerHTML=`<input class="paper-pick-search" placeholder="${esc(placeholder)}" aria-label="${esc(label)}"><div class="paper-pick-list" role="listbox"></div>`;
+ host.appendChild(box);
  const r=button.uiRect(),below=uiViewH()-r.bottom>380;
  Object.assign(box.style,{left:r.left+'px',width:Math.max(r.width,280)+'px',...(below?{top:r.bottom+4+'px'}:{bottom:uiViewH()-r.top+4+'px'})});
- const search=box.querySelector('input'),list=box.querySelector('.paper-pick-list');
- const draw=()=>{const q=search.value.trim().toLocaleLowerCase(),hits=ids.filter(id=>!q||id.toLocaleLowerCase().includes(q)||names[id].toLocaleLowerCase().includes(q));
-  list.innerHTML=hits.map(id=>`<button type="button" role="option" data-id="${esc(id)}"><b>${esc(id)}</b><span>${esc(names[id])}</span></button>`).join('')||`<p class="paper-pick-empty">${search.value.trim()?'按 Enter 使用「'+esc(search.value.trim())+'」':'沒有資料'}</p>`};
- const pick=id=>{paperPickClose();paperStandardId(i,id)};
- list.onclick=e=>{const b=e.target.closest('[data-id]');if(b)pick(b.dataset.id)};
+ // Inside a transformed dialog "fixed" is relative to the dialog, so correct by where the box actually landed.
+ box.style.animation='none';const got=box.uiRect(),want=below?r.bottom+4:r.top-4-got.height;
+ if(Math.abs(got.left-r.left)>1||Math.abs(got.top-want)>1){box.style.left=parseFloat(box.style.left)+r.left-got.left+'px';if(below)box.style.top=parseFloat(box.style.top)+want-got.top+'px';else box.style.bottom=parseFloat(box.style.bottom)-(want-got.top)+'px'}
+ box.style.animation='';
+ const search=box.querySelector('input'),list=box.querySelector('.paper-pick-list'),norm=v=>String(v??'').normalize('NFKC').toLocaleLowerCase();
+ let hits=[];
+ const draw=()=>{const terms=norm(search.value).trim().split(/\s+/).filter(Boolean);hits=items.filter(it=>terms.every(t=>norm(it.search??(it.title+' '+it.sub)).includes(t)));
+  list.innerHTML=hits.map((it,n)=>`<button type="button" role="option" data-n="${n}"><b>${esc(it.title)}</b><span>${esc(it.sub||'')}</span></button>`).join('')||`<p class="paper-pick-empty">${free&&search.value.trim()?'按 Enter 使用「'+esc(search.value.trim())+'」':'找不到符合條件的資料'}</p>`};
+ const pick=value=>{paperPickClose();onPick(value)};
+ list.onclick=e=>{const b=e.target.closest('[data-n]');if(b)pick(hits[b.dataset.n].value)};
  search.oninput=draw;
- search.onkeydown=e=>{if(e.key==='Escape')paperPickClose();if(e.key==='Enter'){e.preventDefault();const first=list.querySelector('[data-id]'),q=search.value.trim();const exact=ids.find(id=>id.toLocaleLowerCase()===q.toLocaleLowerCase());if(exact)pick(exact);else if(first&&list.querySelectorAll('[data-id]').length===1)pick(first.dataset.id);else if(q)pick(q)}};
+ search.onkeydown=e=>{if(e.isComposing)return;if(e.key==='Escape'){e.preventDefault();e.stopPropagation();paperPickClose();button.focus()}
+  if(e.key==='Enter'){e.preventDefault();const q=search.value.trim(),exact=items.find(it=>norm(it.title)===norm(q));if(exact)pick(exact.value);else if(hits.length===1)pick(hits[0].value);else if(free&&q)pick(q)}};
  draw();search.focus();
- setTimeout(()=>{document.addEventListener('mousedown',paperPickOutside);addEventListener('scroll',paperPickClose,{capture:true,once:true})});
+ setTimeout(()=>{document.addEventListener('mousedown',paperPickOutside);addEventListener('scroll',paperPickScroll,{capture:true})});
+}
+function paperPickScroll(e){if(!e.target.closest?.('#paperPickPanel'))paperPickClose()}
+function paperPickOpen(i,button){
+ const ids=[...new Set(db.rows.map(r=>String(r.id||'').trim()).filter(Boolean))].sort();
+ pickPanelOpen(button,{items:ids.map(id=>({value:id,title:id,sub:paperRegistryRow(id)?.name||''})),placeholder:'搜尋編號或名稱',label:'搜尋標準件',free:true,onPick:id=>paperStandardId(i,id)});
 }
 function paperPickOutside(e){if(!e.target.closest('#paperPickPanel'))paperPickClose()}
-function paperPickClose(){document.getElementById('paperPickPanel')?.remove();document.removeEventListener('mousedown',paperPickOutside)}
+function paperPickClose(){document.getElementById('paperPickPanel')?.remove();document.removeEventListener('mousedown',paperPickOutside);removeEventListener('scroll',paperPickScroll,{capture:true})}
 function paperAddStandard(){paperDraft.standards.push(paperView.mode==='template'?'':{id:'',name:'',brandModel:'',due:''});paperTouch();renderPaperEditor()}
 function paperRemoveStandard(i){paperDraft.standards.splice(i,1);paperTouch();renderPaperEditor()}
 function paperSection(si,key,value){paperDraft.sections[si][key]=value;paperTouch()}
