@@ -249,6 +249,7 @@ function deletePaperReport(id){
 }
 function paperDateText(date){return String(date||'').replace(/-/g,'/')}
 function paperSheet(r,logo){
+ const accept=r.sections.filter(s=>s.grid).map(s=>paperGridAccept(s.grid).join(' ; ')).filter(Boolean);
  const td=(v,cls='',span=1)=>`<td class="${cls}"${span>1?` colspan="${span}"`:''}>${esc(v??'')}</td>`;
  return `<div class="sheet"><div class="brand"><div class="company">${logo?`<img class="logo" src="${logo}" alt=""/>`:''}<span>${PAPER_COMPANY}</span></div><div class="title">內校記錄表</div></div>
  <div class="numbers"><span>報告編號：${esc(r.no)}</span><small>${PAPER_FORM_NO}</small></div>
@@ -260,11 +261,10 @@ function paperSheet(r,logo){
  <table class="standards"><colgroup><col style="width:13.5%"/><col style="width:17%"/><col style="width:17%"/><col style="width:30%"/><col style="width:22.5%"/></colgroup><tbody>
   <tr>${td('No.','label')}${td('編　　號','label')}${td('名稱','label')}${td('廠牌/型號','label')}${td('有效日期','label')}</tr>
   ${(r.standards.length?r.standards:[{}]).map((s,i)=>`<tr>${td(s.id?i+1:'')}${td(s.id)}${td(s.name,'small')}${td(s.brandModel,'small')}${td(paperDateText(s.due))}</tr>`).join('')}
+  ${accept.length?`<tr><td colspan="5" class="head">允收標準</td></tr><tr><td colspan="5" class="accept">${accept.map(l=>`<div>${esc(l)}</div>`).join('')}</td></tr>`:''}
   <tr><td colspan="5" class="head">校驗記錄</td></tr></tbody></table>
- <div class="record">${r.sections.map((s,si)=>`<div class="record-title">${esc(s.title)}</div>${si===0&&(r.temperature||r.humidity)?`<div class="env"><span>溫度：${esc(r.temperature)}${r.temperature?'°C':''}</span><span>溼度：${esc(r.humidity)}${r.humidity?'%':''}</span></div>`:''}
-  ${s.grid&&paperGridAccept(s.grid).length?`<div class="accept"><b>允收標準：</b>${esc(paperGridAccept(s.grid).join(' ; '))}</div>`:''}
-  ${s.grid?paperGridSheet(s.grid):''}`).join('')}
-  ${!r.sections.length&&(r.temperature||r.humidity)?`<div class="env"><span>溫度：${esc(r.temperature)}°C</span><span>溼度：${esc(r.humidity)}%</span></div>`:''}</div>
+ <div class="record">${r.temperature||r.humidity?`<div class="env"><span>溫度：${esc(r.temperature)}${r.temperature?'°C':''}</span><span>溼度：${esc(r.humidity)}${r.humidity?'%':''}</span></div>`:''}
+  ${r.sections.map(s=>`<div class="record-title">${esc(s.title)}</div>${s.grid?paperGridSheet(s.grid):''}`).join('')}</div>
  <table class="sign"><colgroup><col style="width:13.5%"/><col style="width:34%"/><col style="width:17.5%"/><col style="width:35%"/></colgroup><tbody><tr>${td('核准','label')}${td('')}${td('填表人','label')}${td(r.filler,'big')}</tr></tbody></table></div>`;
 }
 const PAPER_SHEET_CSS=`*{box-sizing:border-box}
@@ -282,9 +282,9 @@ table+table,.record+table{margin-top:-1.5px}
 .standards td{height:30px;font-size:15px}.standards td.label{font-size:17px;height:36px}.standards td.small{font-size:14px}
 td.head{text-align:left;font-size:17px;height:34px;padding-left:12px}
 .sheet{flex:1;display:flex;flex-direction:column}.record{flex:1;border:1.5px solid #000;border-top:0;padding:4px 12px 16px}
-.record-title{font-size:16px;margin:10px 0 4px}.env{display:flex;gap:32px;font-size:13px;margin:0 0 4px}
+.record-title{font-size:16px;margin:10px 0 4px}.env{display:flex;gap:32px;font-size:13px;margin:8px 0 0}
 .data td{height:32px;font-size:15px}.data td.label{font-size:12px;height:30px}
-.accept{font-size:13px;margin:0 0 4px;line-height:1.45}
+td.accept{text-align:left;font-size:14px;line-height:1.5;padding:6px 12px}
 .sign td{height:58px;font-size:16px}.sign td.big{font-size:18px}`;
 // Lay the sheet out in a clean frame to measure it, then rasterise it.
 async function paperImage(r){
