@@ -1222,3 +1222,7 @@ body.app-shell .vendor-info-table:not(.calibration-reminders-table) th:nth-child
 .paper-pick-empty{margin:0;padding:10px;color:var(--color-muted)}
 .paper-calc-box.paper-locked{background:var(--color-soft);color:var(--color-text)}
 body.app-shell:is([data-page="external"],[data-page="internal"]) #content{scrollbar-gutter:stable both-edges}
+
+.reminder-equipment-options:not([hidden]){animation:reminder-options-in var(--motion-enter) var(--motion-ease);transform-origin:top}
+@keyframes reminder-options-in{from{opacity:0;transform:translateY(-6px) scaleY(.96)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.reminder-equipment-options:not([hidden]){animation:none}}

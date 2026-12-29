@@ -2325,20 +2325,20 @@ function editCalibrationReminder(id){
  if(!equipment.length)return toast('沒有可設定提醒的外校／遊校設備');
  modal(id?'編輯設備校驗通知':'新增設備校驗通知',`<form id="calibrationReminderForm" class="formgrid">
   <div class="field full reminder-equipment-picker"><label for="reminderEquipmentSearch">外校／遊校設備</label><input id="reminderEquipmentSearch" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="reminderEquipmentOptions" autocomplete="off" placeholder="搜尋設備編號、名稱或資產編號" required><div id="reminderEquipmentOptions" class="reminder-equipment-options" role="listbox" aria-label="符合條件的設備" hidden></div></div>
-  <label class="field">提醒月份<input id="reminderMonth" type="month" required value="${esc(current?.month||today().slice(0,7))}"></label>
-  <label class="field">重複<select id="reminderRepeat">${[[0,'不重複'],[1,'每年'],[2,'每 2 年'],[3,'每 3 年'],[4,'每 4 年'],[5,'每 5 年']].map(([v,l])=>`<option value="${v}" ${Number(current?.repeat||0)===v?'selected':''}>${l}</option>`).join('')}</select></label>
+  <label class="field">提醒月份<select id="reminderMonth">${Array.from({length:12},(_,i)=>i+1).map(m=>`<option value="${m}" ${Number((current?.month||today()).slice(5,7))===m?'selected':''}>${m} 月</option>`).join('')}</select></label>
+  <label class="field">重複<select id="reminderRepeat">${[[1,'每年'],[2,'每 2 年'],[3,'每 3 年'],[4,'每 4 年'],[5,'每 5 年']].map(([v,l])=>`<option value="${v}" ${Number(current?.repeat||1)===v?'selected':''}>${l}</option>`).join('')}</select></label>
   <label class="field full">備註<textarea id="reminderNotes" rows="3" maxlength="300">${esc(current?.notes||'')}</textarea></label>
  </form>`,()=>{
   const equipmentKey=selectedEquipmentKey();
   if(!$('calibrationReminderForm').reportValidity())return;
-  const row=db.rows.find(row=>row.key===equipmentKey),month=$('reminderMonth').value;
+  const row=db.rows.find(row=>row.key===equipmentKey),picked=String($('reminderMonth').value).padStart(2,'0'),now=today().slice(0,7);
+  // The first reminder is the next time that month comes round; an edit that keeps the month keeps its cycle.
+  const month=current?.month?.slice(5,7)===picked&&Number(current?.repeat)?current.month:`${Number(now.slice(0,4))+(picked<now.slice(5,7)?1:0)}-${picked}`;
   if(!row||!isExternalCalibration(row)||inactiveEquipment(row))return toast('請選擇可設定提醒的設備');
   if(calibrationReminders().some(item=>item.id!==id&&item.rowKey===row.key))return toast('這筆設備已設定通知');
   if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))return toast('請輸入有效的提醒年月');
-  const dueMonth=row.due?.slice(0,7)||row.month;
-  const repeat=Number($('reminderRepeat').value)||0;
-  if(!repeat&&dueMonth&&month>dueMonth)return toast('提醒月份須在有效月份或之前');
-  const next={id:id||uid(),rowKey:row.key,equipmentId:row.id,equipmentName:row.name,month,...(repeat?{repeat}:{}),notes:$('reminderNotes').value.trim()};
+  const repeat=Number($('reminderRepeat').value)||1;
+  const next={id:id||uid(),rowKey:row.key,equipmentId:row.id,equipmentName:row.name,month,repeat,notes:$('reminderNotes').value.trim()};
   db.settings.calibrationReminders=current?calibrationReminders().map(item=>item.id===id?next:item):[...calibrationReminders(),next];
   closeModal();save();
  });
