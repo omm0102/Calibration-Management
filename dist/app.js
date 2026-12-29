@@ -2184,28 +2184,48 @@ const reminderStatuses={missing:'設備已移除',inactive:'設備不適用',don
 const calibrationReminders=()=>db.settings.calibrationReminders||[];
 const isExternalCalibration=row=>['外校','遊校'].includes(row.type);
 const canManageCalibrationReminders=()=>!window.Cloud||Cloud.canWrite('reminders');
+// A reminder fires once in its month, or with repeat=N every N years from that month (same calendar month).
+const addReminderYears=(month,years)=>`${Number(month.slice(0,4))+years}-${month.slice(5,7)}`;
 function calibrationReminderStatus(reminder,row,day){
- if(!row)return 'missing';
- if(!isExternalCalibration(row)||inactiveEquipment(row))return 'inactive';
- if(complete(row))return 'done';
- if(day.slice(0,7)<reminder.month)return 'scheduled';
- return (row.due?row.due<day:row.month&&row.month<day.slice(0,7))?'overdue':'active';
+ if(!row)return {status:'missing',noticeMonth:reminder.month};
+ if(!isExternalCalibration(row)||inactiveEquipment(row))return {status:'inactive',noticeMonth:reminder.month};
+ const now=day.slice(0,7),repeat=Number(reminder.repeat)||0,late=()=>(row.due?row.due<day:row.month&&row.month<now)?'overdue':'active';
+ if(!repeat){
+  if(complete(row))return {status:'done',noticeMonth:reminder.month};
+  return {status:now<reminder.month?'scheduled':late(),noticeMonth:reminder.month};
+ }
+ if(now<reminder.month)return {status:'scheduled',noticeMonth:reminder.month};
+ const cycles=Math.floor((Number(now.slice(0,4))-Number(reminder.month.slice(0,4))-(now.slice(5)<reminder.month.slice(5)?1:0))/repeat),current=addReminderYears(reminder.month,cycles*repeat);
+ if(row.calibrationDate&&row.calibrationDate.slice(0,7)>=current)return {status:'scheduled',noticeMonth:addReminderYears(current,repeat)};
+ return {status:late(),noticeMonth:current};
+}
+// A repeating reminder follows the equipment's latest registry record, so next cycle's record is picked up.
+function calibrationReminderRow(reminder,equipment){
+ const row=equipment.get(reminder.rowKey);
+ if(!Number(reminder.repeat))return row;
+ const id=String(row?.id??reminder.equipmentId??'').trim();
+ return db.rows.filter(r=>String(r.id??'').trim()===id).sort((a,b)=>String(b.month).localeCompare(String(a.month)))[0]||row;
 }
 function calibrationReminderEntries(day=today()){
  const equipment=new Map(db.rows.map(row=>[row.key,row]));
  return calibrationReminders().map(reminder=>{
-  const row=equipment.get(reminder.rowKey);
-  return {reminder,row,status:calibrationReminderStatus(reminder,row,day)};
+  const row=calibrationReminderRow(reminder,equipment);
+  return {reminder,row,...calibrationReminderStatus(reminder,row,day)};
  });
+}
+function reminderRepeatText(reminder,noticeMonth){
+ const repeat=Number(reminder.repeat)||0;
+ if(!repeat)return formatNoticeMonth(reminder.month);
+ return `${repeat===1?'每年':'每 '+repeat+' 年'} ${Number(reminder.month.slice(5))} 月（${formatNoticeMonth(noticeMonth)}）`;
 }
 
 let reminderSearch='';
 const reminderColumns=['設備編號','設備名稱','外校廠商','廠商校驗週期','有效日期','提醒月份','狀態','備註'];
 function calibrationReminderRows(){
  const canEdit=canManageCalibrationReminders(),needle=reminderSearch.trim().toLocaleLowerCase();
- const entries=calibrationReminderEntries().sort((a,b)=>a.reminder.month.localeCompare(b.reminder.month));
- const tableRows=entries.map(({reminder,row,status})=>{
-  const fields=[row?.id??reminder.equipmentId,row?.name??reminder.equipmentName,row?.vendor,row?equipmentVendorCycleText(row):'',row?.due,formatNoticeMonth(reminder.month),reminderStatuses[status],reminder.notes];
+ const entries=calibrationReminderEntries().sort((a,b)=>a.noticeMonth.localeCompare(b.noticeMonth));
+ const tableRows=entries.map(({reminder,row,status,noticeMonth})=>{
+  const fields=[row?.id??reminder.equipmentId,row?.name??reminder.equipmentName,row?.vendor,row?equipmentVendorCycleText(row):'',row?.due,reminderRepeatText(reminder,noticeMonth),reminderStatuses[status],reminder.notes];
   if(!fields.some(value=>String(value??'').toLocaleLowerCase().includes(needle)))return '';
   return `<tr>${fields.map(value=>`<td>${esc(value)||'—'}</td>`).join('')}${canEdit?`<td><div class="registry-actions">
    <button class="registry-edit" aria-label="編輯通知 ${esc(fields[0])}" title="編輯" data-reminder-id="${esc(reminder.id)}" onclick="editCalibrationReminder(this.dataset.reminderId)">${registryActionIcons.edit}</button>
@@ -2229,7 +2249,8 @@ function setupReminderEquipmentPicker(equipment,selectedKey){
  const input=$('reminderEquipmentSearch'),list=$('reminderEquipmentOptions');
  const choices=equipment.map(row=>({
   key:row.key,
-  label:[row.id,row.name,row.vendor,row.due,row.month&&'清冊 '+row.month].filter(Boolean).join(' · ')
+  label:[row.id,row.name].filter(Boolean).join(' · '),
+  search:[row.id,row.name,row.asset].filter(Boolean).join(' ')
  }));
  const normalize=value=>value.normalize('NFKC').toLocaleLowerCase();
  let selected=choices.find(choice=>choice.key===selectedKey), matches=[],active=-1;
@@ -2241,7 +2262,7 @@ function setupReminderEquipmentPicker(equipment,selectedKey){
  }
  function show(query){
   const terms=normalize(query).trim().split(/\s+/);
-  matches=choices.filter(choice=>terms.every(term=>normalize(choice.label).includes(term)));
+  matches=choices.filter(choice=>terms.every(term=>normalize(choice.search).includes(term)));
   active=-1;
   input.removeAttribute('aria-activedescendant');
   input.setAttribute('aria-expanded','true');
@@ -2299,11 +2320,13 @@ function editCalibrationReminder(id){
  if(id&&!current)return;
  const assignedKeys=new Set(calibrationReminders().filter(item=>item.id!==id).map(item=>item.rowKey));
  const equipment=db.rows.filter(row=>row.key===current?.rowKey||isExternalCalibration(row)&&!inactiveEquipment(row)&&!complete(row)&&!assignedKeys.has(row.key))
-  .sort((a,b)=>String(a.id).localeCompare(String(b.id),'zh-Hant',{numeric:true})||String(b.month).localeCompare(String(a.month)));
+  .sort((a,b)=>String(a.id).localeCompare(String(b.id),'zh-Hant',{numeric:true})||(b.key===current?.rowKey)-(a.key===current?.rowKey)||String(b.month).localeCompare(String(a.month)))
+  .filter((row,i,list)=>i===0||String(list[i-1].id).trim()!==String(row.id).trim());
  if(!equipment.length)return toast('沒有可設定提醒的外校／遊校設備');
  modal(id?'編輯設備校驗通知':'新增設備校驗通知',`<form id="calibrationReminderForm" class="formgrid">
-  <div class="field full reminder-equipment-picker"><label for="reminderEquipmentSearch">外校／遊校設備</label><input id="reminderEquipmentSearch" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="reminderEquipmentOptions" autocomplete="off" placeholder="搜尋設備編號、名稱或廠商" required><div id="reminderEquipmentOptions" class="reminder-equipment-options" role="listbox" aria-label="符合條件的設備" hidden></div></div>
+  <div class="field full reminder-equipment-picker"><label for="reminderEquipmentSearch">外校／遊校設備</label><input id="reminderEquipmentSearch" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="reminderEquipmentOptions" autocomplete="off" placeholder="搜尋設備編號、名稱或資產編號" required><div id="reminderEquipmentOptions" class="reminder-equipment-options" role="listbox" aria-label="符合條件的設備" hidden></div></div>
   <label class="field">提醒月份<input id="reminderMonth" type="month" required value="${esc(current?.month||today().slice(0,7))}"></label>
+  <label class="field">重複<select id="reminderRepeat">${[[0,'不重複'],[1,'每年'],[2,'每 2 年'],[3,'每 3 年'],[4,'每 4 年'],[5,'每 5 年']].map(([v,l])=>`<option value="${v}" ${Number(current?.repeat||0)===v?'selected':''}>${l}</option>`).join('')}</select></label>
   <label class="field full">備註<textarea id="reminderNotes" rows="3" maxlength="300">${esc(current?.notes||'')}</textarea></label>
  </form>`,()=>{
   const equipmentKey=selectedEquipmentKey();
@@ -2313,8 +2336,9 @@ function editCalibrationReminder(id){
   if(calibrationReminders().some(item=>item.id!==id&&item.rowKey===row.key))return toast('這筆設備已設定通知');
   if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))return toast('請輸入有效的提醒年月');
   const dueMonth=row.due?.slice(0,7)||row.month;
-  if(dueMonth&&month>dueMonth)return toast('提醒月份須在有效月份或之前');
-  const next={id:id||uid(),rowKey:row.key,equipmentId:row.id,equipmentName:row.name,month,notes:$('reminderNotes').value.trim()};
+  const repeat=Number($('reminderRepeat').value)||0;
+  if(!repeat&&dueMonth&&month>dueMonth)return toast('提醒月份須在有效月份或之前');
+  const next={id:id||uid(),rowKey:row.key,equipmentId:row.id,equipmentName:row.name,month,...(repeat?{repeat}:{}),notes:$('reminderNotes').value.trim()};
   db.settings.calibrationReminders=current?calibrationReminders().map(item=>item.id===id?next:item):[...calibrationReminders(),next];
   closeModal();save();
  });
