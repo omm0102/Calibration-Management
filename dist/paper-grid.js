@@ -78,41 +78,60 @@ function paperGridText(g,r,c){
  return String(cell.v??'');
 }
 // A column's heading: the 標題 cells stacked at the top of that column, e.g. 平均(s)+ .
-function paperGridColName(g,c){
+// A column's heading parts: the 標題 cells stacked at the top of that column, e.g. ['平均(s)','+'].
+function paperGridColParts(g,c){
  const parts=[];let last='';
  for(let r=0;r<g.rows;r++){
   const [ar,ac]=paperAnchor(g,r,c),cell=g.cells[ar][ac],key=ar+','+ac;
   if(cell.t!=='label')break;
   if(key!==last&&String(cell.v||'').trim())parts.push(String(cell.v).trim());last=key;
  }
- return parts.join('');
+ return parts;
 }
+function paperGridColName(g,c){return paperGridColParts(g,c).join('')}
 function paperGridRowName(g,r){
  for(let c=0;c<g.cols;c++){if(paperCovered(g,r,c))continue;const cell=g.cells[r][c];if((cell.t==='label'||cell.t==='input')&&String(cell.v||'').trim())return String(cell.v).trim()}
  return `第 ${r+1} 列`;
 }
-function paperGridCond(g,j,letters=true){
- const n=v=>String(v??'').trim(),ref=paperParseRef(j.col),head=ref?paperGridColName(g,ref.c):'';
- const name=(letters?`${j.col} ${head}`:head||j.col).trim(),min=n(j.min),max=n(j.max);
+// A condition written out: a range is min<=name<=max, or ±max when both ends are equal and opposite.
+function paperCondFmt(name,j){
+ const n=v=>String(v??'').trim(),min=n(j.min),max=n(j.max);
  if(j.op!=='range')return `${name} ${j.op} ${n(j.value)}`;
- if(min!==''&&max!==''){const lo=parseFloat(min),hi=parseFloat(max);return Number.isFinite(lo)&&hi>0&&Math.abs(lo+hi)<1e-12?`${name} ±${max}`:`${name} ${min}～${max}`}
+ if(min!==''&&max!==''){const lo=parseFloat(min),hi=parseFloat(max);return Number.isFinite(lo)&&hi>0&&Math.abs(lo+hi)<1e-12?`${name} ±${max}`:`${min}<=${name}<=${max}`}
  return min!==''?`${name} >= ${min}`:`${name} <= ${max}`;
 }
+function paperGridCond(g,j,letters=true){
+ const ref=paperParseRef(j.col),head=ref?paperGridColName(g,ref.c):'';
+ return paperCondFmt((letters?`${j.col} ${head}`:head||j.col).trim(),j);
+}
 function paperGridJudges(g){const out=[];for(let r=0;r<g.rows;r++)for(let c=0;c<g.cols;c++)if(!paperCovered(g,r,c)&&g.cells[r][c].t==='judge')out.push([r,c]);return out}
+const paperNoteOf=j=>String(j.note||'').trim();
 // 允收標準 lines: what every judge cell shares is written once; the rest carry the name of their row.
-function paperGridAccept(g,letters=false){
- const per=paperGridJudges(g).map(([r,c])=>({r,lines:(g.cells[r][c].judge||[]).map(j=>(String(j.note||'').trim()?String(j.note).trim()+'：':'')+paperGridCond(g,j,letters))}));
+// The same condition on every column under one heading is written once with the rows it judges: 0.95<=量測值(10, 100)<=1.05.
+function paperGridAccept(g){
+ const per=paperGridJudges(g).map(([r,c])=>({r,list:(g.cells[r][c].judge||[]).map(j=>({j,key:paperNoteOf(j)+'|'+paperGridCond(g,j,false)}))}));
  if(!per.length)return [];
- const shared=per[0].lines.filter(l=>per.every(p=>p.lines.includes(l)));
- const out=[...shared];per.forEach(p=>p.lines.forEach(l=>{if(!shared.includes(l))out.push(paperGridRowName(g,p.r)+' '+l)}));
- return [...new Set(out)];
+ const shared=new Set(per[0].list.map(x=>x.key).filter(k=>per.every(p=>p.list.some(x=>x.key===k))));
+ const items=[],seen=new Set(),add=(prefix,j,key)=>{if(!seen.has(prefix+'|'+key)){seen.add(prefix+'|'+key);items.push({prefix,j})}};
+ per[0].list.forEach(x=>{if(shared.has(x.key))add('',x.j,x.key)});
+ per.forEach(p=>p.list.forEach(x=>{if(!shared.has(x.key))add(paperGridRowName(g,p.r),x.j,x.key)}));
+ const groups=[];
+ for(const {prefix,j} of items){
+  const ref=paperParseRef(j.col),parts=ref?paperGridColParts(g,ref.c):[],head=parts.length>1?parts.slice(0,-1).join(''):'';
+  const key=[prefix,paperNoteOf(j),j.op,j.min??'',j.max??'',j.value??'',head].join('|');
+  const same=head&&groups.find(x=>x.key===key);
+  if(same)same.subs.push(parts.at(-1));else groups.push({key,prefix,j,head,subs:head?[parts.at(-1)]:[],name:parts.join('')||j.col});
+ }
+ const rowNames=[...new Set(per.map(p=>paperGridRowName(g,p.r)))].join(', ');
+ return groups.map(x=>{const name=x.subs.length>1?(x.prefix?x.head:`${x.head}(${rowNames})`):x.name;
+  return (x.prefix?x.prefix+' ':'')+(paperNoteOf(x.j)?paperNoteOf(x.j)+'：':'')+paperCondFmt(name,x.j)});
 }
 const paperCellAlign=(cell,print=false)=>cell.align||(print||cell.t==='label'?'center':'left');
 const paperGridSpan=(g,r,c)=>{const m=paperMergeAt(g,r,c);return m&&(m.rs>1||m.cs>1)?`${m.cs>1?` colspan="${m.cs}"`:''}${m.rs>1?` rowspan="${m.rs}"`:''}`:''};
 
 // ---------- the table on the page (template preview and report form) ----------
 function paperGridSection(s,si,tpl){
- const head=tpl?`<input class="paper-section-title" aria-label="表格標題" placeholder="表格標題" value="${esc(s.title)}" oninput="paperSection(${si},'title',this.value)"><button class="danger" onclick="paperRemoveSection(${si})">刪除表格</button>`:`<h4>${esc(s.title)||'　'}</h4>`;
+ const head=tpl?`<input class="paper-section-title" aria-label="表格標題" placeholder="表格標題" value="${esc(s.title)}" oninput="paperSection(${si},'title',this.value)"><button class="danger" onclick="paperRemoveSection(${si})">刪除表格</button>${s.grid?`<button onclick="paperOpenGrid(${si})">編輯表格</button>`:''}`:`<h4>${esc(s.title)||'　'}</h4>`;
  const g=s.grid;
  if(!g)return `<div class="paper-section" data-section="${si}"><div class="paper-section-head">${head}</div>${tpl?`<button class="paper-add paper-build" onclick="paperOpenGrid(${si})">建立表格</button>`:''}</div>`;
  const td=(r,c)=>{
@@ -120,7 +139,7 @@ function paperGridSection(s,si,tpl){
   if(cell.t==='label')return `<td class="${cls}"${span} style="${al}">${esc(cell.v||'')}</td>`;
   if(tpl){
    const body=cell.t==='input'?(cell.v?esc(cell.v):'<span class="pg-ph">輸入</span>'):cell.t==='calc'?'<span class="pg-ph">自動計算</span>'
-    :(cell.judge||[]).map(j=>`<div>${esc(paperGridCond(g,j))}</div>`).join('')||'<span class="pg-ph">判定</span>';
+    :(cell.judge||[]).map(j=>`<div>${esc(paperGridCond(g,j,false))}</div>`).join('')||'<span class="pg-ph">判定</span>';
    return `<td class="${cls}"${span} style="${al}"><div class="pg-box">${body}</div></td>`;
   }
   if(cell.t==='input')return `<td class="${cls}"${span}><input style="${al}" aria-label="${esc(s.title)} ${paperLetter(c)}${r+1}" value="${esc(cell.v||'')}" oninput="paperGridInput(${si},${r},${c},this.value)"></td>`;
@@ -128,8 +147,7 @@ function paperGridSection(s,si,tpl){
  };
  const rows=Array.from({length:g.rows},(_,r)=>`<tr>${Array.from({length:g.cols},(_,c)=>paperCovered(g,r,c)?'':td(r,c)).join('')}</tr>`).join('');
  return `<div class="paper-section" data-section="${si}"><div class="paper-section-head">${head}</div>
- <div class="tablewrap"><table class="paper-grid paper-grid-cells"><tbody>${rows}</tbody></table></div>
- ${tpl?`<div class="paper-section-actions"><button class="paper-add" onclick="paperOpenGrid(${si})">編輯表格</button></div>`:''}</div>`;
+ <div class="tablewrap"><table class="paper-grid paper-grid-cells"><tbody>${rows}</tbody></table></div></div>`;
 }
 function paperGridInput(si,r,c,value){
  const g=paperDraft.sections[si].grid;g.cells[r][c].v=value;paperTouch();
@@ -221,7 +239,7 @@ function paperGridDraw(){
  if(one==='label'||one==='input')props=`<label class="pgb-field pgb-grow">${one==='label'?'內容':'預設值'}<input id="pgbText" value="${esc(active.v||'')}"  oninput="paperGridValue(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();paperGridDraw()}"></label>`;
  else if(one==='calc')props=`<label class="pgb-field pgb-grow">計算方式<input id="pgbFormula" value="${esc(active.formula||'')}" placeholder="(D+F+H)/3" onchange="paperGridFormula(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}"></label>
   <label class="pgb-field">數字格式<select onchange="paperGridSetAll('format',this.value)">${PAPER_FORMATS.map(([k,l])=>`<option value="${k}" ${paperFormatChoice(active.format)===k?'selected':''}>${l}</option>`).join('')}</select></label>`;
- else if(one==='judge'){const list=active.judge||[];props=`<div class="pgb-field pgb-grow">判定條件<div class="pgb-judge">${list.length?list.map(j=>`<span>${esc((String(j.note||'').trim()?String(j.note).trim()+'：':'')+paperGridCond(g,j))}</span>`).join(''):''}</div></div><button type="button" class="primary pgb-judge-btn" onclick="paperGridJudgeDialog()">設定判定條件</button>`}
+
  else props='';
  const cellHtml=(r,c)=>{
   const cell=g.cells[r][c],on=r>=sel.r1&&r<=sel.r2&&c>=sel.c1&&c<=sel.c2,isActive=r===sel.ar&&c===sel.ac;
@@ -262,7 +280,6 @@ function paperGridTyping(e){
 function paperGridEdit(){
  const st=paperGridState,cell=st.g.cells[st.sel.ar][st.sel.ac];
  if(cell.t==='calc'){document.getElementById('pgbFormula')?.focus();return}
- if(cell.t==='judge')return paperGridJudgeDialog();
  const box=document.querySelector('#paperGridBuilder .pgb-inline');if(!box)return;
  st.editing=true;box.value=String(cell.v||'');box.classList.add('is-on');box.focus();box.setSelectionRange(box.value.length,box.value.length);
 }
@@ -355,15 +372,4 @@ function paperGridAct(act){
  if(act.startsWith('align-')){const a=act.slice(6);anchors.forEach(([r,c])=>g.cells[r][c].align=a);return paperGridChanged()}
  if(act.startsWith('type-')){const t=act.slice(5);anchors.forEach(([r,c])=>{const cell=g.cells[r][c];cell.t=t;if(t==='calc'&&cell.formula==null){cell.formula='';cell.format=PAPER_DEFAULT_FORMAT}if(t==='judge'&&!cell.judge)cell.judge=[]});
   paperGridChanged();if(t==='calc')document.getElementById('pgbFormula')?.focus();return}
-}
-function paperGridJudgeDialog(){
- const st=paperGridState,g=st.g,targets=paperAnchors(g,st.sel).filter(([r,c])=>g.cells[r][c].t==='judge');if(!targets.length)return;
- const [r0,c0]=targets[0],list=paperClone(g.cells[r0][c0].judge||[]).map(j=>({...j,row:'all'}));
- paperJudgeEdit={options:paperGridRefOptions(g,list),rows:[],list:list.length?list:[{col:'',row:'all',op:'range',min:'',max:''}]};
- modal(targets.length>1?`判定條件（${targets.length} 格）`:`判定條件（${paperLetter(c0)}${r0+1}）`,`<div id="paperJudgeList"></div><button type="button" class="paper-add" onclick="paperJudgeAdd()">＋ 新增條件</button>`,()=>{
-  const out=paperJudgeRead(),error=paperJudgeError(out);if(error)return toast(error);
-  targets.forEach(([r,c])=>g.cells[r][c].judge=out.map(j=>paperJudgeStrip({...j})));
-  closeModal();paperGridChanged();
- });
- paperJudgeRender();
 }
