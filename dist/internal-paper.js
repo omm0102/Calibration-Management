@@ -159,7 +159,7 @@ function paperSectionEditor(s,si,tpl){
  const head=tpl?`<input class="paper-section-title" aria-label="表格標題" placeholder="表格標題，例如 1.雷射二極體監控:" value="${esc(s.title)}" oninput="paperSection(${si},'title',this.value)"><button class="danger" onclick="paperRemoveSection(${si})">刪除表格</button>`:`<h4>${esc(s.title)||'　'}</h4>`;
  const th=(c,ci)=>tpl?`<th><button type="button" class="paper-col-button" aria-label="設定欄位 ${esc(c.label||'未命名')}" onclick="paperEditColumn(${si},${ci})"><span><b class="paper-col-letter">${String.fromCharCode(65+ci)}</b>${esc(c.label)||'未命名欄位'}</span></button></th>`:`<th>${esc(c.label)}</th>`;
  const cell=(row,ri,c,ci)=>tpl&&c.judge?`<td><div class="paper-calc-box paper-judge-text" aria-label="${esc(c.label)} 判定">${paperJudgeText(s,paperRowJudge(c,row,ci)).split('、').filter(Boolean).map(t=>`<div>${esc(t)}</div>`).join('')||'判定'}</div></td>`
-  :paperAuto(c)?`<td><input class="paper-calc-box" readonly tabindex="-1" aria-label="${esc(c.label)} ${c.judge?'判定':'自動計算'}" data-calc="${si}-${ri}-${ci}" data-empty="${c.judge?'判定':'自動計算'}" ${tpl&&c.judge?`title="${esc(paperJudgeText(s,paperRowJudge(c,row,ci)))}"`:''} value="${tpl?(c.judge?esc(paperJudgeText(s,paperRowJudge(c,row,ci)))||'判定':'自動計算'):esc(paperCell(s,row,ci))||(c.judge?'判定':'自動計算')}"></td>`
+  :paperAuto(c)?`<td><input class="paper-calc-box" readonly tabindex="-1" aria-label="${esc(c.label)} ${c.judge?'判定':'自動計算'}" data-calc="${si}-${ri}-${ci}" placeholder="${c.judge?'判定':'自動計算'}" value="${tpl?'':esc(paperCell(s,row,ci))}"></td>`
   :`<td><input aria-label="${esc(s.title)} 第 ${ri+1} 列 ${esc(c.label)}" ${tpl?'placeholder="預設值"':''} value="${esc(row[ci]??'')}" oninput="paperRowCell(${si},${ri},${ci},this.value)"></td>`;
  return `<div class="paper-section" data-section="${si}"><div class="paper-section-head">${head}</div>
  <div class="tablewrap"><table class="paper-grid"><thead><tr>${s.columns.map(th).join('')}<th class="paper-tools"></th></tr></thead>
@@ -251,7 +251,7 @@ function paperSection(si,key,value){paperDraft.sections[si][key]=value;paperTouc
 function paperColumn(si,ci,key,value){paperDraft.sections[si].columns[ci][key]=value;paperTouch()}
 function paperRowCell(si,ri,ci,value){
  const s=paperDraft.sections[si];s.rows[ri][ci]=value;paperTouch();
- s.columns.forEach((c,cj)=>{if(paperAuto(c)){const el=document.querySelector(`[data-calc="${si}-${ri}-${cj}"]`);if(el)el.value=paperCell(s,s.rows[ri],cj)||el.dataset.empty}});
+ s.columns.forEach((c,cj)=>{if(paperAuto(c)){const el=document.querySelector(`[data-calc="${si}-${ri}-${cj}"]`);if(el)el.value=paperCell(s,s.rows[ri],cj)}});
 }
 function paperAddRow(si){const s=paperDraft.sections[si];s.rows.push(s.columns.map(()=>''));paperTouch();renderPaperEditor()}
 function paperRemoveRow(si,ri){paperDraft.sections[si].rows.splice(ri,1);paperTouch();renderPaperEditor()}
