@@ -1221,3 +1221,4 @@ body.app-shell .vendor-info-table:not(.calibration-reminders-table) th:nth-child
 .paper-pick-list button span{color:var(--color-muted);font-size:.9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .paper-pick-empty{margin:0;padding:10px;color:var(--color-muted)}
 .paper-calc-box.paper-locked{background:var(--color-soft);color:var(--color-text)}
+body.app-shell:is([data-page="external"],[data-page="internal"]) #content{scrollbar-gutter:stable both-edges}
