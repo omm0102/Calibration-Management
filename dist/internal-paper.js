@@ -65,7 +65,13 @@ function paperJudgeOne(section,row,judge){
  return ok===undefined?'':ok?'PASS':'FAIL';
 }
 function paperAuto(col){return !!(col.formula||col.judge)}
-function paperCell(section,row,ci){const col=section.columns[ci];return col.judge?paperJudge(section,row,col.judge):col.formula?paperFormat(paperCalc(col.formula,row),col.format):String(row[ci]??'')}
+// A judge column's conditions: the row's own (kept in that row's cell) or else the column's.
+function paperRowJudge(col,row,ci){return Array.isArray(row[ci])&&row[ci].length?row[ci]:(Array.isArray(col.judge)?col.judge:col.judge?[col.judge]:[])}
+function paperJudgeText(list){
+ const n=v=>String(v).trim();
+ return list.map(j=>j.op==='range'?(n(j.min)!==''&&n(j.max)!==''?`${j.col} ${j.min}～${j.max}`:n(j.min)!==''?`${j.col} >= ${j.min}`:`${j.col} <= ${j.max}`):`${j.col} ${j.op} ${j.value}`).join('、');
+}
+function paperCell(section,row,ci){const col=section.columns[ci];return col.judge?paperJudge(section,row,paperRowJudge(col,row,ci)):col.formula?paperFormat(paperCalc(col.formula,row),col.format):String(row[ci]??'')}
 
 function paperRegistryRow(id){
  const key=String(id||'').trim().toLocaleLowerCase();if(!key)return null;
@@ -146,7 +152,9 @@ function renderPaperEditor(){
 function paperSectionEditor(s,si,tpl){
  const head=tpl?`<input class="paper-section-title" aria-label="表格標題" placeholder="表格標題，例如 1.雷射二極體監控:" value="${esc(s.title)}" oninput="paperSection(${si},'title',this.value)"><button class="danger" onclick="paperRemoveSection(${si})">刪除表格</button>`:`<h4>${esc(s.title)||'　'}</h4>`;
  const th=(c,ci)=>tpl?`<th><button type="button" class="paper-col-button" aria-label="設定欄位 ${esc(c.label||'未命名')}" onclick="paperEditColumn(${si},${ci})"><span><b class="paper-col-letter">${String.fromCharCode(65+ci)}</b>${esc(c.label)||'未命名欄位'}</span></button></th>`:`<th>${esc(c.label)}</th>`;
- const cell=(row,ri,c,ci)=>paperAuto(c)?`<td><input class="paper-calc-box" readonly tabindex="-1" aria-label="${esc(c.label)} ${c.judge?'判定':'自動計算'}" data-calc="${si}-${ri}-${ci}" data-empty="${c.judge?'判定':'自動計算'}" value="${tpl?(c.judge?'判定':'自動計算'):esc(paperCell(s,row,ci))||(c.judge?'判定':'自動計算')}"></td>`
+ const cell=(row,ri,c,ci)=>tpl&&c.judge?(()=>{const own=Array.isArray(row[ci])&&row[ci].length,list=paperRowJudge(c,row,ci);
+   return `<td><button type="button" class="paper-judge-cell ${own?'is-own':''}" aria-label="設定第 ${ri+1} 列判定條件" onclick="paperEditRowJudge(${si},${ri},${ci})">${esc(paperJudgeText(list))||'設定判定'}</button></td>`})()
+  :paperAuto(c)?`<td><input class="paper-calc-box" readonly tabindex="-1" aria-label="${esc(c.label)} ${c.judge?'判定':'自動計算'}" data-calc="${si}-${ri}-${ci}" data-empty="${c.judge?'判定':'自動計算'}" value="${tpl?(c.judge?'判定':'自動計算'):esc(paperCell(s,row,ci))||(c.judge?'判定':'自動計算')}"></td>`
   :`<td><input aria-label="${esc(s.title)} 第 ${ri+1} 列 ${esc(c.label)}" ${tpl?'placeholder="預設值"':''} value="${esc(row[ci]??'')}" oninput="paperRowCell(${si},${ri},${ci},this.value)"></td>`;
  return `<div class="paper-section" data-section="${si}"><div class="paper-section-head">${head}</div>
  <div class="tablewrap"><table class="paper-grid"><thead><tr>${s.columns.map(th).join('')}<th class="paper-tools"></th></tr></thead>
@@ -169,18 +177,8 @@ function paperEditColumn(si,ci){
   const formula=$('paperColFormula').value.toUpperCase().replace(/\s+/g,'').replace(/×/g,'*').replace(/÷/g,'/');
   if(chosen==='calc'&&(!formula||paperCalc(formula,Array.from({length:10},(_,i)=>String(i*7+3)))===''))return toast('計算方式無法計算，請確認欄位字母與符號');
   const list=paperJudgeRead();
-  if(chosen==='judge'){
-   if(!list.length)return toast('請新增至少一個判定條件');
-   for(const [n,j] of list.entries()){
-    const no=list.length>1?`第 ${n+1} 個條件：`:'';
-    if(!j.col)return toast(no+'請選擇判定欄位');
-    if(j.op==='range'){const min=parseFloat(j.min),max=parseFloat(j.max);
-     if(!Number.isFinite(min)&&!Number.isFinite(max))return toast(no+'請填寫最小值或最大值');
-     if((j.min&&!Number.isFinite(min))||(j.max&&!Number.isFinite(max)))return toast(no+'最小值、最大值請填數字');
-     if(Number.isFinite(min)&&Number.isFinite(max)&&min>max)return toast(no+'最小值不可大於最大值');
-    }else if(!Number.isFinite(parseFloat(j.value)))return toast(no+'請填寫數值');
-   }
-  }
+  if(chosen==='judge'){const error=paperJudgeError(list);if(error)return toast(error)}
+  if(chosen!=='judge')s.rows.forEach(row=>{if(Array.isArray(row[ci]))row[ci]=''});
   c.label=$('paperColLabel').value.trim();
   delete c.formula;delete c.format;delete c.judge;
   if(chosen==='calc'){c.formula=formula;c.format=$('paperColFormat').value}
@@ -207,6 +205,31 @@ function paperJudgeRead(){
   return op==='range'?{col:get('col'),op,min:get('min'),max:get('max')}:{col:get('col'),op,value:get('value')};
  });
  return paperJudgeEdit.list;
+}
+function paperJudgeError(list){
+ for(const [n,j] of list.entries()){
+  const no=list.length>1?`第 ${n+1} 個條件：`:'';
+  if(!j.col)return no+'請選擇判定欄位';
+  if(j.op==='range'){const min=parseFloat(j.min),max=parseFloat(j.max);
+   if(!Number.isFinite(min)&&!Number.isFinite(max))return no+'請填寫最小值或最大值';
+   if((j.min&&!Number.isFinite(min))||(j.max&&!Number.isFinite(max)))return no+'最小值、最大值請填數字';
+   if(Number.isFinite(min)&&Number.isFinite(max)&&min>max)return no+'最小值不可大於最大值';
+  }else if(!Number.isFinite(parseFloat(j.value)))return no+'請填寫數值';
+ }
+ return '';
+}
+// One row's own conditions; with none, the row follows the column's conditions.
+function paperEditRowJudge(si,ri,ci){
+ const s=paperDraft.sections[si],c=s.columns[ci],letter=i=>String.fromCharCode(65+i),own=Array.isArray(s.rows[ri][ci])&&s.rows[ri][ci].length;
+ paperJudgeEdit={options:s.columns.map((col,i)=>i===ci?null:[letter(i),letter(i)+' '+(col.label||'未命名')]).filter(Boolean),list:paperClone(own?s.rows[ri][ci]:paperRowJudge(c,s.rows[ri],ci))};
+ if(!paperJudgeEdit.list.length)paperJudgeEdit.list=[{col:'',op:'range',min:'',max:''}];
+ const first=s.columns.findIndex(col=>!paperAuto(col)),name=first>=0&&s.rows[ri][first]?`（${s.rows[ri][first]}）`:'';
+ modal(`第 ${ri+1} 列判定${name}`,`<div id="paperJudgeList"></div><button type="button" class="paper-add" onclick="paperJudgeAdd()">＋ 新增條件</button>`,()=>{
+  const list=paperJudgeRead(),error=paperJudgeError(list);if(error)return toast(error);
+  s.rows[ri][ci]=list.length?list:'';paperTouch();closeModal();renderPaperEditor();
+ });
+ paperJudgeRender();
+ if(own&&c.judge?.length)$('modalSave').closest('.modal-actions').insertAdjacentHTML('afterbegin',`<button type="button" class="paper-col-delete" onclick="paperDraft.sections[${si}].rows[${ri}][${ci}]='';paperTouch();closeModal();renderPaperEditor()">改用欄位條件</button>`);
 }
 function paperJudgeAdd(){paperJudgeRead();paperJudgeEdit.list.push({col:'',op:'range',min:'',max:''});paperJudgeRender()}
 function paperJudgeRemove(i){paperJudgeRead();paperJudgeEdit.list.splice(i,1);paperJudgeRender()}

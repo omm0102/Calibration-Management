@@ -1207,3 +1207,6 @@ body.app-shell .vendor-info-table:not(.calibration-reminders-table) th:nth-child
 .paper-judge-item .paper-judge-tilde{padding-bottom:12px}
 .paper-judge-item .paper-icon-button{width:36px;height:40px;padding:0;display:inline-flex;align-items:center;justify-content:center;margin-bottom:2px}
 #dialog .paper-type-switch button[aria-checked="true"]:hover,#dialog .paper-type-switch button[aria-checked="true"]:focus-visible{background:var(--color-primary)!important;border-color:var(--color-primary)!important;color:var(--color-surface)!important}
+
+.paper-judge-cell{width:100%;min-height:40px;padding:6px 10px;border:1px solid var(--color-border);background:var(--color-surface);color:var(--color-muted);text-align:center;font-weight:400;cursor:pointer}
+.paper-judge-cell.is-own{color:var(--color-text);border-color:var(--color-text)}
