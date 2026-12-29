@@ -48,7 +48,12 @@ function paperValue(section,row,ci){
  if(col.formula){const v=paperCalc(col.formula,row);return v===''?NaN:String(col.format||'').endsWith('%')?v*100:v}
  return parseFloat(row[ci]);
 }
+// Several conditions may be set; the cell passes only when every condition passes.
 function paperJudge(section,row,judge){
+ const results=(Array.isArray(judge)?judge:[judge]).map(one=>paperJudgeOne(section,row,one));
+ return !results.length||results.includes('')?'':results.every(r=>r==='PASS')?'PASS':'FAIL';
+}
+function paperJudgeOne(section,row,judge){
  const ci=String(judge.col||'').charCodeAt(0)-65,v=paperValue(section,row,ci),t=parseFloat(judge.value);
  if(judge.op==='range'){
   const min=parseFloat(judge.min),max=parseFloat(judge.max),e=1e-9;
@@ -151,41 +156,60 @@ function paperSectionEditor(s,si,tpl){
 // One column's settings in a small dialog: name, and optionally an automatic calculation.
 function paperEditColumn(si,ci){
  const s=paperDraft.sections[si],c=s.columns[ci],letter=i=>String.fromCharCode(65+i);
- const type=c.judge?'judge':c.formula?'calc':'normal',j=c.judge||{};
- const others=s.columns.map((col,i)=>i===ci?'':`<option value="${letter(i)}" ${j.col===letter(i)?'selected':''}>${letter(i)} ${esc(col.label)||'未命名'}</option>`).join('');
+ const type=c.judge?'judge':c.formula?'calc':'normal';
+ paperJudgeEdit={options:s.columns.map((col,i)=>i===ci?null:[letter(i),letter(i)+' '+(col.label||'未命名')]).filter(Boolean),list:paperClone(Array.isArray(c.judge)?c.judge:c.judge?[c.judge]:[{col:'',op:'range',min:'',max:''}])};
  modal('欄位設定',`<label class="field">欄位名稱<input id="paperColLabel" value="${esc(c.label)}"></label>
  <div class="paper-type-switch" role="radiogroup" aria-label="欄位類型">${[['normal','一般'],['calc','自動計算'],['judge','判定']].map(([k,l])=>`<button type="button" role="radio" data-type="${k}" aria-checked="${type===k}" onclick="paperColumnType('${k}')">${l}</button>`).join('')}</div>
  <div class="paper-type-box" data-box="calc" ${type==='calc'?'':'hidden'}>
   <label class="field">計算方式<input id="paperColFormula" placeholder="用欄位字母計算，例如 (D-C)/C" value="${esc(c.formula||'')}"></label>
   <label class="field">數字格式<select id="paperColFormat">${PAPER_FORMATS.map(([k,l])=>`<option value="${k}" ${paperFormatChoice(c.format)===k?'selected':''}>${l}</option>`).join('')}</select></label>
  </div>
- <div class="paper-type-box" data-box="judge" ${type==='judge'?'':'hidden'}>
-  <div class="paper-judge-row"><label class="field">判定欄位<select id="paperJudgeCol">${others}</select></label><label class="field">條件<select id="paperJudgeOp" onchange="paperJudgeMode()"><option value="range" ${j.op==='range'?'selected':''}>範圍</option>${PAPER_JUDGE_OPS.map(op=>`<option ${j.op===op?'selected':''}>${op}</option>`).join('')}</select></label><label class="field" data-judge="single">數值<input id="paperJudgeValue" inputmode="decimal" value="${esc(j.value??'')}"></label></div>
-  <div class="paper-judge-range" data-judge="range"><label class="field">最小值<input id="paperJudgeMin" inputmode="decimal" placeholder="不限" value="${esc(j.min??'')}"></label><span>～</span><label class="field">最大值<input id="paperJudgeMax" inputmode="decimal" placeholder="不限" value="${esc(j.max??'')}"></label></div>
-  <p class="paper-hint">符合條件顯示 PASS，不符合顯示 FAIL。</p>
- </div>`,()=>{
+ <div class="paper-type-box" data-box="judge" ${type==='judge'?'':'hidden'}><div id="paperJudgeList"></div><button type="button" class="paper-add" onclick="paperJudgeAdd()">＋ 新增條件</button></div>`,()=>{
   const chosen=document.querySelector('.paper-type-switch [aria-checked="true"]').dataset.type;
   const formula=$('paperColFormula').value.toUpperCase().replace(/\s+/g,'').replace(/×/g,'*').replace(/÷/g,'/');
   if(chosen==='calc'&&(!formula||paperCalc(formula,Array.from({length:10},(_,i)=>String(i*7+3)))===''))return toast('計算方式無法計算，請確認欄位字母與符號');
-  const op=$('paperJudgeOp').value,judge=op==='range'?{col:$('paperJudgeCol').value,op,min:$('paperJudgeMin').value.trim(),max:$('paperJudgeMax').value.trim()}:{col:$('paperJudgeCol').value,op,value:$('paperJudgeValue').value.trim()};
+  const list=paperJudgeRead();
   if(chosen==='judge'){
-   if(!judge.col)return toast('請選擇判定欄位');
-   if(op==='range'){const min=parseFloat(judge.min),max=parseFloat(judge.max);
-    if(!Number.isFinite(min)&&!Number.isFinite(max))return toast('請填寫最小值或最大值');
-    if((judge.min&&!Number.isFinite(min))||(judge.max&&!Number.isFinite(max)))return toast('最小值、最大值請填數字');
-    if(Number.isFinite(min)&&Number.isFinite(max)&&min>max)return toast('最小值不可大於最大值');
-   }else if(!Number.isFinite(parseFloat(judge.value)))return toast('請填寫數值');
+   if(!list.length)return toast('請新增至少一個判定條件');
+   for(const [n,j] of list.entries()){
+    const no=list.length>1?`第 ${n+1} 個條件：`:'';
+    if(!j.col)return toast(no+'請選擇判定欄位');
+    if(j.op==='range'){const min=parseFloat(j.min),max=parseFloat(j.max);
+     if(!Number.isFinite(min)&&!Number.isFinite(max))return toast(no+'請填寫最小值或最大值');
+     if((j.min&&!Number.isFinite(min))||(j.max&&!Number.isFinite(max)))return toast(no+'最小值、最大值請填數字');
+     if(Number.isFinite(min)&&Number.isFinite(max)&&min>max)return toast(no+'最小值不可大於最大值');
+    }else if(!Number.isFinite(parseFloat(j.value)))return toast(no+'請填寫數值');
+   }
   }
   c.label=$('paperColLabel').value.trim();
   delete c.formula;delete c.format;delete c.judge;
   if(chosen==='calc'){c.formula=formula;c.format=$('paperColFormat').value}
-  if(chosen==='judge')c.judge=judge;
+  if(chosen==='judge')c.judge=list;
   paperTouch();closeModal();renderPaperEditor();
  });
- paperJudgeMode();
+ paperJudgeRender();
  if(s.columns.length>1)$('modalSave').closest('.modal-actions').insertAdjacentHTML('afterbegin',`<button type="button" class="danger paper-col-delete" onclick="closeModal();paperRemoveColumn(${si},${ci})">刪除</button>`);
 }
-function paperJudgeMode(){const range=$('paperJudgeOp').value==='range';document.querySelectorAll('[data-judge]').forEach(el=>el.hidden=(el.dataset.judge==='range')!==range)}
+let paperJudgeEdit={options:[],list:[]};
+const PAPER_TRASH='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>';
+function paperJudgeRender(){
+ const {options,list}=paperJudgeEdit;
+ $('paperJudgeList').innerHTML=list.map((j,i)=>`<div class="paper-judge-item" data-index="${i}">
+  <label class="field">判定欄位<select data-k="col"><option value="">請選擇</option>${options.map(([v,l])=>`<option value="${v}" ${j.col===v?'selected':''}>${esc(l)}</option>`).join('')}</select></label>
+  <label class="field">條件<select data-k="op" onchange="paperJudgeRead();paperJudgeRender()"><option value="range" ${j.op==='range'?'selected':''}>範圍</option>${PAPER_JUDGE_OPS.map(op=>`<option ${j.op===op?'selected':''}>${op}</option>`).join('')}</select></label>
+  ${j.op==='range'?`<label class="field">最小值<input data-k="min" inputmode="decimal" placeholder="不限" value="${esc(j.min??'')}"></label><span class="paper-judge-tilde">～</span><label class="field">最大值<input data-k="max" inputmode="decimal" placeholder="不限" value="${esc(j.max??'')}"></label>`
+   :`<label class="field paper-judge-single">數值<input data-k="value" inputmode="decimal" value="${esc(j.value??'')}"></label>`}
+  <button type="button" class="paper-icon-button" aria-label="刪除第 ${i+1} 個條件" onclick="paperJudgeRemove(${i})">${PAPER_TRASH}</button></div>`).join('');
+}
+function paperJudgeRead(){
+ paperJudgeEdit.list=[...document.querySelectorAll('#paperJudgeList .paper-judge-item')].map(item=>{
+  const get=k=>item.querySelector(`[data-k="${k}"]`)?.value.trim()??'',op=get('op');
+  return op==='range'?{col:get('col'),op,min:get('min'),max:get('max')}:{col:get('col'),op,value:get('value')};
+ });
+ return paperJudgeEdit.list;
+}
+function paperJudgeAdd(){paperJudgeRead();paperJudgeEdit.list.push({col:'',op:'range',min:'',max:''});paperJudgeRender()}
+function paperJudgeRemove(i){paperJudgeRead();paperJudgeEdit.list.splice(i,1);paperJudgeRender()}
 function paperColumnType(type){
  document.querySelectorAll('.paper-type-switch [data-type]').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.type===type)));
  document.querySelectorAll('.paper-type-box').forEach(box=>box.hidden=box.dataset.box!==type);
