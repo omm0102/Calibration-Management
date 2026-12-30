@@ -2334,11 +2334,12 @@ function deleteVendorInfo(id){
  modal('刪除外校廠商',`<p>確定刪除「${esc(vendor.name)}」的廠商資訊？</p>`,()=>{db.externalVendors=db.externalVendors.filter(v=>v.id!==id);closeModal();save();toast('廠商資訊已刪除')},'確認刪除');
 }
 
+const REPORT_SRC='report.html?v=20261230-620';
 function renderReport(){
  const reportDatabase=db;
  const previous=$('reportframe')?.contentWindow;
  try{if(previous&&typeof previous.appSaveDraftNow==='function')previous.appSaveDraftNow()}catch(error){if(error.name!=='SecurityError')throw error}
- $('content').innerHTML=`<iframe id="reportframe" class="report-workspace report-initializing" title="量測設備校驗管理月報" src="report.html?v=20261223-447"></iframe>`;
+ $('content').innerHTML=`<iframe id="reportframe" class="report-workspace report-initializing" title="量測設備校驗管理月報" src="${REPORT_SRC}"></iframe>`;
  const frame=$('reportframe');let retried=false;
  const failed=error=>{
   if(!frame.isConnected)return;
@@ -2550,6 +2551,6 @@ async function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCod
 function resetDemo(){if(confirm('清除目前 DEMO 資料並恢復示範資料？')){db=seed();save();toast('已恢復示範資料')}}
 new ResizeObserver(()=>updateSidebarIndicator()).observe($('nav'));
 persist();render();setInterval(()=>{if(!$('dialog').open){if(page==='calendar')renderCalendar();else if(page==='dashboard')renderDashboard()}},60000);
-// The floor plan drawings are large: fetch and decode them once the app has started, so opening 無塵室平面圖 shows them at once.
+// Once the app has started, fetch the 月報 page and the floor plan drawings in the background, so opening them shows them at once.
 const cleanroomImageCache=[];
-addEventListener('load',()=>setTimeout(()=>{if(typeof cleanroomFloorData==='undefined')return;for(const {src} of cleanroomFloorData){const img=new Image();img.src=src;img.decode?.().catch(()=>{});cleanroomImageCache.push(img)}},300));
+addEventListener('load',()=>setTimeout(()=>{if(!$('reportframe')){const warm=document.createElement('iframe');warm.hidden=true;warm.tabIndex=-1;warm.setAttribute('aria-hidden','true');warm.src=REPORT_SRC;warm.onload=()=>warm.remove();document.body.append(warm)}if(typeof cleanroomFloorData==='undefined')return;for(const {src} of cleanroomFloorData){const img=new Image();img.src=src;img.decode?.().catch(()=>{});cleanroomImageCache.push(img)}},300));
