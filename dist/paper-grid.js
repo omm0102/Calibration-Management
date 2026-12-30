@@ -351,7 +351,7 @@ function paperGridDraw(){
   <div class="pgb-group"><span class="pgb-label">列</span><div class="pgb-buttons">${btn('rowAbove','上方插入')}${btn('rowBelow','下方插入')}${btn('rowDel','刪除列')}</div></div>
   <div class="pgb-group"><span class="pgb-label">欄</span><div class="pgb-buttons">${btn('colLeft','左方插入')}${btn('colRight','右方插入')}${btn('colDel','刪除欄')}</div></div>
   <div class="pgb-group"><span class="pgb-label">儲存格</span><div class="pgb-buttons">${btn('merge','合併')}${btn('split','拆分')}</div></div>
-  <div class="pgb-group"><span class="pgb-label">大小</span><div class="pgb-buttons pgb-size-fields"><label>寬<input type="number" min="${Math.round(PAPER_COL_MIN*PAPER_COL_UNIT)}" max="600" step="1" value="${sizeW}" onchange="paperGridSize('w',this.value)" onkeydown="if(event.key==='Enter')this.blur()"></label><label>高<input type="number" min="20" max="200" step="1" value="${sizeH}" onchange="paperGridSize('h',this.value)" onkeydown="if(event.key==='Enter')this.blur()"></label></div></div>
+  <div class="pgb-group"><span class="pgb-label">大小</span><div class="pgb-buttons pgb-size-fields"><label>寬<input type="number" min="${Math.round(PAPER_COL_MIN*PAPER_COL_UNIT)}" max="600" step="1" value="${sizeW}" oninput="paperGridSizePreview('w',this.value)" onchange="paperGridSize('w',this.value)" onkeydown="if(event.key==='Enter')this.blur()"></label><label>高<input type="number" min="20" max="200" step="1" value="${sizeH}" oninput="paperGridSizePreview('h',this.value)" onchange="paperGridSize('h',this.value)" onkeydown="if(event.key==='Enter')this.blur()"></label></div></div>
   <div class="pgb-group"><span class="pgb-label">對齊</span><div class="pgb-buttons">${[['left','靠左'],['center','置中'],['right','靠右']].map(([k,l])=>btn('align-'+k,l,`aria-pressed="${aligns.size===1&&aligns.has(k)}"`)).join('')}</div></div>
   <div class="pgb-group"><span class="pgb-label">類型</span><div class="pgb-buttons pgb-types"><select aria-label="類型" onchange="paperGridAct('type-'+this.value)">${one?'':'<option value="" selected hidden></option>'}${PAPER_CELL_TYPES.map(([k,l])=>`<option value="${k}" ${one===k?'selected':''}>${l}</option>`).join('')}</select></div></div>
  </div>
@@ -445,11 +445,18 @@ function paperGridShiftRefs(g,fn){
   if(cell.judgeSets)cell.judgeSets.forEach(list=>(list||[]).forEach(j=>j.col=shift(j.col)));
  }));
 }
+// While a size is typed the sheet follows at once; the value is kept when the field is left or Enter is pressed.
+function paperGridSizePreview(kind,value){
+ const st=paperGridState,sel=st.sel,v=Number(value),table=document.querySelector('#paperGridBuilder .pgb-table');if(!table||!Number.isFinite(v)||v<=0)return;
+ if(kind==='w'){const cols=table.querySelectorAll('col'),w=Math.max(PAPER_COL_MIN*PAPER_COL_UNIT,Math.min(600,v));for(let c=sel.c1;c<=sel.c2;c++)if(cols[c+1])cols[c+1].style.width=Math.round(w)+'px'}
+ else{const rows=table.querySelectorAll('tbody tr'),h=Math.max(20,Math.min(200,v));for(let r=sel.r1;r<=sel.r2;r++)if(rows[r])rows[r].style.height=h+'px'}
+}
 function paperGridSize(kind,value){
  const st=paperGridState,g=st.g,sel=st.sel,v=Number(value);if(!Number.isFinite(v)||v<=0)return paperGridDraw();
  if(kind==='w'){g.widths=Array.from({length:g.cols},(_,c)=>paperColWeight(g,c));const w=Math.max(PAPER_COL_MIN,Math.min(600,v)/PAPER_COL_UNIT);for(let c=sel.c1;c<=sel.c2;c++)g.widths[c]=Math.round(w*100)/100}
  else{g.heights=Array.from({length:g.rows},(_,r)=>g.heights?.[r]||0);const h=Math.round(Math.max(20,Math.min(200,v)));for(let r=sel.r1;r<=sel.r2;r++)g.heights[r]=h===PAPER_ROW_H?0:h}
- paperGridChanged();
+ // Only the sheet changes, so moving from 寬 to 高 keeps the field just clicked.
+ st.dirty=true;paperGridSizePreview(kind,value);
 }
 function paperGridAct(act){
  paperGridFlush();const st=paperGridState,g=st.g,sel=st.sel,anchors=paperAnchors(g,sel);
