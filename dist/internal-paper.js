@@ -278,7 +278,7 @@ table+table,.record+table{margin-top:-1.5px}
 td.head{text-align:left;font-size:17px;height:34px;padding-left:12px}
 .sheet{flex:1;display:flex;flex-direction:column}.record{flex:1;border:1.5px solid #000;border-top:0;padding:4px 12px 16px}
 .record-title{font-size:16px;margin:10px 0 4px}.env{display:flex;gap:32px;font-size:13px;margin:8px 0 0}
-.data td{height:32px;font-size:15px}.data td.label{font-size:12px;height:30px}
+.data td{height:32px;font-size:15px}.data td.label{font-size:12px;height:30px;background:#EDEDED;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 td.accept{text-align:left;font-size:14px;line-height:1.5;padding:6px 12px}
 .sign td{height:58px;font-size:16px}.sign td.big{font-size:18px}`;
 // Lay the sheet out in a clean frame to measure it, then rasterise it.

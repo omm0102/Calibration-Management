@@ -93,23 +93,24 @@ function paperGridRowName(g,r){
  for(let c=0;c<g.cols;c++){if(paperCovered(g,r,c))continue;const cell=g.cells[r][c];if((cell.t==='label'||cell.t==='input')&&String(cell.v||'').trim())return String(cell.v).trim()}
  return `第 ${r+1} 列`;
 }
-// A condition written out: a range is min<=name<=max, or ±max when both ends are equal and opposite.
+// A condition written out: a range is min ≤ name ≤ max, or ±max when both ends are equal and opposite.
 function paperCondFmt(name,j){
  const n=v=>String(v??'').trim(),min=n(j.min),max=n(j.max);
  if(j.op!=='range')return `${name} ${PAPER_OP_SIGN[j.op]||j.op} ${n(j.value)}`;
- if(min!==''&&max!==''){const lo=parseFloat(min),hi=parseFloat(max);return Number.isFinite(lo)&&hi>0&&Math.abs(lo+hi)<1e-12?`${name} ±${max}`:`${min}≤${name}≤${max}`}
+ if(min!==''&&max!==''){const lo=parseFloat(min),hi=parseFloat(max);return Number.isFinite(lo)&&hi>0&&Math.abs(lo+hi)<1e-12?`${name} ±${max}`:`${min} ≤ ${name} ≤ ${max}`}
  return min!==''?`${name} ≥ ${min}`:`${name} ≤ ${max}`;
 }
+// 說明 names what is measured: when it is filled in it takes the place of the column name.
+const paperNoteOf=j=>String(j.note||'').trim();
 function paperGridCond(g,j,letters=true){
  const ref=paperParseRef(j.col),head=ref?paperGridColName(g,ref.c):'';
- return paperCondFmt((letters?`${j.col} ${head}`:head||j.col).trim(),j);
+ return paperCondFmt((letters?`${j.col} ${paperNoteOf(j)||head}`:paperNoteOf(j)||head||j.col).trim(),j);
 }
 function paperGridJudges(g){const out=[];for(let r=0;r<g.rows;r++)for(let c=0;c<g.cols;c++)if(!paperCovered(g,r,c)&&g.cells[r][c].t==='judge')out.push([r,c]);return out}
-const paperNoteOf=j=>String(j.note||'').trim();
 // 允收標準 lines: what every judge cell shares is written once; the rest carry the name of their row.
-// The same condition on every column under one heading is written once with the rows it judges: 0.95<=量測值(10, 100)<=1.05.
+// The same condition on every column under one heading is written once with the rows it judges: 0.95 ≤ 量測值(10, 100) ≤ 1.05.
 function paperGridAccept(g){
- const per=paperGridJudges(g).map(([r,c])=>({r,list:(g.cells[r][c].judge||[]).map(j=>({j,key:paperNoteOf(j)+'|'+paperGridCond(g,j,false)}))}));
+ const per=paperGridJudges(g).map(([r,c])=>({r,list:(g.cells[r][c].judge||[]).map(j=>({j,key:j.col+'|'+paperGridCond(g,j,false)}))}));
  if(!per.length)return [];
  const shared=new Set(per[0].list.map(x=>x.key).filter(k=>per.every(p=>p.list.some(x=>x.key===k))));
  const items=[],seen=new Set(),add=(prefix,j,key)=>{if(!seen.has(prefix+'|'+key)){seen.add(prefix+'|'+key);items.push({prefix,j})}};
@@ -123,8 +124,8 @@ function paperGridAccept(g){
   if(same)same.subs.push(parts.at(-1));else groups.push({key,prefix,j,head,subs:head?[parts.at(-1)]:[],name:parts.join('')||j.col});
  }
  const rowNames=[...new Set(per.map(p=>paperGridRowName(g,p.r)))].join(', ');
- return groups.map(x=>{const name=x.subs.length>1?(x.prefix?x.head:`${x.head}(${rowNames})`):x.name;
-  return (x.prefix?x.prefix+' ':'')+(paperNoteOf(x.j)?paperNoteOf(x.j)+'：':'')+paperCondFmt(name,x.j)});
+ return groups.map(x=>{const head=paperNoteOf(x.j)||x.head,name=x.subs.length>1?(x.prefix?head:`${head}(${rowNames})`):paperNoteOf(x.j)||x.name;
+  return (x.prefix?x.prefix+' ':'')+paperCondFmt(name,x.j)});
 }
 const paperCellAlign=(cell,print=false)=>cell.align||(print||cell.t==='label'?'center':'left');
 const paperGridSpan=(g,r,c)=>{const m=paperMergeAt(g,r,c);return m&&(m.rs>1||m.cs>1)?`${m.cs>1?` colspan="${m.cs}"`:''}${m.rs>1?` rowspan="${m.rs}"`:''}`:''};
