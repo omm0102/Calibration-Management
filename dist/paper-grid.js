@@ -158,7 +158,7 @@ function paperGridCond(g,j,letters=true){
  return paperCondFmt((letters?`${j.col} ${paperNoteOf(j)||head}`:paperNoteOf(j)||head||j.col).trim(),j);
 }
 function paperGridJudges(g){const out=[];for(let r=0;r<g.rows;r++)for(let c=0;c<g.cols;c++)if(!paperCovered(g,r,c)&&g.cells[r][c].t==='judge')out.push([r,c]);return out}
-// 允收標準 lines: what every judge cell shares is written once; the rest carry the name of their row.
+// 允收標準 lines: what every judge cell shares is written once; the rest carry the name of their row in brackets: 誤差值(1310) ±0.393nm.
 // The same condition on every column under one heading is written once with the rows it judges: 0.95 ≤ 量測值(10, 100) ≤ 1.05.
 function paperGridAccept(g){
  const per=paperGridJudges(g).map(([r,c])=>({r,list:(g.cells[r][c].judge||[]).map(j=>({j,key:j.col+'|'+paperGridCond(g,j,false)}))}));
@@ -176,7 +176,7 @@ function paperGridAccept(g){
  }
  const rowNames=[...new Set(per.filter(p=>!paperRowIsDevice(g,p.r)).map(p=>paperGridRowName(g,p.r)))].join(', ');
  return [...new Set(groups.map(x=>{const head=paperNoteOf(x.j)||x.head,name=x.subs.length>1?(x.prefix||!rowNames?head:`${head}(${rowNames})`):paperNoteOf(x.j)||x.name;
-  return (x.prefix?x.prefix+' ':'')+paperCondFmt(name,x.j)}))];
+  return paperCondFmt(x.prefix?`${name}(${x.prefix})`:name,x.j)}))];
 }
 const paperCellAlign=(cell,print=false)=>cell.align||(print||cell.t==='label'||cell.t==='seq'?'center':'left');
 const paperGridSpan=(g,r,c)=>{const m=paperMergeAt(g,r,c);return m&&(m.rs>1||m.cs>1)?`${m.cs>1?` colspan="${m.cs}"`:''}${m.rs>1?` rowspan="${m.rs}"`:''}`:''};
