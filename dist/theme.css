@@ -1312,3 +1312,7 @@ body.app-shell .pgb-buttons button[aria-pressed="true"],body.app-shell .pgb-butt
 .pgb-col-resize{position:absolute;top:0;right:0;width:7px;height:100%;cursor:col-resize;z-index:4}
 .pgb-col-resize:hover,.pgb-col-resize:active{background:var(--color-focus);opacity:.5}
 .pgb-cell{min-width:0}
+/* Ribbon: width and height of the selection, and the type as a select. */
+.pgb-size-fields label{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--color-muted)}
+.pgb-size-fields input{width:70px;min-height:32px;height:32px;padding:2px 6px;font-size:13px;background:var(--color-surface)}
+.pgb-types select{min-width:120px;min-height:32px;height:32px;padding:2px 8px;font-size:13px;background:var(--color-surface)}
