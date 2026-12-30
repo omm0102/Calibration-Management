@@ -3,7 +3,9 @@
 // cell = {t:'label'|'input'|'calc'|'judge', v, align, formula, format, judge:[conditions]}
 // A reference is a column letter alone (D: the same row as the cell using it) or with a row number (D3: one fixed cell).
 const PAPER_GRID_MAX_ROWS=60,PAPER_GRID_MAX_COLS=26;
-const PAPER_CELL_TYPES=[['label','標題'],['input','輸入'],['calc','自動計算'],['judge','判定']];
+const PAPER_CELL_TYPES=[['label','標題'],['input','輸入'],['calc','自動計算'],['judge','判定'],['seq','序號']];
+// A report may grow past the template's size when devices are added.
+const PAPER_REPORT_MAX_ROWS=200;
 const paperLetter=c=>String.fromCharCode(65+c);
 function paperBlankCell(t='input'){return {t,v:''}}
 function paperNewGrid(rows=3,cols=4){return {rows,cols,cells:Array.from({length:rows},(_,r)=>Array.from({length:cols},()=>paperBlankCell(r===0?'label':'input'))),merges:[]}}
@@ -51,6 +53,7 @@ function paperGridNum(g,r,c,depth=0,unit=false){
  const [ar,ac]=paperAnchor(g,r,c),cell=g.cells[ar][ac];
  if(cell.t==='calc'){const v=paperGridCalc(g,ar,ac,depth+1);return v===''?NaN:unit&&String(cell.format||'').endsWith('%')?v*100:v}
  if(cell.t==='judge')return NaN;
+ if(cell.t==='seq')return paperGridSeq(g,ar,ac);
  return parseFloat(cell.v);
 }
 function paperGridCalc(g,r,c,depth=0){return paperEval(g.cells[r][c].formula,(cc,rr)=>paperGridNum(g,rr??r,cc,depth+1))}
@@ -75,6 +78,7 @@ function paperGridText(g,r,c){
  const cell=g.cells[r][c];
  if(cell.t==='calc')return paperFormat(paperGridCalc(g,r,c),cell.format);
  if(cell.t==='judge')return paperGridJudge(g,r,c);
+ if(cell.t==='seq')return String(paperGridSeq(g,r,c));
  return String(cell.v??'');
 }
 // A column's heading: the 標題 cells stacked at the top of that column, e.g. 平均(s)+ .
@@ -87,6 +91,44 @@ function paperGridColParts(g,c){
   if(key!==last&&String(cell.v||'').trim())parts.push(String(cell.v).trim());last=key;
  }
  return parts;
+}
+// ---------- 序號: a row holding a 序號 cell is one device; a report repeats it once per device ----------
+function paperGridSeq(g,r,c){let n=0;for(let rr=0;rr<=r;rr++)if(!paperCovered(g,rr,c)&&g.cells[rr][c].t==='seq')n++;return n}
+const paperRowIsDevice=(g,r)=>g.cells[r].some((cell,c)=>cell.t==='seq'&&!paperCovered(g,r,c));
+function paperGridDevices(g){const out=[];for(let r=0;r<g.rows;r++)if(paperRowIsDevice(g,r))out.push(r);return out}
+// Copy device row src to just below at: its own merges come along, merges spanning the gap grow, and every reference below moves down.
+function paperGridCopyRow(g,src,at){
+ const off=at-src,row=g.cells[src].map(cell=>{const copy=paperClone(cell);
+  if(copy.t==='input')copy.v=copy.d??'';
+  if(copy.formula)copy.formula=paperCleanFormula(copy.formula).replace(/([A-Z])(\d+)/g,(m,l,d)=>Number(d)-1===src?l+(Number(d)+off):m);
+  if(copy.judge)copy.judge.forEach(j=>{const p=paperParseRef(j.col);if(p&&p.r===src)j.col=paperLetter(p.c)+(p.r+1+off)});
+  return copy});
+ const own=g.merges.filter(m=>m.r===src&&m.rs===1).map(m=>({...m,r:at}));
+ paperGridShiftRefs(g,p=>p.r!=null&&p.r>=at?{...p,r:p.r+1}:p);
+ g.merges.forEach(m=>{if(m.r>=at)m.r++;else if(at<m.r+m.rs)m.rs++});
+ g.cells.splice(at,0,row);g.rows++;g.merges.push(...own);
+}
+function paperGridDropRow(g,r){
+ g.cells.splice(r,1);g.rows--;
+ g.merges=g.merges.filter(m=>!(m.r===r&&m.rs===1));
+ g.merges.forEach(m=>{if(m.r>r)m.r--;else if(r<m.r+m.rs)m.rs--});
+ g.merges=g.merges.filter(m=>m.rs>1||m.cs>1);
+ paperGridShiftRefs(g,p=>p.r!=null&&p.r>r?{...p,r:p.r-1}:p);
+}
+// A new report from a template: the inputs remember the template's value, then the last device row is repeated up to n devices.
+function paperGridSetDevices(g,n){
+ g.cells.forEach(row=>row.forEach(cell=>{if(cell.t==='input'&&cell.v)cell.d=cell.v}));
+ let rows=paperGridDevices(g);if(!rows.length)return;
+ while(rows.length<n&&g.rows<PAPER_REPORT_MAX_ROWS){const last=rows.at(-1);paperGridCopyRow(g,last,last+1);rows=paperGridDevices(g)}
+}
+function paperAddDevice(si){
+ const g=paperDraft.sections[si].grid,rows=paperGridDevices(g);if(!rows.length)return;
+ if(g.rows>=PAPER_REPORT_MAX_ROWS)return toast(`最多 ${PAPER_REPORT_MAX_ROWS} 列`);
+ paperGridCopyRow(g,rows.at(-1),rows.at(-1)+1);paperTouch();renderPaperEditor();
+}
+function paperRemoveDevice(si,r){
+ const g=paperDraft.sections[si].grid;if(paperGridDevices(g).length<2)return;
+ paperGridDropRow(g,r);paperTouch();renderPaperEditor();
 }
 function paperGridColName(g,c){return paperGridColParts(g,c).join('')}
 function paperGridRowName(g,r){
@@ -123,11 +165,11 @@ function paperGridAccept(g){
   const same=head&&groups.find(x=>x.key===key);
   if(same)same.subs.push(parts.at(-1));else groups.push({key,prefix,j,head,subs:head?[parts.at(-1)]:[],name:parts.join('')||j.col});
  }
- const rowNames=[...new Set(per.map(p=>paperGridRowName(g,p.r)))].join(', ');
- return groups.map(x=>{const head=paperNoteOf(x.j)||x.head,name=x.subs.length>1?(x.prefix?head:`${head}(${rowNames})`):paperNoteOf(x.j)||x.name;
-  return (x.prefix?x.prefix+' ':'')+paperCondFmt(name,x.j)});
+ const rowNames=[...new Set(per.filter(p=>!paperRowIsDevice(g,p.r)).map(p=>paperGridRowName(g,p.r)))].join(', ');
+ return [...new Set(groups.map(x=>{const head=paperNoteOf(x.j)||x.head,name=x.subs.length>1?(x.prefix||!rowNames?head:`${head}(${rowNames})`):paperNoteOf(x.j)||x.name;
+  return (x.prefix?x.prefix+' ':'')+paperCondFmt(name,x.j)}))];
 }
-const paperCellAlign=(cell,print=false)=>cell.align||(print||cell.t==='label'?'center':'left');
+const paperCellAlign=(cell,print=false)=>cell.align||(print||cell.t==='label'||cell.t==='seq'?'center':'left');
 const paperGridSpan=(g,r,c)=>{const m=paperMergeAt(g,r,c);return m&&(m.rs>1||m.cs>1)?`${m.cs>1?` colspan="${m.cs}"`:''}${m.rs>1?` rowspan="${m.rs}"`:''}`:''};
 
 // ---------- the table on the page (template preview and report form) ----------
@@ -140,15 +182,18 @@ function paperGridSection(s,si,tpl){
   if(cell.t==='label')return `<td class="${cls}"${span} style="${al}">${esc(cell.v||'')}</td>`;
   if(tpl){
    const body=cell.t==='input'?(cell.v?esc(cell.v):'<span class="pg-ph">輸入</span>'):cell.t==='calc'?'<span class="pg-ph">自動計算</span>'
-    :'<span class="pg-ph">判定</span>';
+    :cell.t==='seq'?String(paperGridSeq(g,r,c)):'<span class="pg-ph">判定</span>';
    return `<td class="${cls}"${span} style="${al}"><div class="pg-box">${body}</div></td>`;
   }
+  if(cell.t==='seq')return `<td class="${cls}"${span} style="${al}">${paperGridSeq(g,r,c)}</td>`;
   if(cell.t==='input')return `<td class="${cls}"${span}><input style="${al}" aria-label="${esc(s.title)} ${paperLetter(c)}${r+1}" value="${esc(cell.v||'')}" oninput="paperGridInput(${si},${r},${c},this.value)"></td>`;
   return `<td class="${cls}"${span}><input class="paper-calc-box" style="${al}" readonly tabindex="-1" aria-label="${esc(s.title)} ${paperLetter(c)}${r+1} ${cell.t==='judge'?'判定':'自動計算'}" data-auto="${si}-${r}-${c}" placeholder="${cell.t==='judge'?'判定':'自動計算'}" value="${esc(paperGridText(g,r,c))}"></td>`;
  };
- const rows=Array.from({length:g.rows},(_,r)=>`<tr>${Array.from({length:g.cols},(_,c)=>paperCovered(g,r,c)?'':td(r,c)).join('')}</tr>`).join('');
+ const devices=tpl?[]:paperGridDevices(g),many=devices.length>1;
+ const tool=r=>devices.includes(r)?`<td class="pg-row-tool">${many?`<button type="button" class="paper-icon-button" aria-label="刪除第 ${devices.indexOf(r)+1} 台" title="刪除" onclick="paperRemoveDevice(${si},${r})">${PAPER_TRASH}</button>`:''}</td>`:'';
+ const rows=Array.from({length:g.rows},(_,r)=>`<tr>${Array.from({length:g.cols},(_,c)=>paperCovered(g,r,c)?'':td(r,c)).join('')}${tool(r)}</tr>`).join('');
  return `<div class="paper-section" data-section="${si}"><div class="paper-section-head">${head}</div>
- <div class="tablewrap"><table class="paper-grid paper-grid-cells"><tbody>${rows}</tbody></table></div></div>`;
+ <div class="tablewrap"><table class="paper-grid paper-grid-cells"><tbody>${rows}</tbody></table></div>${devices.length?`<button type="button" class="paper-add-device" onclick="paperAddDevice(${si})">＋ 新增一台</button>`:''}</div>`;
 }
 function paperGridInput(si,r,c,value){
  const g=paperDraft.sections[si].grid;g.cells[r][c].v=value;paperTouch();
@@ -246,7 +291,7 @@ function paperGridDraw(){
   const cell=g.cells[r][c],on=r>=sel.r1&&r<=sel.r2&&c>=sel.c1&&c<=sel.c2,isActive=r===sel.ar&&c===sel.ac;
   const typing=isActive&&(cell.t==='label'||cell.t==='input')?`<input class="pgb-inline" aria-label="${paperLetter(c)}${r+1} 內容" autocomplete="off">`:'';
   const body=cell.t==='label'?esc(cell.v||''):cell.t==='input'?(cell.v?esc(cell.v):'<span class="pg-ph">輸入</span>')
-   :cell.t==='calc'?`<span class="pg-ph">＝${esc(cell.formula||'未設定')}</span>`:`<span class="pg-ph">判定${cell.judge?.length?`（${cell.judge.length}）`:''}</span>`;
+   :cell.t==='calc'?`<span class="pg-ph">＝${esc(cell.formula||'未設定')}</span>`:cell.t==='seq'?'<span class="pg-ph">序號</span>':`<span class="pg-ph">判定${cell.judge?.length?`（${cell.judge.length}）`:''}</span>`;
   return `<td data-r="${r}" data-c="${c}"${paperGridSpan(g,r,c)} class="pgb-cell pg-${cell.t}${on?' is-selected':''}${isActive?' is-active':''}" style="text-align:${paperCellAlign(cell)}">${body}${typing}</td>`;
  };
  el.innerHTML=`<div class="pgb-panel">

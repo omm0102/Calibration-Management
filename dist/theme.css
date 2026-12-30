@@ -1298,3 +1298,9 @@ body.app-shell .pgb-buttons button[aria-pressed="true"],body.app-shell .pgb-butt
 #cloudAccountName{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:650px){.cloud-bar .cloud-signout{width:46px}}
 @media(min-width:651px){.cloud-account-row{flex-direction:row;gap:4px}.cloud-account-row .cloud-account-trigger{flex:1;min-width:0}.cloud-bar .cloud-signout{flex:none;width:40px;height:44px}}
+/* 序號: device rows in a report, with a delete button beside each and 新增一台 under the table. */
+.paper-grid-cells td.pg-seq{font-variant-numeric:tabular-nums;padding:8px 6px}
+.paper-grid-cells td.pg-row-tool{border:0;padding:0 0 0 6px;width:36px;vertical-align:middle}
+.paper-add-device{margin-top:10px}
+.paper-section .tablewrap:has(.pg-row-tool){border:0;background:transparent}
+.paper-grid-cells td.pg-row-tool{background:transparent}
