@@ -236,9 +236,9 @@ function paperGridDraw(){
  const btn=(act,label,extra='')=>`<button type="button" data-act="${act}" ${extra}>${label}</button>`;
  const aligns=new Set(anchors.map(([r,c])=>paperCellAlign(g.cells[r][c])));
  let props='';
- if(one==='label'||one==='input')props=`<label class="pgb-field pgb-grow">${one==='label'?'內容':'預設值'}<input id="pgbText" value="${esc(active.v||'')}"  oninput="paperGridValue(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();paperGridDraw()}"></label>`;
- else if(one==='calc')props=`<label class="pgb-field pgb-grow">計算方式<input id="pgbFormula" value="${esc(active.formula||'')}" placeholder="(D+F+H)/3" onchange="paperGridFormula(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}"></label>
-  <label class="pgb-field">數字格式<select onchange="paperGridSetAll('format',this.value)">${PAPER_FORMATS.map(([k,l])=>`<option value="${k}" ${paperFormatChoice(active.format)===k?'selected':''}>${l}</option>`).join('')}</select></label>`;
+ if(one==='label'||one==='input')props=`<label class="pgb-field pgb-grow"><input id="pgbText" aria-label="${one==='label'?'內容':'預設值'}"${one==='input'?' placeholder="預設值"':''} value="${esc(active.v||'')}"  oninput="paperGridValue(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();paperGridDraw()}"></label>`;
+ else if(one==='calc')props=`<label class="pgb-field pgb-grow"><input id="pgbFormula" aria-label="計算方式" value="${esc(active.formula||'')}" placeholder="(D+F+H)/3" onchange="paperGridFormula(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}"></label>
+  <label class="pgb-field"><select aria-label="數字格式" onchange="paperGridSetAll('format',this.value)">${PAPER_FORMATS.map(([k,l])=>`<option value="${k}" ${paperFormatChoice(active.format)===k?'selected':''}>${l}</option>`).join('')}</select></label>`;
 
  else props='';
  const cellHtml=(r,c)=>{
