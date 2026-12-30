@@ -140,7 +140,7 @@ function paperGridSection(s,si,tpl){
   if(cell.t==='label')return `<td class="${cls}"${span} style="${al}">${esc(cell.v||'')}</td>`;
   if(tpl){
    const body=cell.t==='input'?(cell.v?esc(cell.v):'<span class="pg-ph">輸入</span>'):cell.t==='calc'?'<span class="pg-ph">自動計算</span>'
-    :(cell.judge||[]).map(j=>`<div>${esc(paperGridCond(g,j,false))}</div>`).join('')||'<span class="pg-ph">判定</span>';
+    :'<span class="pg-ph">判定</span>';
    return `<td class="${cls}"${span} style="${al}"><div class="pg-box">${body}</div></td>`;
   }
   if(cell.t==='input')return `<td class="${cls}"${span}><input style="${al}" aria-label="${esc(s.title)} ${paperLetter(c)}${r+1}" value="${esc(cell.v||'')}" oninput="paperGridInput(${si},${r},${c},this.value)"></td>`;
