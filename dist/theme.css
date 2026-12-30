@@ -1304,3 +1304,9 @@ body.app-shell .pgb-buttons button[aria-pressed="true"],body.app-shell .pgb-butt
 .paper-add-device{margin-top:10px}
 .paper-section .tablewrap:has(.pg-row-tool){border:0;background:transparent}
 .paper-grid-cells td.pg-row-tool{background:transparent}
+/* Column width grip on the right edge of each column letter in the table editor. */
+.pgb-table{table-layout:fixed}
+.pgb-table th[data-col]{position:sticky;min-width:0}
+.pgb-col-resize{position:absolute;top:0;right:0;width:7px;height:100%;cursor:col-resize;z-index:4}
+.pgb-col-resize:hover,.pgb-col-resize:active{background:var(--color-focus);opacity:.5}
+.pgb-cell{min-width:0}

@@ -5,7 +5,15 @@
 const PAPER_GRID_MAX_ROWS=60,PAPER_GRID_MAX_COLS=26;
 const PAPER_CELL_TYPES=[['label','標題'],['input','輸入'],['calc','自動計算'],['judge','判定'],['seq','序號']];
 // A report may grow past the template's size when devices are added.
-const PAPER_REPORT_MAX_ROWS=200;
+const PAPER_REPORT_MAX_ROWS=200,PAPER_MAX_DEVICES=10;
+// Column widths: g.widths holds one weight per column (1 = normal). The builder shows 110px per unit; pages and print share the width out by weight.
+const PAPER_COL_UNIT=110,PAPER_COL_MIN=0.3;
+const paperColWeight=(g,c)=>Math.max(PAPER_COL_MIN,Number(g.widths?.[c])||1);
+function paperColgroup(g,extra=''){
+ if(!g.widths?.some(w=>w&&w!==1))return extra?`<colgroup>${'<col>'.repeat(g.cols)}${extra}</colgroup>`:'';
+ const sum=Array.from({length:g.cols},(_,c)=>paperColWeight(g,c)).reduce((a,b)=>a+b,0);
+ return `<colgroup>${Array.from({length:g.cols},(_,c)=>`<col style="width:${(paperColWeight(g,c)/sum*100).toFixed(3)}%">`).join('')}${extra}</colgroup>`;
+}
 const paperLetter=c=>String.fromCharCode(65+c);
 function paperBlankCell(t='input'){return {t,v:''}}
 function paperNewGrid(rows=3,cols=4){return {rows,cols,cells:Array.from({length:rows},(_,r)=>Array.from({length:cols},()=>paperBlankCell(r===0?'label':'input'))),merges:[]}}
@@ -119,11 +127,12 @@ function paperGridDropRow(g,r){
 function paperGridSetDevices(g,n){
  g.cells.forEach(row=>row.forEach(cell=>{if(cell.t==='input'&&cell.v)cell.d=cell.v}));
  let rows=paperGridDevices(g);if(!rows.length)return;
+ n=Math.min(n,PAPER_MAX_DEVICES);
  while(rows.length<n&&g.rows<PAPER_REPORT_MAX_ROWS){const last=rows.at(-1);paperGridCopyRow(g,last,last+1);rows=paperGridDevices(g)}
 }
 function paperAddDevice(si){
  const g=paperDraft.sections[si].grid,rows=paperGridDevices(g);if(!rows.length)return;
- if(g.rows>=PAPER_REPORT_MAX_ROWS)return toast(`最多 ${PAPER_REPORT_MAX_ROWS} 列`);
+ if(rows.length>=PAPER_MAX_DEVICES||g.rows>=PAPER_REPORT_MAX_ROWS)return;
  paperGridCopyRow(g,rows.at(-1),rows.at(-1)+1);paperTouch();renderPaperEditor();
 }
 function paperRemoveDevice(si,r){
@@ -193,14 +202,14 @@ function paperGridSection(s,si,tpl){
  const tool=r=>devices.includes(r)?`<td class="pg-row-tool">${many?`<button type="button" class="paper-icon-button" aria-label="刪除第 ${devices.indexOf(r)+1} 台" title="刪除" onclick="paperRemoveDevice(${si},${r})">${PAPER_TRASH}</button>`:''}</td>`:'';
  const rows=Array.from({length:g.rows},(_,r)=>`<tr>${Array.from({length:g.cols},(_,c)=>paperCovered(g,r,c)?'':td(r,c)).join('')}${tool(r)}</tr>`).join('');
  return `<div class="paper-section" data-section="${si}"><div class="paper-section-head">${head}</div>
- <div class="tablewrap"><table class="paper-grid paper-grid-cells"><tbody>${rows}</tbody></table></div>${devices.length?`<button type="button" class="paper-add-device" onclick="paperAddDevice(${si})">＋ 新增一台</button>`:''}</div>`;
+ <div class="tablewrap"><table class="paper-grid paper-grid-cells">${paperColgroup(g,devices.length?'<col style="width:42px">':'')}<tbody>${rows}</tbody></table></div>${devices.length&&devices.length<PAPER_MAX_DEVICES?`<button type="button" class="paper-add-device" onclick="paperAddDevice(${si})">＋ 新增一台</button>`:''}</div>`;
 }
 function paperGridInput(si,r,c,value){
  const g=paperDraft.sections[si].grid;g.cells[r][c].v=value;paperTouch();
  document.querySelectorAll(`[data-auto^="${si}-"]`).forEach(el=>{const [,rr,cc]=el.dataset.auto.split('-').map(Number);el.value=paperGridText(g,rr,cc)});
 }
 function paperGridSheet(g){
- return `<table class="data"><tbody>${Array.from({length:g.rows},(_,r)=>`<tr>${Array.from({length:g.cols},(_,c)=>{
+ return `<table class="data">${paperColgroup(g)}<tbody>${Array.from({length:g.rows},(_,r)=>`<tr>${Array.from({length:g.cols},(_,c)=>{
   if(paperCovered(g,r,c))return '';const cell=g.cells[r][c];
   return `<td class="${cell.t==='label'?'label':''}"${paperGridSpan(g,r,c)} style="text-align:${paperCellAlign(cell,true)}">${esc(paperGridText(g,r,c))}</td>`;
  }).join('')}</tr>`).join('')}</tbody></table>`;
@@ -304,7 +313,7 @@ function paperGridDraw(){
   <div class="pgb-group"><span class="pgb-label">類型</span><div class="pgb-buttons pgb-types">${PAPER_CELL_TYPES.map(([k,l])=>btn('type-'+k,l,`aria-pressed="${one===k}"`)).join('')}</div></div>
  </div>
  <div class="pgb-props"><span class="pgb-addr">${addr}</span>${props}</div>
- <div class="pgb-sheet"><table class="pgb-table"><thead><tr><th class="pgb-corner"></th>${Array.from({length:g.cols},(_,c)=>`<th data-col="${c}" class="${c>=sel.c1&&c<=sel.c2?'is-on':''}">${paperLetter(c)}</th>`).join('')}</tr></thead>
+ <div class="pgb-sheet"><table class="pgb-table"><colgroup><col style="width:40px">${Array.from({length:g.cols},(_,c)=>`<col style="width:${Math.round(paperColWeight(g,c)*PAPER_COL_UNIT)}px">`).join('')}</colgroup><thead><tr><th class="pgb-corner"></th>${Array.from({length:g.cols},(_,c)=>`<th data-col="${c}" class="${c>=sel.c1&&c<=sel.c2?'is-on':''}">${paperLetter(c)}<span class="pgb-col-resize" data-resize="${c}" aria-hidden="true"></span></th>`).join('')}</tr></thead>
  <tbody>${Array.from({length:g.rows},(_,r)=>`<tr><th data-row="${r}" class="${r>=sel.r1&&r<=sel.r2?'is-on':''}">${r+1}</th>${Array.from({length:g.cols},(_,c)=>paperCovered(g,r,c)?'':cellHtml(r,c)).join('')}</tr>`).join('')}</tbody></table></div>
  </div>`;
  // Keep the keyboard on the grid: the active cell's typing box, or the builder itself for calculated and judged cells.
@@ -346,6 +355,14 @@ function paperGridMouseDown(e){
  const td=e.target.closest('td[data-r]'),colHead=e.target.closest('th[data-col]'),rowHead=e.target.closest('th[data-row]');
  if(e.target.closest('.pgb-ribbon button,.pgb-head button'))e.preventDefault();
  if(e.target.closest('.pgb-inline.is-on'))return;
+ const grip=e.target.closest('[data-resize]');
+ if(grip){e.preventDefault();paperGridFlush();const c=+grip.dataset.resize;
+  if(e.detail===2){if(st.g.widths){st.g.widths[c]=1;paperGridChanged()}return}
+  const col=grip.closest('table').querySelectorAll('col')[c+1],x0=e.clientX,w0=paperColWeight(st.g,c)*PAPER_COL_UNIT;
+  const move=ev=>{const w=Math.max(PAPER_COL_MIN*PAPER_COL_UNIT,w0+(ev.clientX-x0)/(typeof uiZoom==='function'?uiZoom():uiZoom||1));col.style.width=Math.round(w)+'px';st.resizeTo=w};
+  const up=()=>{document.removeEventListener('mousemove',move);document.removeEventListener('mouseup',up);
+   if(st.resizeTo){const g=st.g;g.widths=Array.from({length:g.cols},(_,cc)=>paperColWeight(g,cc));g.widths[c]=Math.round(st.resizeTo/PAPER_COL_UNIT*100)/100;st.resizeTo=0;paperGridChanged()}};
+  document.addEventListener('mousemove',move);document.addEventListener('mouseup',up);return}
  if(td||colHead||rowHead)paperGridFlush();
  if(td){e.preventDefault();const r=+td.dataset.r,c=+td.dataset.c;if(e.shiftKey)paperGridSelectRange(r,c);else{paperGridSelect(r,c);st.drag=true}}
  else if(colHead){e.preventDefault();const c=+colHead.dataset.col;st.sel=paperGridNorm(st.g,{ar:0,ac:c,r1:0,c1:e.shiftKey?st.sel.c1:c,r2:st.g.rows-1,c2:c});paperGridDraw()}
@@ -388,7 +405,7 @@ function paperGridAct(act){
   const proto=g.cells[Math.min(at,g.rows-1)]||[];g.cells.splice(at,0,Array.from({length:g.cols},(_,c)=>paperBlankCell(proto[c]?.t==='label'?'label':'input')));g.rows++;
   g.merges.forEach(m=>{if(m.r>=at)m.r++;else if(at<m.r+m.rs)m.rs++});paperGridShiftRefs(g,p=>p.r!=null&&p.r>=at?{...p,r:p.r+1}:p);return true};
  const insertCol=at=>{if(g.cols>=PAPER_GRID_MAX_COLS)return toast(`最多 ${PAPER_GRID_MAX_COLS} 欄`);
-  g.cells.forEach(row=>row.splice(at,0,paperBlankCell(row[Math.min(at,row.length-1)]?.t==='label'?'label':'input')));g.cols++;
+  g.cells.forEach(row=>row.splice(at,0,paperBlankCell(row[Math.min(at,row.length-1)]?.t==='label'?'label':'input')));g.cols++;if(g.widths)g.widths.splice(at,0,1);
   g.merges.forEach(m=>{if(m.c>=at)m.c++;else if(at<m.c+m.cs)m.cs++});paperGridShiftRefs(g,p=>p.c>=at?{...p,c:p.c+1}:p);return true};
  const dropMerges=()=>{g.merges=g.merges.filter(m=>m.rs>0&&m.cs>0&&(m.rs>1||m.cs>1))};
  if(act==='rowAbove'){if(insertRow(sel.r1)===true)paperGridSelect(sel.r1,sel.ac);return}
@@ -400,7 +417,7 @@ function paperGridAct(act){
   g.merges.forEach(m=>{const end=m.r+m.rs-1,lo=Math.max(m.r,sel.r1),hi=Math.min(end,sel.r2),cut=hi>=lo?hi-lo+1:0;m.rs-=cut;if(m.r>sel.r2)m.r-=n;else if(m.r>=sel.r1)m.r=sel.r1});dropMerges();
   paperGridShiftRefs(g,p=>p.r!=null&&p.r>sel.r2?{...p,r:p.r-n}:p);paperGridSelect(Math.min(sel.r1,g.rows-1),0);st.dirty=true;return}
  if(act==='colDel'){const n=sel.c2-sel.c1+1;if(n>=g.cols)return toast('至少保留一欄');
-  g.cells.forEach(row=>row.splice(sel.c1,n));g.cols-=n;
+  g.cells.forEach(row=>row.splice(sel.c1,n));g.cols-=n;if(g.widths)g.widths.splice(sel.c1,n);
   g.merges.forEach(m=>{const end=m.c+m.cs-1,lo=Math.max(m.c,sel.c1),hi=Math.min(end,sel.c2),cut=hi>=lo?hi-lo+1:0;m.cs-=cut;if(m.c>sel.c2)m.c-=n;else if(m.c>=sel.c1)m.c=sel.c1});dropMerges();
   paperGridShiftRefs(g,p=>p.c>sel.c2?{...p,c:p.c-n}:p);paperGridSelect(0,Math.min(sel.c1,g.cols-1));st.dirty=true;return}
  if(act==='merge'){if(sel.r1===sel.r2&&sel.c1===sel.c2)return toast('請先選取兩格以上');

@@ -101,8 +101,8 @@ function renderPaperListRows(){
 function newPaperReport(){
  const tpls=paperTemplates();
  const hasDevices=id=>{const t=tpls.find(t=>t.id===id);return !!t&&(t.sections||[]).some(s=>s.grid&&paperGridDevices(s.grid).length)};
- modal('新增內校紙本報告',`<label class="field">報告模板<select id="paperTemplatePick" onchange="paperDevicePick(this.value)"><option value="" selected>空白</option>${tpls.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select></label><label class="field" id="paperDeviceField" style="display:none">台數<input id="paperDeviceCount" type="number" min="1" max="50" step="1" value="1" inputmode="numeric"></label>`,()=>{
-  const t=tpls.find(t=>t.id===$('paperTemplatePick').value),count=Math.min(50,Math.max(1,parseInt($('paperDeviceCount').value,10)||1));closeModal();
+ modal('新增內校紙本報告',`<label class="field">報告模板<select id="paperTemplatePick" onchange="paperDevicePick(this.value)"><option value="" selected>空白</option>${tpls.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select></label><label class="field" id="paperDeviceField" style="display:none">台數<input id="paperDeviceCount" type="number" min="1" max="${PAPER_MAX_DEVICES}" step="1" value="1" inputmode="numeric"></label>`,()=>{
+  const t=tpls.find(t=>t.id===$('paperTemplatePick').value),count=Math.min(PAPER_MAX_DEVICES,Math.max(1,parseInt($('paperDeviceCount').value,10)||1));closeModal();
   paperDraft={id:'',no:'',templateId:t?.id||'',templateName:t?.name||'',equipmentId:'',name:'',brandModel:'',serial:'',date:today(),basis:t?.basis||'',
    standards:[],temperature:'',humidity:'',filler:paperFillerDefault(),
    sections:paperClone(t?.sections||[{title:'',grid:paperBlankReportGrid()}])};
