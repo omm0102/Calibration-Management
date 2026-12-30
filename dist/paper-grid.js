@@ -303,6 +303,7 @@ function paperGridDraw(){
    :cell.t==='calc'?`<span class="pg-ph">＝${esc(cell.formula||'未設定')}</span>`:cell.t==='seq'?'<span class="pg-ph">序號</span>':`<span class="pg-ph">判定${cell.judge?.length?`（${cell.judge.length}）`:''}</span>`;
   return `<td data-r="${r}" data-c="${c}"${paperGridSpan(g,r,c)} class="pgb-cell pg-${cell.t}${on?' is-selected':''}${isActive?' is-active':''}" style="text-align:${paperCellAlign(cell)}">${body}${typing}</td>`;
  };
+ const prev=el.querySelector('.pgb-sheet'),keep=prev?[prev.scrollLeft,prev.scrollTop]:null;
  el.innerHTML=`<div class="pgb-panel">
  <div class="pgb-head"><h2>編輯表格</h2><span class="pgb-size">${g.rows} 列 × ${g.cols} 欄</span><span class="spacer"></span><button type="button" onclick="paperGridCancel()">取消</button><button type="button" class="primary" onclick="paperGridConfirm()">確認</button></div>
  <div class="pgb-ribbon" onclick="const b=event.target.closest('[data-act]');if(b)paperGridAct(b.dataset.act)">
@@ -318,7 +319,9 @@ function paperGridDraw(){
  </div>`;
  // Keep the keyboard on the grid: the active cell's typing box, or the builder itself for calculated and judged cells.
  if(!el.contains(document.activeElement)||document.activeElement===el||document.activeElement.classList.contains('pgb-inline'))(el.querySelector('.pgb-inline')||el).focus({preventScroll:true});
- el.querySelector('td.is-active')?.scrollIntoView({block:'nearest',inline:'nearest'});
+ // The sheet stays where it was scrolled; only moving with the keyboard brings the active cell into view.
+ const sheet=el.querySelector('.pgb-sheet');if(keep&&sheet){sheet.scrollLeft=keep[0];sheet.scrollTop=keep[1]}
+ if(st.reveal){st.reveal=false;el.querySelector('td.is-active')?.scrollIntoView({block:'nearest',inline:'nearest'})}
 }
 function paperGridValue(value){
  const st=paperGridState,cell=st.g.cells[st.sel.ar][st.sel.ac];cell.v=value;st.dirty=true;
@@ -375,6 +378,7 @@ function paperGridKey(e){
  const st=paperGridState;if(!st||document.getElementById('dialog')?.open)return;
  if(e.target.closest('input,select,textarea')&&!e.target.classList.contains('pgb-inline'))return;
  if(e.isComposing||e.keyCode===229)return;
+ st.reveal=true;
  if(st.editing){
   if(e.key==='Enter'||e.key==='Tab'){e.preventDefault();paperGridCommit(e.key==='Tab'?[0,e.shiftKey?-1:1]:[e.shiftKey?-1:1,0])}
   else if(e.key==='Escape'){e.preventDefault();st.editing=false;paperGridDraw()}
