@@ -2334,7 +2334,7 @@ function deleteVendorInfo(id){
  modal('刪除外校廠商',`<p>確定刪除「${esc(vendor.name)}」的廠商資訊？</p>`,()=>{db.externalVendors=db.externalVendors.filter(v=>v.id!==id);closeModal();save();toast('廠商資訊已刪除')},'確認刪除');
 }
 
-const REPORT_SRC='report.html?v=20261230-620';
+const REPORT_SRC='report.html?v=20261230-820';
 function renderReport(){
  const reportDatabase=db;
  const previous=$('reportframe')?.contentWindow;
