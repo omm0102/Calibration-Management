@@ -279,8 +279,8 @@ function dashboardAgendaRows(events,overdue=false){
    ${canWriteInternal?dashboardTaskCheckbox(`<input type="checkbox" aria-label="${esc(row.id)} 已完成" data-key="${esc(row.key)}" ${complete(row)?'checked':''} onchange="setOverdueCalibrationComplete(this)">`):''}
   </li>`}
   const type=overdue?'late':eventVisualType(event);
-  const canComplete=event.schedule?event.schedule.editable:isAdmin;
-  return `<li class="dashboard-task-row ${type}"${event.id&&!event.start?` data-event-id="${esc(event.id)}"`:''}>
+  const canComplete=event.schedule?event.schedule.editable:event.followUp&&followUpPersonal()||isAdmin;
+  return `<li class="dashboard-task-row ${type}"${event.id&&!event.start?` data-event-id="${esc(event.id)}"`:''}${event.followUp&&followUpPersonal()?' data-follow-up':''}>
    <div class="dashboard-task-label">${event.type==='internal'&&event.rows?.length
     ?event.rows.map(row=>`<strong><span>${esc(row.id)}</span></strong><span><span>${esc(row.name)}</span></span>`).join('')
     :event.start
@@ -353,7 +353,7 @@ function renderDashboard(){
   </section>
   <section class="dashboard-card dashboard-follow-up">
    <div class="dashboard-card-heading"><h2>待追蹤事項</h2>
-    ${!window.Cloud||Cloud.isAdmin()?`<button type="button" class="todo-add" aria-label="新增待追蹤事項" onclick="editManual(null,'','新增待追蹤事項')"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 2v14M2 9h14"/></svg></button>`:''}
+    ${!window.Cloud||followUpPersonal()||Cloud.isAdmin()?`<button type="button" class="todo-add" data-follow-up aria-label="新增待追蹤事項" onclick="editManual(null,'','新增待追蹤事項')"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 2v14M2 9h14"/></svg></button>`:''}
    </div>
    ${dashboardAgenda(events.filter(event=>!event.start&&(!event.done||(event.actionDate||event.done)===currentDay)))}
   </section>
@@ -405,7 +405,7 @@ function renderDashboard(){
 // the other rows slide aside to show where it will land, and on release it settles into place.
 const FOLLOW_UP_HOLD_MS=1000;
 document.addEventListener('pointerdown',event=>{
- if(event.button!==0||(window.Cloud&&!Cloud.isAdmin()))return;
+ if(event.button!==0||(window.Cloud&&!followUpPersonal()&&!Cloud.isAdmin()))return;
  const row=event.target.closest('.dashboard-follow-up .dashboard-task-row');
  if(!row||event.target.closest('button,input,label,a,.todo-edit-actions'))return;
  const list=row.parentElement,rows=[...list.children];
@@ -453,8 +453,9 @@ document.addEventListener('pointerdown',event=>{
   // redraw and storage write never land in the middle of the motion.
   const ids=rows.map(item=>item.querySelector('input[data-event-id]')?.dataset.eventId);
   const [moved]=ids.splice(from,1);ids.splice(to,0,moved);
-  const slots=ids.map(id=>db.manual.findIndex(item=>item.id===id)).filter(i=>i>=0).sort((a,b)=>a-b);
-  const items=ids.map(id=>db.manual.find(item=>item.id===id)).filter(Boolean);
+  const store=followUpPersonal()?followUpItems():db.manual;
+  const slots=ids.map(id=>store.findIndex(item=>item.id===id)).filter(i=>i>=0).sort((a,b)=>a-b);
+  const items=ids.map(id=>store.find(item=>item.id===id)).filter(Boolean);
   const before=row.uiRect().top;
   list.classList.add('is-reordered');
   rows.forEach(item=>{item.style.removeProperty('--shift-y');item.style.removeProperty('--drag-y')});
@@ -466,7 +467,7 @@ document.addEventListener('pointerdown',event=>{
   requestAnimationFrame(()=>row.style.setProperty('--shift-y','0px'));
   setTimeout(()=>{
    rows.forEach(item=>{item.style.removeProperty('--shift-y');if(!item.getAttribute('style'))item.removeAttribute('style')});
-   if(to!==from&&slots.length===items.length){slots.forEach((slot,i)=>db.manual[slot]=items[i]);save()}
+   if(to!==from&&slots.length===items.length){slots.forEach((slot,i)=>store[slot]=items[i]);followUpCommit()}
   },Math.abs(offset)>1?220:0);
  }
  function cancel(){
@@ -1480,7 +1481,7 @@ function allEvents(through=today()){
   const sent=event.name.startsWith('外校寄出_')&&event.start<=today();
   scheduled.push({...event,signature,done:state.done||(sent?event.start:''),actionDate:state.actionDate||'',note:''});
  }
- return [...scheduled,...db.manual.map(e=>({...e,type:'manual',auto:false})),...managedScheduleEvents(through)];
+ return [...scheduled,...db.manual.filter(e=>e.start||!followUpPersonal()).map(e=>({...e,type:'manual',auto:false,followUp:!e.start})),...(followUpPersonal()?followUpItems().map(e=>({...e,start:'',end:'',type:'manual',auto:false,followUp:true})):[]),...managedScheduleEvents(through)];
 }
 function eventVisualType(e){return e.type==='external'&&(e.rows?.some(r=>r.type==='遊校')||e.name?.startsWith('遊校_'))?'tour':e.type}
 function eventClass(e){return(!e.done&&e.end&&e.end<today()?'late':eventVisualType(e))+(e.done?' done':'')}
@@ -1518,6 +1519,7 @@ function toggleEvent(id,source=''){
   if(e.schedule.editable)return changeManagedSchedule('complete',e.schedule.id,{occurrence:e.start,done:!e.done});
   return toast('此功能僅供檢視');
  }
+ if(e.followUp){const item=followUpFind(id);if(!item)return;Object.assign(item,e.done?{done:'',actionDate:''}:{done:today(),actionDate:today()});return followUpCommit()}
  if(window.Cloud&&!Cloud.isAdmin())return toast('此功能僅供檢視');
  if(e.done){
   const previous=db.events[id];
@@ -1542,6 +1544,11 @@ function toggleEvent(id,source=''){
  }
  save();
 }
+// 待追蹤事項: with the cloud, each account's own list; without it, the undated items in the shared data.
+function followUpPersonal(){return !!window.Cloud?.personalFollowUps}
+function followUpItems(){return followUpPersonal()?Cloud.personalFollowUps()||[]:db.manual.filter(e=>!e.start)}
+function followUpFind(id){return followUpItems().find(e=>e.id===id)}
+function followUpCommit(){if(followUpPersonal()){Cloud.saveFollowUps();render()}else save()}
 function undatedTaskActions(e){return !e.auto&&!e.start?`<span class="todo-edit-actions"><button type="button" aria-label="編輯其他事項 ${esc(e.name)}" title="編輯" onclick="editManual('${esc(e.id)}','')"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 5 5M3 21l5-1 13-13a2.1 2.1 0 0 0-5-5L3 15z"/><path d="m3 15 5 5"/></svg></button><button type="button" aria-label="刪除其他事項 ${esc(e.name)}" title="刪除" onclick="deleteManual('${esc(e.id)}')"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button></span>`:''}
 
 function renderCalendarContent(){let d=new Date(today()+'T12:00:00'),start=add(today(),-d.getDay()-7+Math.floor((offset+1)/5)*35),count=35;if(calendarMonth){let first=calendarMonth+'-01',f=new Date(first+'T12:00:00'),last=new Date(f.getFullYear(),f.getMonth()+1,0).getDate();start=add(first,-f.getDay());count=Math.ceil((f.getDay()+last)/7)*7}let focusStart=add(today(),-d.getDay()+offset*7),focusEnd=add(focusStart,6),displayMonth=calendarMonth||today().slice(0,7);let events=allEvents([today(),add(start,count-1)].sort().at(-1));$('content').innerHTML=`<div class="calendar-workspace"><div class="toolbar calendar-toolbar"><button class="arrow-icon-button" aria-label="上一週" onclick="moveCalendarWeek(-1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><input aria-label="月曆年月" type="month" value="${displayMonth}" onchange="calendarMonth=this.value;selectedWeek=false;offset=0;render()"><button class="arrow-icon-button" aria-label="下一週" onclick="moveCalendarWeek(1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button><button onclick="resetCalendarToday()">今日</button><span class="spacer"></span>${!window.Cloud||Cloud.canWrite()?`<button class="primary" onclick="editCalendarSchedule(null,today())">＋ 新增行程</button>`:''}</div><div class="calendar" style="--calendar-weeks:${count/7}">${['日','一','二','三','四','五','六'].map(s=>`<div class="weekday">${s}</div>`).join('')}${Array.from({length:count},(_,i)=>{let date=add(start,i),holiday=taiwanCalendarDay(date),n=new Date(date+'T12:00:00').getDate(),inSelectedWeek=selectedWeek&&date>=focusStart&&date<=focusEnd;return `<div data-date="${date}" class="day ${holiday.holiday?'weekend is-holiday':''} ${!selectedWeek&&date===today()?'today':''} ${date.slice(0,7)!==displayMonth?'other-month':''} ${inSelectedWeek?'selected-week':''} ${inSelectedWeek&&date===focusStart?'week-start':''} ${inSelectedWeek&&date===focusEnd?'week-end':''}" title="${esc(date+(holiday.label?' · '+holiday.label:'')+(!holiday.covered?'（該年國定假日資料尚未載入）':''))}" onclick="showDay('${date}')"><div class="daynum"><span>${n}</span>${holiday.label?`<span class="holiday-label">${esc(shortHolidayLabel(holiday.label))}</span>`:''}</div>${eventsForDay(events,date).map(e=>{
@@ -1578,7 +1585,7 @@ function modal(title,body,onsave,label='儲存',showFooter=true){ $('dialog').cl
 function closeModal(){$('dialog').close()}
 function showDay(date){
  const ev=date?eventsForDay(allEvents(date>today()?date:today()),date):allEvents().filter(e=>!e.start&&(!e.done||e.actionDate===today()));
- modal(date?date.replaceAll('-','/'):'其他事項',`<div class="day-detail-list">${[['external','外校'],['manual','其他事項'],['internal','內校']].filter(([type])=>ev.some(e=>e.type===type)).map(([type,label])=>`<section class="day-detail-group"><h3>${label}</h3>${ev.filter(e=>e.type===type).map(e=>`<details class="event-detail"><summary tabindex="0" onclick="toggleDetail(event)" onkeydown="if(event.target===this&amp;&amp;['Enter',' '].includes(event.key))toggleDetail(event)"><span class="${e.done?'done':''}">${esc([e.name,e.type==='internal'?e.firstEquipmentName:''].filter(Boolean).join(' '))}</span>${e.auto||!Cloud.canWrite()||(e.schedule?!e.schedule.editable:!Cloud.isAdmin())?'':`<div class="detail-actions"><button class="detail-icon" aria-label="編輯行程" title="編輯" onclick="event.preventDefault();event.stopPropagation();${e.schedule||e.start?`editCalendarSchedule('${e.schedule?.id||esc(e.id)}','${date}')`:`editManual('${e.id}','${date}')`}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 5 5M3 21l5-1 13-13a2.1 2.1 0 0 0-5-5L3 15z"/><path d="m3 15 5 5"/></svg></button><button class="detail-icon danger" aria-label="刪除行程" title="刪除" onclick="event.preventDefault();event.stopPropagation();${e.schedule?`deleteCalendarSchedule('${e.schedule.id}')`:`deleteManual('${e.id}')`}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button></div>`}</summary><div class="equipment-list">${(e.rows||[]).map(r=>`<div class="${r.calendarDone?'done':''}">${esc(r.id)}${r.name?` · ${esc(r.name)}`:''}</div>`).join('')}${e.note?`<div>${esc(e.note)}</div>`:''}</div></details>`).join('')}</section>`).join('')||'<p>當天沒有行程</p>'}</div>`,null,'',false);
+ modal(date?date.replaceAll('-','/'):'其他事項',`<div class="day-detail-list">${[['external','外校'],['manual','其他事項'],['internal','內校']].filter(([type])=>ev.some(e=>e.type===type)).map(([type,label])=>`<section class="day-detail-group"><h3>${label}</h3>${ev.filter(e=>e.type===type).map(e=>`<details class="event-detail"><summary tabindex="0" onclick="toggleDetail(event)" onkeydown="if(event.target===this&amp;&amp;['Enter',' '].includes(event.key))toggleDetail(event)"><span class="${e.done?'done':''}">${esc([e.name,e.type==='internal'?e.firstEquipmentName:''].filter(Boolean).join(' '))}</span>${e.auto||(e.followUp&&followUpPersonal()?false:!Cloud.canWrite()||(e.schedule?!e.schedule.editable:!Cloud.isAdmin()))?'':`<div class="detail-actions"${e.followUp&&followUpPersonal()?' data-follow-up':''}><button class="detail-icon" aria-label="編輯行程" title="編輯" onclick="event.preventDefault();event.stopPropagation();${e.schedule||e.start?`editCalendarSchedule('${e.schedule?.id||esc(e.id)}','${date}')`:`editManual('${e.id}','${date}')`}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 5 5M3 21l5-1 13-13a2.1 2.1 0 0 0-5-5L3 15z"/><path d="m3 15 5 5"/></svg></button><button class="detail-icon danger" aria-label="刪除行程" title="刪除" onclick="event.preventDefault();event.stopPropagation();${e.schedule?`deleteCalendarSchedule('${e.schedule.id}')`:`deleteManual('${e.id}')`}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button></div>`}</summary><div class="equipment-list">${(e.rows||[]).map(r=>`<div class="${r.calendarDone?'done':''}">${esc(r.id)}${r.name?` · ${esc(r.name)}`:''}</div>`).join('')}${e.note?`<div>${esc(e.note)}</div>`:''}</div></details>`).join('')}</section>`).join('')||'<p>當天沒有行程</p>'}</div>`,null,'',false);
 }
 const detailAnimations=new WeakMap();
 function toggleDetail(event){
@@ -1596,11 +1603,16 @@ function toggleDetail(event){
  detailAnimations.set(details,{animation,opening});
  animation.onfinish=()=>{details.open=opening;details.style.overflow='';details.classList.remove('is-closing');detailAnimations.delete(details)};
 }
-async function deleteManual(id){if(!confirm('確定刪除整筆行程？'))return;closeModal();await animateRowOut(followUpRow(id));db.manual=db.manual.filter(e=>e.id!==id);save()}
+async function deleteManual(id){
+ const own=followUpPersonal()&&followUpFind(id);if(!confirm(own?'確定刪除這筆待追蹤事項？':'確定刪除整筆行程？'))return;closeModal();await animateRowOut(followUpRow(id));
+ if(own){const list=followUpItems();list.splice(list.indexOf(own),1);return followUpCommit()}
+ db.manual=db.manual.filter(e=>e.id!==id);save()}
 function syncTourDates(){const start=$('schedule').value,end=$('scheduleEnd');if(start&&end.value<start)end.value=start}
 function syncEventDates(){const start=$('es').value,end=$('ee');if(start&&end.value<start)end.value=start}
 function editManual(id,date,dialogTitle){
- const existing=db.manual.find(x=>x.id===id);
+ const personal=followUpPersonal()&&!date&&(!id||!!followUpFind(id));
+ if(personal&&!Cloud.personalFollowUps())return toast('暫時無法讀取待追蹤事項，請稍後再試');
+ const existing=personal?followUpFind(id):db.manual.find(x=>x.id===id);
  const isTodo=existing?!existing.start:!date;
  const e=existing||{name:'',start:date||'',end:date||'',note:''};
  const title=dialogTitle||((id?'編輯':'新增')+(isTodo?'待辦事項':'行程'));
@@ -1611,6 +1623,7 @@ function editManual(id,date,dialogTitle){
   if(!isTodo&&end<start)return toast('結束日期不可早於開始日期');
   const reset=start!==e.start||end!==e.end;
   Object.assign(e,{name,start,end,note:$('note').value,done:reset?'':e.done||'',actionDate:reset?'':e.actionDate||''});
+  if(personal){if(!id){e.id=uid();followUpItems().push(e)}closeModal();followUpCommit();if(!id)animateRowIn(e.id);return}
   if(!id){e.id=uid();db.manual.push(e)}closeModal();save();if(!id)animateRowIn(e.id);
  });
 }

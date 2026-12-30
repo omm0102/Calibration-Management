@@ -121,7 +121,26 @@ window.Cloud=(()=>{
   await loadSchedules().catch(()=>toast('行程已儲存，請重新整理以載入'));
   if(identity()===user)render();
  }
- function refreshSchedules(){loadSchedules().catch(()=>toast('暫時無法讀取行程，請稍後再試'))}
+ function refreshSchedules(){loadSchedules().catch(()=>toast('暫時無法讀取行程，請稍後再試'));loadFollowUps().catch(()=>toast('暫時無法讀取待追蹤事項，請稍後再試'))}
+ // 待追蹤事項: this account's own list, which nobody else can read. null until it has been read.
+ let followUps=[],followUpUser='',followUpRead=0,followUpSaving=Promise.resolve();
+ const personalFollowUps=()=>identity()&&identity()===followUpUser?followUps:null;
+ async function loadFollowUps(){
+  const user=identity(),read=++followUpRead;
+  if(!user||!role)return;
+  const items=await request('/rest/v1/rpc/calibration_list_follow_ups',{p_slug:config.workspace});
+  if(identity()!==user||read!==followUpRead)return;
+  if(!Array.isArray(items))throw Error('INVALID_FOLLOW_UPS');
+  const changed=followUpUser!==user||JSON.stringify(followUps)!==JSON.stringify(items);
+  followUps=items;followUpUser=user;
+  if(changed&&['calendar','dashboard'].includes(page))render();
+ }
+ function saveFollowUps(){
+  const user=identity(),items=structuredClone(followUps);
+  followUpRead++; // a read already on its way must not bring back the list from before this change
+  followUpSaving=followUpSaving.then(()=>identity()===user&&request('/rest/v1/rpc/calibration_save_follow_ups',{p_slug:config.workspace,p_items:items})).catch(()=>toast('待追蹤事項無法儲存，請稍後再試'));
+  return followUpSaving;
+ }
  const load=async()=>{
   cloudReads++;document.body.classList.add('cloud-reading');$('cloudStatus')?.setAttribute('aria-busy','true');
   try{
@@ -234,7 +253,7 @@ window.Cloud=(()=>{
   if(!force&&session&&role!=='viewer'&&cacheRecord?.pending){gate('仍有尚未同步的修改',`<p>修改會保留於此瀏覽器，重新登入同一帳號後可繼續處理。請先下載備份。</p><button onclick="Cloud.exportPending()">下載未同步備份</button><button onclick="Cloud.signOut(true)">仍要登出</button><button onclick="Cloud.cancelReload()">返回</button>`);return}
   clearTimeout(timer);if(session?.access_token){try{await request('/auth/v1/logout',{},true,false)}catch{}}
   cleanroomDraft=null;
-  session=null;displayName='';schedules=[];scheduleUser='';scheduleRead++;sessionStorage.removeItem(SESSION);role='';permissions=[];dataActive=false;if(page==='settings')go('dashboard');loginGate();
+  session=null;displayName='';schedules=[];scheduleUser='';scheduleRead++;followUps=[];followUpUser='';followUpRead++;sessionStorage.removeItem(SESSION);role='';permissions=[];dataActive=false;if(page==='settings')go('dashboard');loginGate();
   }finally{setButtonBusy(button,false)}
  }
  function reportKey(key){return key+':cloud:'+config.workspace+':'+identity()}
@@ -244,7 +263,7 @@ window.Cloud=(()=>{
   const element=event.target.closest('button,input,select,textarea');if(!element)return;
   const handler=(element.getAttribute('onclick')||'')+' '+(element.getAttribute('onchange')||'');
   const edit=/editEquipment|deleteEquipment|editVendorInfo|deleteVendorInfo|setExternalCalibrationDate|setBulkExternalCalibrationDate|scheduleExternalDate|importExcel|appendEquipment|editManual|deleteManual|toggleEvent|bulkProgress|window.step|schedule\(|changeMode|mode\(|saveMonthly|editVendorCosts|restore\(|deleteImport|addEquipmentExcel/.test(handler);
-  if(edit&&!canWrite(page)&&!element.matches('.dashboard-task-row input[data-managed-schedule]')){event.preventDefault();event.stopImmediatePropagation();toast('此功能僅供檢視')}
+  if(edit&&!canWrite(page)&&!element.matches('.dashboard-task-row input[data-managed-schedule]')&&!element.closest('[data-follow-up]')){event.preventDefault();event.stopImmediatePropagation();toast('此功能僅供檢視')}
  }
  const users=()=>request('/rest/v1/rpc/calibration_users',{p_slug:config.workspace});
  const saveUserProfile=(id,name,selected)=>request('/rest/v1/rpc/calibration_edit_user',{p_slug:config.workspace,p_user:id,p_display_name:name,p_permissions:selected});
@@ -271,6 +290,6 @@ window.Cloud=(()=>{
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkDaily()});
  setInterval(()=>checkDaily(),60000);
  window.addEventListener('beforeunload',e=>{if(session&&role!=='viewer'&&cacheRecord?.pending){e.preventDefault();e.returnValue=''}});
- return{start,calendarSchedules,changeSchedule,convertSchedule,refreshSchedules,toggleAccount,changed,persistData,reportKey,checkDaily,connect,flush,reload,signOut,migrateLocal,migrateBackup,exportPending,exportOriginal,discardPending,confirmReload,cancelReload,isConnected:()=>!!session&&!!role,isAdmin:()=>!!session&&role==='admin',canWrite,features,users,saveUserProfile,manageAccount,userManagementError};
+ return{start,personalFollowUps,saveFollowUps,calendarSchedules,changeSchedule,convertSchedule,refreshSchedules,toggleAccount,changed,persistData,reportKey,checkDaily,connect,flush,reload,signOut,migrateLocal,migrateBackup,exportPending,exportOriginal,discardPending,confirmReload,cancelReload,isConnected:()=>!!session&&!!role,isAdmin:()=>!!session&&role==='admin',canWrite,features,users,saveUserProfile,manageAccount,userManagementError};
 })();
 Cloud.start();

@@ -2,7 +2,7 @@ name: Deploy Calibration Supabase backend
 
 on:
   push:
-    branches: [deploy/calibration-user-management, deploy/calibration-calendar, deploy/calibration-calendar-edit, deploy/calibration-account-name, deploy/calibration-biweekly-schedule, deploy/calibration-permission-map]
+    branches: [deploy/calibration-user-management, deploy/calibration-calendar, deploy/calibration-calendar-edit, deploy/calibration-account-name, deploy/calibration-biweekly-schedule, deploy/calibration-permission-map, deploy/calibration-personal-follow-ups]
 
 permissions:
   contents: read
@@ -62,6 +62,15 @@ jobs:
             request "Apply calendar editing migration" \
               -H 'Content-Type: application/json' \
               -H 'Idempotency-Key: calibration-convert-legacy-schedule-202612090002' \
+              --data-binary "@$RUNNER_TEMP/calibration-migration.json" "$migration"
+            exit 0
+          fi
+          if [[ "$GITHUB_REF_NAME" == "deploy/calibration-personal-follow-ups" ]]; then
+            jq -n --rawfile query supabase/migrations/202612300001_personal_follow_ups.sql \
+              '{query: $query, name: "calibration_personal_follow_ups_202612300001"}' > "$RUNNER_TEMP/calibration-migration.json"
+            request "Apply personal follow-ups migration" \
+              -H 'Content-Type: application/json' \
+              -H 'Idempotency-Key: calibration-personal-follow-ups-202612300001' \
               --data-binary "@$RUNNER_TEMP/calibration-migration.json" "$migration"
             exit 0
           fi
