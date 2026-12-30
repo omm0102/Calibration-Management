@@ -146,10 +146,10 @@ function paperGridRowName(g,r){
 }
 // A condition written out: a range is min ≤ name ≤ max, or ±max when both ends are equal and opposite.
 function paperCondFmt(name,j){
- const n=v=>String(v??'').trim(),min=n(j.min),max=n(j.max);
- if(j.op!=='range')return `${name} ${PAPER_OP_SIGN[j.op]||j.op} ${n(j.value)}`;
- if(min!==''&&max!==''){const lo=parseFloat(min),hi=parseFloat(max);return Number.isFinite(lo)&&hi>0&&Math.abs(lo+hi)<1e-12?`${name} ±${max}`:`${min} ≤ ${name} ≤ ${max}`}
- return min!==''?`${name} ≥ ${min}`:`${name} ≤ ${max}`;
+ const n=v=>String(v??'').trim(),u=n(j.unit),min=n(j.min),max=n(j.max);
+ if(j.op!=='range')return `${name} ${PAPER_OP_SIGN[j.op]||j.op} ${n(j.value)}${u}`;
+ if(min!==''&&max!==''){const lo=parseFloat(min),hi=parseFloat(max);return Number.isFinite(lo)&&hi>0&&Math.abs(lo+hi)<1e-12?`${name} ±${max}${u}`:`${min}${u} ≤ ${name} ≤ ${max}${u}`}
+ return min!==''?`${name} ≥ ${min}${u}`:`${name} ≤ ${max}${u}`;
 }
 // 說明 names what is measured: when it is filled in it takes the place of the column name.
 const paperNoteOf=j=>String(j.note||'').trim();
@@ -170,7 +170,7 @@ function paperGridAccept(g){
  const groups=[];
  for(const {prefix,j} of items){
   const ref=paperParseRef(j.col),parts=ref?paperGridColParts(g,ref.c):[],head=parts.length>1?parts.slice(0,-1).join(''):'';
-  const key=[prefix,paperNoteOf(j),j.op,j.min??'',j.max??'',j.value??'',head].join('|');
+  const key=[prefix,paperNoteOf(j),j.op,j.min??'',j.max??'',j.value??'',j.unit??'',head].join('|');
   const same=head&&groups.find(x=>x.key===key);
   if(same)same.subs.push(parts.at(-1));else groups.push({key,prefix,j,head,subs:head?[parts.at(-1)]:[],name:parts.join('')||j.col});
  }
@@ -227,8 +227,8 @@ function paperGridRefOptions(g,list=[]){
  list.forEach(j=>{if(j.col&&!opts.some(([v])=>v===j.col))opts.push([j.col,j.col])});
  return opts;
 }
-const paperJudgeKey=j=>JSON.stringify([j.col,j.op,j.value??'',j.min??'',j.max??'',String(j.note||'').trim()]);
-const paperJudgeStrip=({row,...j})=>{if(!String(j.note||'').trim())delete j.note;return j};
+const paperJudgeKey=j=>JSON.stringify([j.col,j.op,j.value??'',j.min??'',j.max??'',String(j.note||'').trim(),String(j.unit||'').trim()]);
+const paperJudgeStrip=({row,...j})=>{if(!String(j.note||'').trim())delete j.note;if(!String(j.unit||'').trim())delete j.unit;return j};
 function paperEditAccept(si){
  const g=paperDraft.sections[si].grid,js=paperGridJudges(g);if(!js.length)return;
  const items=[],seen=new Set();

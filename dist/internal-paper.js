@@ -139,13 +139,14 @@ function paperJudgeRender(){
   <label class="field">條件<select data-k="op" onchange="paperJudgeRead();paperJudgeRender()"><option value="range" ${j.op==='range'?'selected':''}>範圍</option>${PAPER_JUDGE_OPS.map(op=>`<option value="${op}" ${j.op===op?'selected':''}>${PAPER_OP_SIGN[op]||op}</option>`).join('')}</select></label>
   ${j.op==='range'?`<label class="field">最小值<input data-k="min" inputmode="decimal" placeholder="不限" value="${esc(j.min??'')}"></label><label class="field">最大值<input data-k="max" inputmode="decimal" placeholder="不限" value="${esc(j.max??'')}"></label>`
    :`<label class="field paper-judge-single">數值<input data-k="value" inputmode="decimal" value="${esc(j.value??'')}"></label>`}
+  <label class="field paper-judge-unit">單位<input data-k="unit" value="${esc(j.unit??'')}"></label>
   <button type="button" class="paper-icon-button" aria-label="刪除第 ${i+1} 個條件" onclick="paperJudgeRemove(${i})">${PAPER_TRASH}</button>
   <label class="field paper-judge-note">說明<input data-k="note"  value="${esc(j.note??'')}"></label></div>`).join('');
 }
 function paperJudgeRead(){
  paperJudgeEdit.list=[...document.querySelectorAll('#paperJudgeList .paper-judge-item')].map(item=>{
   const get=k=>item.querySelector(`[data-k="${k}"]`)?.value.trim()??'',op=get('op');
-  const base={col:get('col'),row:get('row')||'all',op,note:get('note')};return op==='range'?{...base,min:get('min'),max:get('max')}:{...base,value:get('value')};
+  const base={col:get('col'),row:get('row')||'all',op,note:get('note'),unit:get('unit')};return op==='range'?{...base,min:get('min'),max:get('max')}:{...base,value:get('value')};
  });
  return paperJudgeEdit.list;
 }
