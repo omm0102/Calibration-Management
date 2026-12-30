@@ -875,6 +875,8 @@ body.app-shell:is([data-page="calendar"],[data-page="registry"]) #dialog .modal-
  position:sticky;left:var(--registry-id-width);z-index:1;background:var(--color-surface)
 }
 .registry-workspace .registry-pinned-name thead th:nth-child(2){z-index:3;background:var(--color-soft)}
+/* The pinned 名稱 cell needs a solid background, so it takes the row's hover grey itself. */
+.registry-workspace .registry-pinned-name tbody tr:hover td:nth-child(2){background:var(--color-soft)}
 .registry-workspace .registry-pinned-name tr.inactive-equipment td:nth-child(2){background:var(--color-danger-soft)}
 .registry-workspace .registry-pinned-name tr.inactive-equipment:hover td:nth-child(2){background:var(--color-danger-tint)}
 
