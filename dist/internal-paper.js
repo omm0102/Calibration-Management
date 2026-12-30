@@ -100,7 +100,7 @@ function renderPaperListRows(){
 }
 function newPaperReport(){
  const tpls=paperTemplates();
- modal('新增內校紙本報告',`<label class="field">報告模板<select id="paperTemplatePick">${tpls.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}<option value="">空白（不使用模板）</option></select></label>`,()=>{
+ modal('新增內校紙本報告',`<label class="field">報告模板<select id="paperTemplatePick"><option value="" selected>空白</option>${tpls.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select></label>`,()=>{
   const t=tpls.find(t=>t.id===$('paperTemplatePick').value);closeModal();
   paperDraft={id:'',no:'',templateId:t?.id||'',templateName:t?.name||'',equipmentId:'',name:'',brandModel:'',serial:'',date:today(),basis:t?.basis||'',
    standards:[],temperature:'',humidity:'',filler:paperFillerDefault(),
