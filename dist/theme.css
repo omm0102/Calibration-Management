@@ -413,7 +413,10 @@ body.app-shell button.arrow-icon-button{display:inline-flex;align-items:center;j
 /* Persistent icon rail with grouped navigation and floating tooltips. */
 body.app-shell aside{width:76px;padding:16px 12px;transform:none;transition:none;overflow:auto;scrollbar-width:none}
 body.app-shell aside::-webkit-scrollbar{display:none}
-body.app-shell aside .brand,body.app-shell aside .navgroup label,body.app-shell aside .sidebar-label{display:none}
+body.app-shell aside .navgroup label,body.app-shell aside .sidebar-label{display:none}
+body.app-shell aside .brand{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 4px;padding:4px 0 14px;border-bottom:1px solid var(--color-border)}
+body.app-shell aside .brand-logo{width:32px;height:32px;flex:none;display:block}
+body.app-shell aside .brand b{display:none;font:800 22px/1 Arial,Helvetica,sans-serif;letter-spacing:1.5px;color:var(--color-primary)}
 body.app-shell aside .navgroup{margin:0;padding:12px 0}
 body.app-shell aside .navgroup+.navgroup{border-top:1px solid var(--color-border)}
 body.app-shell aside .navgroup button{position:relative;display:flex;align-items:center;justify-content:center;width:54px;height:50px;padding:0;margin:4px 0;gap:0}
@@ -1287,3 +1290,4 @@ body.app-shell .pgb-buttons button[aria-pressed="true"],body.app-shell .pgb-butt
  .cloud-account-alert{left:28px;right:auto}
  .cloud-account-panel{left:228px}
 }
+@media(min-width:651px){body.app-shell aside .brand{justify-content:flex-start;padding:4px 12px 14px}body.app-shell aside .brand b{display:inline}}

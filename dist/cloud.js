@@ -61,7 +61,7 @@ window.Cloud=(()=>{
  function openApp(){ $('cloudGate').hidden=true;document.querySelector('main').inert=false;document.querySelector('aside').inert=false;$('cloudBar').inert=false;refreshSchedules();}
  function loginGate(message=''){
   mode='login';status('尚未登入');
-  gate('登入儀校管理',`<form id="cloudLoginForm"><label>帳號<input id="cloudEmail" type="text" autocapitalize="none" autocomplete="username" required></label><label>密碼<input id="cloudPassword" type="password" autocomplete="current-password" required></label><p id="cloudLoginError" class="cloud-message" role="alert">${esc(message)}</p><button class="primary" type="submit">登入</button></form>`);
+  gate('登入 CMS',`<form id="cloudLoginForm"><label>帳號<input id="cloudEmail" type="text" autocapitalize="none" autocomplete="username" required></label><label>密碼<input id="cloudPassword" type="password" autocomplete="current-password" required></label><p id="cloudLoginError" class="cloud-message" role="alert">${esc(message)}</p><button class="primary" type="submit">登入</button></form>`);
   $('cloudLoginForm').onsubmit=async e=>{e.preventDefault();const button=e.currentTarget.querySelector('button');setButtonBusy(button,true);$('cloudLoginError').textContent='';try{session=await request('/auth/v1/token?grant_type=password',{email:loginEmail($('cloudEmail').value),password:$('cloudPassword').value},false);saveSession();await connect(true)}catch(error){$('cloudLoginError').textContent=friendly(error);setButtonBusy(button,false)}};
  }
  function loginEmail(value){

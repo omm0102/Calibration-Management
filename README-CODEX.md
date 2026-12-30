@@ -1,4 +1,4 @@
-# 儀校管理 DEMO — Codex 交接
+# CMS（儀校管理）DEMO — Codex 交接
 
 ## 版本
 2026-10-22，已發布第 7 版。原始碼 commit: 20aac09a4dcb529b2b06b42fc974d2c4b1822b89。
