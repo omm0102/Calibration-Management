@@ -1185,7 +1185,7 @@ body.app-shell .vendor-info-table:not(.calibration-reminders-table) th:nth-child
 
 .paper-preview:has(.paper-image){padding:0;max-width:900px;border:1px solid var(--color-border);box-shadow:0 2px 12px rgba(0,0,0,.06)}
 .paper-image{display:block;width:100%;height:auto}
-.paper-rendering{text-align:center;color:var(--color-muted);padding:80px 0}
+.paper-rendering{display:flex;justify-content:center;text-align:center;color:var(--color-muted);padding:80px 0}
 
 .paper-col-button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:6px 8px;border:1px dashed var(--color-border);background:var(--color-surface);text-align:left;font-weight:600;cursor:pointer}
 .paper-col-button small{font-weight:400;font-size:12px;color:var(--color-internal-strong)}

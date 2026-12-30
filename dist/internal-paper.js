@@ -232,7 +232,7 @@ function renderPaperView(){
  const r=paperReports().find(r=>r.id===paperView.id);if(!r)return paperGo('list');
  const edit=paperCanEdit(),id=esc(r.id);
  $('content').innerHTML=`<div class="internal-paper-workspace"><div class="toolbar"><button onclick="paperGo('list')">‹ 返回列表</button><span class="toolbar-actions">${edit?`<button class="danger" onclick="deletePaperReport('${id}')">刪除</button><button onclick="editPaperReport('${id}')">編輯</button>`:''}<button class="primary" onclick="printPaperReport('${id}')">列印</button></span></div>
- <div class="paper-preview" id="paperPreview"><p class="paper-rendering">報告產生中…</p></div></div>`;
+ <div class="paper-preview" id="paperPreview"><div class="paper-rendering"><div class="cloud-loading" role="status" aria-label="報告產生中"><span aria-hidden="true"></span></div></div></div></div>`;
  paperImage(r).then(({url})=>{const box=$('paperPreview');if(box&&paperView.id===r.id)box.innerHTML=`<img class="paper-image" src="${url}" alt="${esc(r.no)} 內校記錄表">`})
   .catch(()=>{const box=$('paperPreview');if(box)box.innerHTML='<p class="paper-rendering">報告圖片產生失敗，請改用 Chrome 或 Edge 開啟。</p>'});
 }

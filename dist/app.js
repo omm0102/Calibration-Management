@@ -2550,3 +2550,6 @@ async function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCod
 function resetDemo(){if(confirm('清除目前 DEMO 資料並恢復示範資料？')){db=seed();save();toast('已恢復示範資料')}}
 new ResizeObserver(()=>updateSidebarIndicator()).observe($('nav'));
 persist();render();setInterval(()=>{if(!$('dialog').open){if(page==='calendar')renderCalendar();else if(page==='dashboard')renderDashboard()}},60000);
+// The floor plan drawings are large: fetch and decode them once the app has started, so opening 無塵室平面圖 shows them at once.
+const cleanroomImageCache=[];
+addEventListener('load',()=>setTimeout(()=>{if(typeof cleanroomFloorData==='undefined')return;for(const {src} of cleanroomFloorData){const img=new Image();img.src=src;img.decode?.().catch(()=>{});cleanroomImageCache.push(img)}},300));
