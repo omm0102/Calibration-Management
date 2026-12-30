@@ -96,9 +96,9 @@ function paperGridRowName(g,r){
 // A condition written out: a range is min<=name<=max, or ±max when both ends are equal and opposite.
 function paperCondFmt(name,j){
  const n=v=>String(v??'').trim(),min=n(j.min),max=n(j.max);
- if(j.op!=='range')return `${name} ${j.op} ${n(j.value)}`;
- if(min!==''&&max!==''){const lo=parseFloat(min),hi=parseFloat(max);return Number.isFinite(lo)&&hi>0&&Math.abs(lo+hi)<1e-12?`${name} ±${max}`:`${min}<=${name}<=${max}`}
- return min!==''?`${name} >= ${min}`:`${name} <= ${max}`;
+ if(j.op!=='range')return `${name} ${PAPER_OP_SIGN[j.op]||j.op} ${n(j.value)}`;
+ if(min!==''&&max!==''){const lo=parseFloat(min),hi=parseFloat(max);return Number.isFinite(lo)&&hi>0&&Math.abs(lo+hi)<1e-12?`${name} ±${max}`:`${min}≤${name}≤${max}`}
+ return min!==''?`${name} ≥ ${min}`:`${name} ≤ ${max}`;
 }
 function paperGridCond(g,j,letters=true){
  const ref=paperParseRef(j.col),head=ref?paperGridColName(g,ref.c):'';
