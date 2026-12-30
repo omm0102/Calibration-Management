@@ -262,7 +262,7 @@ window.Cloud=(()=>{
   if(role==='admin'||!$('cloudGate').hidden)return;
   const element=event.target.closest('button,input,select,textarea');if(!element)return;
   const handler=(element.getAttribute('onclick')||'')+' '+(element.getAttribute('onchange')||'');
-  const edit=/editEquipment|deleteEquipment|editVendorInfo|deleteVendorInfo|setExternalCalibrationDate|setBulkExternalCalibrationDate|scheduleExternalDate|importExcel|appendEquipment|editManual|deleteManual|toggleEvent|bulkProgress|window.step|schedule\(|changeMode|mode\(|saveMonthly|editVendorCosts|restore\(|deleteImport|addEquipmentExcel/.test(handler);
+  const edit=/editEquipment|deleteEquipment|editVendorInfo|deleteVendorInfo|setExternalCalibrationDate|setBulkExternalCalibrationDate|scheduleExternalDate|importExcel|appendEquipment|editManual|deleteManual|toggleEvent|bulkProgress|window.step|schedule\(|changeMode|mode\(|saveMonthly|editVendorCosts|restore\(|deleteImport|addEquipmentExcel|stepAll|setExternalReturnDates|externalCalibrationDateDialog/.test(handler);
   if(edit&&!canWrite(page)&&!element.matches('.dashboard-task-row input[data-managed-schedule]')&&!element.closest('[data-follow-up]')){event.preventDefault();event.stopImmediatePropagation();toast('此功能僅供檢視')}
  }
  const users=()=>request('/rest/v1/rpc/calibration_users',{p_slug:config.workspace});
@@ -290,6 +290,6 @@ window.Cloud=(()=>{
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkDaily()});
  setInterval(()=>checkDaily(),60000);
  window.addEventListener('beforeunload',e=>{if(session&&role!=='viewer'&&cacheRecord?.pending){e.preventDefault();e.returnValue=''}});
- return{start,personalFollowUps,saveFollowUps,calendarSchedules,changeSchedule,convertSchedule,refreshSchedules,toggleAccount,changed,persistData,reportKey,checkDaily,connect,flush,reload,signOut,migrateLocal,migrateBackup,exportPending,exportOriginal,discardPending,confirmReload,cancelReload,isConnected:()=>!!session&&!!role,isAdmin:()=>!!session&&role==='admin',canWrite,features,users,saveUserProfile,manageAccount,userManagementError};
+ return{start,userId:()=>identity(),personalFollowUps,saveFollowUps,calendarSchedules,changeSchedule,convertSchedule,refreshSchedules,toggleAccount,changed,persistData,reportKey,checkDaily,connect,flush,reload,signOut,migrateLocal,migrateBackup,exportPending,exportOriginal,discardPending,confirmReload,cancelReload,isConnected:()=>!!session&&!!role,isAdmin:()=>!!session&&role==='admin',canWrite,features,users,saveUserProfile,manageAccount,userManagementError};
 })();
 Cloud.start();

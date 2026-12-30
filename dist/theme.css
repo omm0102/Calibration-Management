@@ -1320,3 +1320,4 @@ body.app-shell .pgb-buttons button[aria-pressed="true"],body.app-shell .pgb-butt
 .pgb-types select{min-width:120px;min-height:32px;height:32px;padding:2px 8px;font-size:13px;background:var(--color-surface)}
 /* Every control in the ribbon is the same height. */
 #paperGridBuilder .pgb-ribbon :is(button,input,select){height:38px;min-height:38px;box-sizing:border-box}
+body.app-shell .external-equipment-table .step input[type=checkbox]:disabled{cursor:not-allowed}
