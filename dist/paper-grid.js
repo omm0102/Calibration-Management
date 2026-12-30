@@ -109,7 +109,7 @@ function paperGridCopyRow(g,src,at){
  const off=at-src,row=g.cells[src].map(cell=>{const copy=paperClone(cell);
   if(copy.t==='input')copy.v=copy.d??'';
   if(copy.formula)copy.formula=paperCleanFormula(copy.formula).replace(/([A-Z])(\d+)/g,(m,l,d)=>Number(d)-1===src?l+(Number(d)+off):m);
-  if(copy.judge)copy.judge.forEach(j=>{const p=paperParseRef(j.col);if(p&&p.r===src)j.col=paperLetter(p.c)+(p.r+1+off)});
+  [copy.judge,...(copy.judgeSets||[])].forEach(list=>(list||[]).forEach(j=>{const p=paperParseRef(j.col);if(p&&p.r===src)j.col=paperLetter(p.c)+(p.r+1+off)}));
   return copy});
  const own=g.merges.filter(m=>m.r===src&&m.rs===1).map(m=>({...m,r:at}));
  paperGridShiftRefs(g,p=>p.r!=null&&p.r>=at?{...p,r:p.r+1}:p);
@@ -217,10 +217,42 @@ function paperGridSheet(g){
 
 // ---------- 允收標準 (template and report) ----------
 // Its own card above 校驗紀錄: one block per table that has judged cells, each with its own 修改.
-function paperAcceptCard(d){
+// A template may keep several sets of acceptance values (組): each judged cell holds one condition list per set in judgeSets,
+// s.acceptNames names them and s.acceptActive is the set in use, mirrored into cell.judge. Copied rows carry their sets along.
+const paperAcceptNames=s=>Array.isArray(s.acceptNames)&&s.acceptNames.length?s.acceptNames:['第 1 組'];
+function paperAcceptSync(s){
+ const n=paperAcceptNames(s).length;if(n<2)return;
+ s.acceptActive=Math.min(Math.max(0,s.acceptActive|0),n-1);
+ paperGridJudges(s.grid).forEach(([r,c])=>{const cell=s.grid.cells[r][c];
+  if(!Array.isArray(cell.judgeSets))cell.judgeSets=[];
+  for(let i=0;i<n;i++)if(!Array.isArray(cell.judgeSets[i]))cell.judgeSets[i]=paperClone(cell.judge||[]);
+  cell.judgeSets.length=n;cell.judge=paperClone(cell.judgeSets[s.acceptActive])});
+}
+function paperAcceptPick(si,i){const s=paperDraft.sections[si];paperAcceptSync(s);s.acceptActive=+i;paperAcceptSync(s);paperTouch();renderPaperEditor()}
+function paperAcceptAdd(si){
+ const s=paperDraft.sections[si],names=[...paperAcceptNames(s)];
+ if(names.length<2){s.acceptNames=names;paperGridJudges(s.grid).forEach(([r,c])=>{const cell=s.grid.cells[r][c];cell.judgeSets=[paperClone(cell.judge||[])]})}
+ else paperAcceptSync(s);
+ const from=s.acceptActive|0;
+ paperGridJudges(s.grid).forEach(([r,c])=>{const cell=s.grid.cells[r][c];cell.judgeSets.push(paperClone(cell.judgeSets[from]||cell.judge||[]))});
+ names.push(`第 ${names.length+1} 組`);s.acceptNames=names;s.acceptActive=names.length-1;paperAcceptSync(s);paperTouch();renderPaperEditor();paperEditAccept(si);
+}
+function paperAcceptRemove(si){
+ const s=paperDraft.sections[si],names=paperAcceptNames(s);if(names.length<2)return;
+ if(!confirm(`刪除「${names[s.acceptActive|0]}」？`))return;
+ paperAcceptSync(s);const i=s.acceptActive|0;
+ paperGridJudges(s.grid).forEach(([r,c])=>s.grid.cells[r][c].judgeSets.splice(i,1));
+ s.acceptNames=names.filter((_,k)=>k!==i);s.acceptActive=Math.max(0,i-1);
+ if(s.acceptNames.length<2){paperAcceptSync(s);paperGridJudges(s.grid).forEach(([r,c])=>{const cell=s.grid.cells[r][c];cell.judge=paperClone(cell.judgeSets?.[0]||cell.judge||[]);delete cell.judgeSets});delete s.acceptNames;delete s.acceptActive}
+ else paperAcceptSync(s);
+ paperTouch();renderPaperEditor();
+}
+function paperAcceptCard(d,tpl){
  const list=d.sections.map((s,si)=>({s,si})).filter(({s})=>s.grid&&paperGridJudges(s.grid).length);if(!list.length)return '';
- return `<section class="panel paper-card"><h3>允收標準</h3>${list.map(({s,si})=>{const lines=paperGridAccept(s.grid);
-  return `<div class="paper-accept"><p>${esc(lines.join(' ; '))}</p><button type="button" aria-label="設定 ${esc(s.title)||`表格 ${si+1}`} 的允收標準" onclick="paperEditAccept(${si})">設定允收標準</button></div>`}).join('')}</section>`;
+ return `<section class="panel paper-card"><h3>允收標準</h3>${list.map(({s,si})=>{const lines=paperGridAccept(s.grid),names=paperAcceptNames(s),many=names.length>1,label=esc(s.title)||`表格 ${si+1}`;
+  const pick=many?`<select class="paper-accept-pick" aria-label="${label} 允收標準" onchange="paperAcceptPick(${si},this.value)">${names.map((n,i)=>`<option value="${i}" ${i===(s.acceptActive|0)?'selected':''}>${esc(n)}</option>`).join('')}</select>`:'';
+  const tools=tpl?`<button type="button" aria-label="設定 ${label} 的允收標準" onclick="paperEditAccept(${si})">設定允收標準</button><button type="button" onclick="paperAcceptAdd(${si})">＋ 新增一組</button>${many?`<button type="button" class="danger" onclick="paperAcceptRemove(${si})">刪除此組</button>`:''}`:'';
+  return `<div class="paper-accept"><p>${esc(lines.join(' ; '))}</p>${pick}${tools}</div>`}).join('')}</section>`;
 }
 function paperGridRefOptions(g,list=[]){
  const opts=Array.from({length:g.cols},(_,c)=>[paperLetter(c),`${paperLetter(c)} ${paperGridColName(g,c)||'未命名'}`]);
@@ -238,9 +270,12 @@ function paperEditAccept(si){
  }));
  const rows=js.map(([r,c])=>{const name=paperGridRowName(g,r);return [r+','+c,`第 ${r+1} 列${name!==`第 ${r+1} 列`?`（${name}）`:''}${js.filter(([r2])=>r2===r).length>1?' '+paperLetter(c):''}`]});
  paperJudgeEdit={options:paperGridRefOptions(g,items),rows,list:items.length?items:[{col:'',row:'all',op:'range',min:'',max:''}]};
- modal('允收標準',`<div id="paperJudgeList"></div><button type="button" class="paper-add" onclick="paperJudgeAdd()">＋ 新增條件</button>`,()=>{
+ const s=paperDraft.sections[si],names=paperAcceptNames(s),many=names.length>1;
+ modal('允收標準',`${many?`<label class="field paper-accept-name">名稱<input id="paperAcceptName" value="${esc(names[s.acceptActive|0])}"></label>`:''}<div id="paperJudgeList"></div><button type="button" class="paper-add" onclick="paperJudgeAdd()">＋ 新增條件</button>`,()=>{
   const list=paperJudgeRead(),error=paperJudgeError(list);if(error)return toast(error);
   js.forEach(([r,c])=>g.cells[r][c].judge=list.filter(j=>j.row==='all'||j.row===r+','+c).map(j=>paperJudgeStrip({...j})));
+  if(many){const i=s.acceptActive|0;js.forEach(([r,c])=>{const cell=g.cells[r][c];if(!Array.isArray(cell.judgeSets))cell.judgeSets=[];cell.judgeSets[i]=paperClone(cell.judge)});
+   s.acceptNames=[...names];s.acceptNames[i]=$('paperAcceptName').value.trim()||`第 ${i+1} 組`;paperAcceptSync(s)}
   paperTouch();closeModal();renderPaperEditor();
  });
  paperJudgeRender();
@@ -271,8 +306,8 @@ function paperGridConfirm(){
   if(paperCovered(g,r,c))continue;const cell=g.cells[r][c];
   if(cell.t==='calc'&&!paperFormulaOk(cell.formula)){st.sel={ar:r,ac:c,r1:r,c1:c,r2:r,c2:c};paperGridDraw();return toast(`${paperLetter(c)}${r+1} 的計算方式無法計算`)}
  }
- g.cells.forEach(row=>row.forEach(cell=>{if(cell.t!=='calc'){delete cell.formula;delete cell.format}if(cell.t!=='judge')delete cell.judge;if(cell.t==='calc'||cell.t==='judge')delete cell.v;if(cell.t==='calc')cell.formula=paperCleanFormula(cell.formula)}));
- paperDraft.sections[st.si].grid=g;paperTouch();paperGridClose();renderPaperEditor();
+ g.cells.forEach(row=>row.forEach(cell=>{if(cell.t!=='calc'){delete cell.formula;delete cell.format}if(cell.t!=='judge'){delete cell.judge;delete cell.judgeSets}if(cell.t==='calc'||cell.t==='judge')delete cell.v;if(cell.t==='calc')cell.formula=paperCleanFormula(cell.formula)}));
+ paperDraft.sections[st.si].grid=g;paperAcceptSync(paperDraft.sections[st.si]);paperTouch();paperGridClose();renderPaperEditor();
 }
 function paperGridChanged(){paperGridState.dirty=true;paperGridDraw()}
 // Grow a selection until no merged cell sticks out of it, as a spreadsheet does.
@@ -400,6 +435,7 @@ function paperGridShiftRefs(g,fn){
  g.cells.forEach(row=>row.forEach(cell=>{
   if(cell.formula)cell.formula=paperCleanFormula(cell.formula).replace(/[A-Z]\d*/g,shift);
   if(cell.judge)cell.judge.forEach(j=>j.col=shift(j.col));
+  if(cell.judgeSets)cell.judgeSets.forEach(list=>(list||[]).forEach(j=>j.col=shift(j.col)));
  }));
 }
 function paperGridAct(act){
@@ -433,7 +469,7 @@ function paperGridAct(act){
   for(let c=sel.c1;c<=sel.c2;c++){if(paperCovered(g,sel.r1,c))continue;const src=g.cells[sel.r1][c];
    for(let r=sel.r1+1;r<=sel.r2;r++){if(paperCovered(g,r,c)||paperMergeAt(g,r,c))continue;const copy=paperClone(src),off=r-sel.r1;
     if(copy.formula)copy.formula=paperCleanFormula(copy.formula).replace(/([A-Z])(\d+)/g,(_,l,d)=>l+(Number(d)+off));
-    if(copy.judge)copy.judge.forEach(j=>{const p=paperParseRef(j.col);if(p&&p.r!=null)j.col=paperLetter(p.c)+(p.r+1+off)});
+    [copy.judge,...(copy.judgeSets||[])].forEach(list=>(list||[]).forEach(j=>{const p=paperParseRef(j.col);if(p&&p.r!=null)j.col=paperLetter(p.c)+(p.r+1+off)}));
     g.cells[r][c]=copy}}
   return paperGridChanged()}
  if(act.startsWith('align-')){const a=act.slice(6);anchors.forEach(([r,c])=>g.cells[r][c].align=a);return paperGridChanged()}

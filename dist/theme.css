@@ -1231,6 +1231,8 @@ body.app-shell:is([data-page="external"],[data-page="internal"]) #content{scroll
 .paper-accept{display:flex;align-items:center;gap:12px;margin:4px 0 10px;padding:10px 12px;border:1px solid var(--color-border);background:var(--color-soft)}
 .paper-accept p{flex:1;margin:0;min-width:0;overflow-wrap:anywhere}
 .paper-accept button{flex:none;padding:4px 12px}
+.paper-accept .paper-accept-pick{flex:none;width:auto;min-width:160px}
+.paper-accept-name{margin-bottom:12px}
 .paper-judge-item .paper-judge-note{grid-column:1/-1;margin-top:-2px}
 .paper-judge-item{padding-bottom:10px;border-bottom:1px dashed var(--color-border)}
 /* 內校紙本報告：表格（格子） */
