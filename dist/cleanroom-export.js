@@ -46,15 +46,20 @@ async function planSvg(plan,areas,chosen,viewBox,kinds,within=null,shownLongSide
   const maxLabel=Number(viewBox.split(' ')[3])*.06/plan.gridStep;
   // Outlines are drawn in plan units sized from how big the picture appears in Excel, so they keep a set on-sheet thickness at any render resolution.
   const [,,boxWidth,boxHeight]=viewBox.split(' ').map(Number),perShownPixel=Math.max(boxWidth,boxHeight)/shownLongSide/plan.gridStep;
-  const areaMarkup=areas.map(area=>{
+  // Layers: tint, every dark edge, every red line, then the IDs. Edges go under all the red lines,
+  // so where two areas share a border it reads as one line.
+  const layers=areas.map(area=>{
    const picked=area.path===chosen.path,faded=chosen.path&&!picked,{label}=area,fontSize=Math.min(5,maxLabel,label.height*.6,label.width/(Math.max(1,[...area.id].length)*.75+.4));
+   const line=(picked?CHOSEN_AREA_LINE_PX:AREA_LINE_PX)*perShownPixel,fade=faded?' stroke-opacity=".4"':'';
    // Group opacity tints the union once, so overlapping boxes don't look darker.
-   const fill=picked?`<g opacity=".08">${area.members.map(box=>`<rect x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}" fill="${areaColor}"/>`).join('')}</g>`:'';
-   // A dark edge on both sides of the red line, as on screen.
-   const line=picked?CHOSEN_AREA_LINE_PX:AREA_LINE_PX;
-   return `${fill}<path d="${area.path}" fill="none" stroke="${areaOutline}" stroke-width="${line*(1+2*OUTLINE_RATIO)*perShownPixel}"${faded?' stroke-opacity=".4"':''} stroke-linecap="square"/><path d="${area.path}" fill="none" stroke="${areaColor}" stroke-width="${(picked?CHOSEN_AREA_LINE_PX:AREA_LINE_PX)*perShownPixel}"${faded?' stroke-opacity=".4"':''} stroke-linecap="square"/>
-    <text x="${label.x+label.width-.5}" y="${label.y+label.height-.45}" font-size="${fontSize}" font-weight="600" text-anchor="end" fill="${areaText}" stroke="#ffffff" stroke-width=".09" paint-order="stroke" opacity="${faded?.4:area.type==='dust'?.9:.7}" font-family="${xml(token('--font-ui'))}">${xml(area.id)}</text>`;
-  }).join('');
+   return {
+    fill:picked?`<g opacity=".08">${area.members.map(box=>`<rect x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}" fill="${areaColor}"/>`).join('')}</g>`:'',
+    edge:`<path d="${area.path}" fill="none" stroke="${areaOutline}" stroke-width="${line*(1+2*OUTLINE_RATIO)}"${fade} stroke-linecap="square"/>`,
+    line:`<path d="${area.path}" fill="none" stroke="${areaColor}" stroke-width="${line}"${fade} stroke-linecap="square"/>`,
+    text:`<text x="${label.x+label.width-.5}" y="${label.y+label.height-.45}" font-size="${fontSize}" font-weight="600" text-anchor="end" fill="${areaText}" stroke="${areaOutline}" stroke-width="${fontSize*.08}" stroke-linejoin="round" paint-order="stroke" opacity="${faded?.4:1}" font-family="${xml(token('--font-ui'))}">${xml(area.id)}</text>`
+   };
+  });
+  const areaMarkup=['fill','edge','line','text'].map(key=>layers.map(layer=>layer[key]).join('')).join('');
   // Dust points go with the dust-monitoring areas: a red cell with its ID to the right.
   const points=chosen.type==='dust'?(db.settings.cleanroomPoints??[]).filter(point=>point.floor===plan.title):[];
   const pointMarkup=points.map(({x,y,id})=>`<rect x="${x}" y="${y}" width="1" height="1" fill="${areaColor}" stroke="${areaOutline}" stroke-width="${AREA_LINE_PX*OUTLINE_RATIO*2*perShownPixel}" paint-order="stroke"/>
