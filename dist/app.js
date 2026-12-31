@@ -844,7 +844,7 @@ function renderCleanroomPlans(){
      const fontSize=Math.min(5,height*.6,width/(Math.max(1,[...id].length)*.75+.4));
      const deleteControl=areaDeleting?` data-delete-area="${index}" role="button" tabindex="0" aria-label="刪除區域 ${esc(id)}"`:'';
      const hit=areaDeleting?`<path class="cleanroom-area-hit" d="${path}"/>`:'';
-     return `<g${deleteControl}><title>${esc(id)}</title><path d="${path}"/>${hit}<text x="${x+width-.5}" y="${y+height-.45}" font-size="${fontSize}">${esc(id)}</text></g>`;
+     return `<g${deleteControl}><title>${esc(id)}</title><path class="cleanroom-area-outline" d="${path}"/><path d="${path}"/>${hit}<text x="${x+width-.5}" y="${y+height-.45}" font-size="${fontSize}">${esc(id)}</text></g>`;
     }).join('')}
    </g>
    <g class="cleanroom-points${pointDeleting?' is-deleting':''}${pointMoving?' is-moving':''}" transform="${gridTransform}">

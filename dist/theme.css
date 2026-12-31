@@ -14,7 +14,7 @@
  --font-ui:-apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft JhengHei',sans-serif;
  --radius-card:0px;--radius-control:0px;--shadow-card:0 6px 22px rgba(51,48,46,.06);--shadow-dialog:0 20px 64px rgba(51,48,46,.2);
  --color-tour:#4B7560;--color-tour-tint:#A4C6B4;--color-manual-managed:#65615E;--color-total-ring:#999590;--color-surface-muted:#E7E4E1;
- --color-cleanroom-area:#B94349;--color-cleanroom-area-text:#9C3239;--color-cleanroom-highlight:#EEC364;--color-cleanroom-highlight-text:#7D5E06;--color-cleanroom-selection:#496B9D;--color-cleanroom-invalid:#9C3239;
+ --color-cleanroom-area:#E61A23;--color-cleanroom-area-text:#E61A23;--color-cleanroom-area-outline:#0A090C;--cleanroom-area-outline-px:2.5;--color-cleanroom-highlight:#EEC364;--color-cleanroom-highlight-text:#7D5E06;--color-cleanroom-selection:#496B9D;--color-cleanroom-invalid:#9C3239;
  --machine-lbt:#4D8CCB;--machine-cleave:#E4301F;--machine-scribe:#D87F07;--machine-avi:#2B3380;--machine-probe:#55A741;--machine-sort:#05623F;--machine-aoi:#1DA1BA;--machine-atp:#A89507;--machine-aps:#613897;--machine-adt:#B43694;--machine-counter:#045259;--machine-split:#CE7E84;--machine-rack:#6F4E37;--machine-workbench:#8C8C8C;
 
  --ink:var(--color-text);--muted:var(--color-muted);--line:var(--color-border);--bg:var(--color-canvas);
@@ -993,7 +993,7 @@ body.app-shell :is(#cleanroomDelete,#cleanroomAreaDelete,#cleanroomPointDelete)[
 .cleanroom-areas{pointer-events:none}
 /* Dust points: a red grid cell with its ID in solid red to the right. */
 .cleanroom-points{pointer-events:none}
-.cleanroom-points rect{fill:var(--color-cleanroom-area)}
+.cleanroom-points rect{fill:var(--color-cleanroom-area);stroke:var(--color-cleanroom-area-outline);stroke-width:5px;paint-order:stroke;vector-effect:non-scaling-stroke}
 .cleanroom-points text{fill:var(--color-cleanroom-area);stroke:#fff;stroke-width:.12;paint-order:stroke;dominant-baseline:central;font-weight:600}
 .cleanroom-points.is-deleting [data-delete-point]{pointer-events:all;cursor:pointer}
 .cleanroom-points.is-moving [data-move-point]{pointer-events:all;cursor:grab;touch-action:none}
@@ -1004,9 +1004,10 @@ body.app-shell :is(#cleanroomDelete,#cleanroomAreaDelete,#cleanroomPointDelete)[
 .cleanroom-points [data-delete-point]:is(:hover,:focus-visible) text{fill:var(--color-cleanroom-highlight-text)}
 .cleanroom-points [data-delete-point]:focus{outline:none}
 .cleanroom-areas path{fill:none;stroke:var(--color-cleanroom-area);stroke-width:6px;stroke-linecap:square;vector-effect:non-scaling-stroke}
+.cleanroom-areas path.cleanroom-area-outline{stroke:var(--color-cleanroom-area-outline);stroke-width:11px}
 .cleanroom-areas path.cleanroom-area-hit{stroke:transparent;stroke-width:14px}
 .cleanroom-areas.is-deleting .cleanroom-area-hit{pointer-events:stroke;cursor:pointer}
-.cleanroom-areas [data-delete-area]:is(:hover,:focus-visible) path:not(.cleanroom-area-hit){stroke:var(--color-cleanroom-highlight)}
+.cleanroom-areas [data-delete-area]:is(:hover,:focus-visible) path:not(.cleanroom-area-hit,.cleanroom-area-outline){stroke:var(--color-cleanroom-highlight)}
 .cleanroom-areas [data-delete-area]:is(:hover,:focus-visible) text{fill:var(--color-cleanroom-highlight-text)}
 .cleanroom-areas [data-delete-area]:focus{outline:none}
 .cleanroom-areas text{fill:var(--color-cleanroom-area-text);stroke:#fff;stroke-width:.09;paint-order:stroke;text-anchor:end;font-weight:600;opacity:.7}

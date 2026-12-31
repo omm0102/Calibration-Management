@@ -41,7 +41,7 @@ async function planSvg(plan,areas,chosen,viewBox,kinds,within=null,shownLongSide
    text.removeAttribute('data-fit-width');text.removeAttribute('data-fitted');
   }
   const markers=host.firstElementChild.outerHTML;
-  const areaColor=token('--color-cleanroom-area'),areaText=token('--color-cleanroom-area-text');
+  const areaColor=token('--color-cleanroom-area'),areaText=token('--color-cleanroom-area-text'),areaOutline=token('--color-cleanroom-area-outline'),OUTLINE_RATIO=(Number(token('--cleanroom-area-outline-px'))||2.5)/6; // dark edge each side, in proportion to the 6px red line on screen
   // Area IDs are sized in grid cells like on screen, but never taller than 6% of the picture, so a zoomed-in area stays readable.
   const maxLabel=Number(viewBox.split(' ')[3])*.06/plan.gridStep;
   // Outlines are drawn in plan units sized from how big the picture appears in Excel, so they keep a set on-sheet thickness at any render resolution.
@@ -50,12 +50,14 @@ async function planSvg(plan,areas,chosen,viewBox,kinds,within=null,shownLongSide
    const picked=area.path===chosen.path,faded=chosen.path&&!picked,{label}=area,fontSize=Math.min(5,maxLabel,label.height*.6,label.width/(Math.max(1,[...area.id].length)*.75+.4));
    // Group opacity tints the union once, so overlapping boxes don't look darker.
    const fill=picked?`<g opacity=".08">${area.members.map(box=>`<rect x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}" fill="${areaColor}"/>`).join('')}</g>`:'';
-   return `${fill}<path d="${area.path}" fill="none" stroke="${areaColor}" stroke-width="${(picked?CHOSEN_AREA_LINE_PX:AREA_LINE_PX)*perShownPixel}"${faded?' stroke-opacity=".4"':''} stroke-linecap="square"/>
+   // A dark edge on both sides of the red line, as on screen.
+   const line=picked?CHOSEN_AREA_LINE_PX:AREA_LINE_PX;
+   return `${fill}<path d="${area.path}" fill="none" stroke="${areaOutline}" stroke-width="${line*(1+2*OUTLINE_RATIO)*perShownPixel}"${faded?' stroke-opacity=".4"':''} stroke-linecap="square"/><path d="${area.path}" fill="none" stroke="${areaColor}" stroke-width="${(picked?CHOSEN_AREA_LINE_PX:AREA_LINE_PX)*perShownPixel}"${faded?' stroke-opacity=".4"':''} stroke-linecap="square"/>
     <text x="${label.x+label.width-.5}" y="${label.y+label.height-.45}" font-size="${fontSize}" font-weight="600" text-anchor="end" fill="${areaText}" stroke="#ffffff" stroke-width=".09" paint-order="stroke" opacity="${faded?.4:area.type==='dust'?.9:.7}" font-family="${xml(token('--font-ui'))}">${xml(area.id)}</text>`;
   }).join('');
   // Dust points go with the dust-monitoring areas: a red cell with its ID to the right.
   const points=chosen.type==='dust'?(db.settings.cleanroomPoints??[]).filter(point=>point.floor===plan.title):[];
-  const pointMarkup=points.map(({x,y,id})=>`<rect x="${x}" y="${y}" width="1" height="1" fill="${areaColor}"/>
+  const pointMarkup=points.map(({x,y,id})=>`<rect x="${x}" y="${y}" width="1" height="1" fill="${areaColor}" stroke="${areaOutline}" stroke-width="${AREA_LINE_PX*OUTLINE_RATIO*2*perShownPixel}" paint-order="stroke"/>
     <text x="${x+1.3}" y="${y+.5}" font-size="${Math.min(2.4,maxLabel)}" font-weight="600" dominant-baseline="central" fill="${areaColor}" stroke="#ffffff" stroke-width=".12" paint-order="stroke" font-family="${xml(token('--font-ui'))}">${xml(id)}</text>`).join('');
   return `<svg xmlns="${SVG_NS}" viewBox="${viewBox}"><rect x="-100000" y="-100000" width="200000" height="200000" fill="#ffffff"/>
    <image href="${background}" width="${plan.imageWidth}" height="${plan.imageHeight}"/>${markers}
