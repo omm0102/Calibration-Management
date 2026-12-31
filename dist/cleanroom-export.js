@@ -56,7 +56,7 @@ async function planSvg(plan,areas,chosen,viewBox,kinds,within=null,shownLongSide
     fill:picked?`<g opacity=".08">${area.members.map(box=>`<rect x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}" fill="${areaColor}"/>`).join('')}</g>`:'',
     edge:`<path d="${area.path}" fill="none" stroke="${areaOutline}" stroke-width="${line*(1+2*OUTLINE_RATIO)}"${fade} stroke-linecap="square"/>`,
     line:`<path d="${area.path}" fill="none" stroke="${areaColor}" stroke-width="${line}"${fade} stroke-linecap="square"/>`,
-    text:`<text x="${label.x+label.width-.5}" y="${label.y+label.height-.45}" font-size="${fontSize}" font-weight="700" text-anchor="end" fill="none" stroke="${areaText}" stroke-width="${fontSize*.05}" stroke-linejoin="round" opacity="${faded?.4:1}" font-family="${xml(token('--font-ui'))}">${xml(area.id)}</text>`
+    text:`<text x="${label.x+label.width-.5}" y="${label.y+label.height-.45}" font-size="${fontSize}" font-weight="700" text-anchor="end" fill="none" stroke="${areaOutline}" stroke-width="${fontSize*.05}" stroke-linejoin="round" opacity="${faded?.4:1}" font-family="${xml(token('--font-ui'))}">${xml(area.id)}</text>`
    };
   });
   const areaMarkup=['fill','edge','line','text'].map(key=>layers.map(layer=>layer[key]).join('')).join('');
