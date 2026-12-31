@@ -1989,7 +1989,8 @@ function runInternalMotion(){
  if(m.type==='week'){
   document.querySelectorAll('.internal-calendar .day').forEach(d=>internalAnimate(d,[{opacity:0,transform:`translateY(${m.dir*16}px)`},{opacity:1,transform:'none'}],250));
  }else if(m.type==='day'){
-  [...document.querySelectorAll('.internal-day-panel>*')].slice(0,8).forEach((el,i)=>internalAnimate(el,[{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],250,{delay:i*30}));
+  // Every card animates; the stagger stops growing after 8, so a long day still settles quickly.
+  [...document.querySelectorAll('.internal-day-panel>*')].forEach((el,i)=>internalAnimate(el,[{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],250,{delay:Math.min(i,8)*30}));
  }else if(m.type==='drop'){
   const target=document.querySelector(`.internal-calendar .event[data-group="${CSS.escape(m.group)}"]`);if(!target)return;
   const to=target.uiRect();
@@ -1998,7 +1999,7 @@ function runInternalMotion(){
 }
 function animateInternalGroup(details,open){
  const items=[...details.querySelectorAll('.internal-calendar-item')];
- if(open){details.open=true;items.slice(0,12).forEach((el,i)=>internalAnimate(el,[{opacity:0,transform:'translateY(-4px)'},{opacity:1,transform:'none'}],250,{delay:i*20}));return}
+ if(open){details.open=true;items.forEach((el,i)=>internalAnimate(el,[{opacity:0,transform:'translateY(-4px)'},{opacity:1,transform:'none'}],250,{delay:Math.min(i,12)*20}));return}
  if(reducedMotion()||!items.length){details.open=false;return}
  const run=items.map(el=>el.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-4px)'}],{duration:150,easing:MOTION_EASE,fill:'forwards'}));
  Promise.all(run.map(x=>x.finished.catch(()=>{}))).then(()=>{details.open=false;run.forEach(x=>x.cancel())});
